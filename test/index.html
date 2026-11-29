@@ -486,7 +486,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
       <b>사슬 끊기</b> 마법 · 코인 4 · 공격 90 · 10 / +10 · 대상에게 속박이 있으면 합 위력 +1 · 합 승리 시 침잠 횟수 +4 · 합 패배 시 침잠 위력 -2 · 모든 코인 침잠 2<br>
       <b>진동하는 사슬</b> 마법 · 코인 1 · 공격 100 · 50 / +0 · 대상 침잠 6당 코인 위력 +1 (최대 2) · 합 패배 시 침잠 횟수 -2, 묶인 왕의 붕대 부여 · 적중 시 다음 턴 속박 3, 대상의 침잠만큼 진동 부여 후 진동 폭발<br>
       <b>이 붕대는 사슬이자 족쇄, 언제 나를 놓아줄 셈이느냐!!!!!!!!</b> 마법 · 코인 1 (파괴불가 · 마이너스 코인) · 공격 150 · 50 / +13 · 속박이 있으면 합 위력 +1 · 합 승리 시 침잠 횟수 +2 · 합 패배 시 침잠 위력 -4 · 적중 시 <b>침잠쇄도</b> (침잠 위력 × 횟수만큼 마법 피해, 침잠 모두 소모)<br>
-      <b>패시브 연회의 불청객</b> 도플갱어가 모두 사망하면 전투에 직접 참여 · <b>묶인 왕의 붕대</b> 사망 시 모든 적에게 침잠 2 · 횟수 1, 처치한 대상(없거나 이미 있으면 무작위 적)에게 붕대가 옮겨 감<br><br>
+      <b>패시브 연회의 불청객</b> 도플갱어가 모두 사망하기 전까지 움직이지도 공격하지도 않음 · 모두 사망하면 전투에 직접 참여 · <b>묶인 왕의 붕대</b> 사망 시 모든 적에게 침잠 2 · 횟수 1, 처치한 대상(없거나 이미 있으면 무작위 적)에게 붕대가 옮겨 감<br><br>
       <b style="color:#ff6a9a;font-size:12px">레이드 4단계 — 과거의 강주원</b> (강주원 편성 불가 · 체력 10000 · 내성 전부 1.3배 절감 · 흐트러짐 80% / 60% / 30% · 턴마다 레벨 30·60·80·100, 방어 레벨 40·80·100·190, 공격 레벨 40·80·100·190 (펀치 60·100·190·220) 무작위)<br>
       <b>도리수니백앤아말량홍차</b> 마법 · 코인 2 · 7 / +3 · 코인마다 호흡 3 · <b>프나펑가셀로애니레츠고</b> 마법 · 코인 3 · 7 / +2 · 코인마다 호흡 3<br>
       <b>가셀로의담배연기</b> 마법 · 코인 1 (파괴불가) · 10 / +6 · 가중치 3 · 일방 공격 시 호흡 15 · 합 패배 시 가중치 -2 · 크리티컬 피해량 +30% · 호흡 6 · 출혈 4 · 파괴되지 않고 적중 시 체력 10% 소모해 피해량 +25%<br>
@@ -1142,6 +1142,7 @@ const ARTIFACTS = {
   chickLeg: { name: '닭다리', color: '#ff9a4a', how: '레이드 5단계 - 매워진 봉이 아빠 하드 클리어 시 획득', desc: '스킬로 적에게 화상 부여 시 화상 횟수 +3 (턴당 최대 3회)' },
   tango: { name: '탱고 닭양념장', color: '#ff3a1a', how: '레이드 5단계 - 매워진 봉이 아빠 익스트림 클리어 시 50% 확률로 획득', desc: '대상보다 이동속도가 높다면 합 위력 +(속도 / 3) (최대 3)' },
   dirtyNeedle: { name: '오염된 실과 바늘', color: '#8aff6a', how: '레이드 5단계 - 매워진 봉이 아빠 익스트림 클리어 시 50% 확률로 획득', desc: '매 턴 처음으로 적에게 피해를 입힌 스킬의 (피해량 / 3)만큼 출혈 위력 부여' },
+  welcomeBand: { name: '환영하는 붕대', color: '#e8c8a0', how: '레이드 6단계 - 묶인 왕 클리어 시 획득', desc: '장착한 대상이 대기에서 풀려 전투에 나올 때: 합 위력 +1 · 정신력 -5 · 모든 코인이 마이너스 코인으로 변경 (이번 전투 동안)' },
   pendant: { name: '찢어진 펜던트', color: '#ff4a2a', how: '흉탄의 사수 처치 시 획득', desc: '장착한 대상의 아군을 지정하는 스킬 피해량 +100% · 이 스킬로 아군이 사망하지 않았다면 이번 전투 동안 합 위력 -5' },
 };
 const isTargetRace = f => !!f && (f.type === 'dummy' || f.type === 'dgdummy' || f.type === 'targetking'); // 종족: 과녁
@@ -1777,7 +1778,7 @@ function changeSp(f, v, why) {
   if (panicSp(f)) enterPanic(f);
 }
 // 마이너스 코인 볼 (강화한 윤지호 · 노윤)은 정신력 +45가 패닉 · 그 외에는 -45
-const minusSpBall = f => !!f && ((f.type === 'jiho' && up('jiho', f)) || f.type === 'noyun');
+const minusSpBall = f => !!f && (f.allMinus || (f.type === 'jiho' && up('jiho', f)) || f.type === 'noyun');
 const panicSp = f => minusSpBall(f) ? f.sp >= 45 : f.sp <= -45;
 // 패닉 유형: 새벽녘 — 패닉 중에도 행동 (무작위 대상), 받는 피해 +20%, 가하는 피해 +10%, 공격 위력 +2, 진동폭발로 피해를 입지 않음
 const panicTypeOf = f => (f && f.panicOverride) || CHAR[f.type].panicType; // 눈물로 벼려낸 검: 패닉 유형을 절망으로 바꿀 수 있음
@@ -2569,6 +2570,7 @@ function onUse(u) {
     if (SKILLS[u.sk].type === 'physical') w.tearP = (w.tearP || 0) + 1; else w.tearM = (w.tearM || 0) + 1;
     if ((w.tearP || 0) >= 3 && (w.tearM || 0) >= 7 && !w.tearNext) { w.tearP = w.tearM = 0; w.tearNext = true; floatText(w.x, w.y - w.r - 50, '다음 턴 눈물로 벼려낸 검', '#6a9aff', 15, { life: 1.3 }); log(`💍 ${nm(w)} 잿빛 별자리의 가호: 아군이 물리 3번 · 마법 7번 사용 → 다음 턴에 <b style="color:#6a9aff">눈물로 벼려낸 검</b>`); }
   }
+  if (f.welcomeClash) u.clashBonus += f.welcomeClash; // 환영하는 붕대: 합 위력 +1
   if (f.type === 'boundKing' && u.tgt) {
     const t0 = u.tgt, sp0 = t0.sinking ? t0.sinking.pot : 0;
     if ((u.sk === 'kbChain' || u.sk === 'kbBand') && hasBind(t0)) { u.clashBonus += 1; log(`${nm(f)} ${sk(u.sk)}: 대상에게 속박 → 합 위력 +1`); }
@@ -4308,7 +4310,7 @@ function update(dt) {
   const ti = turnIdx();
   if (ti !== lastTurnIdx) { lastTurnIdx = ti; onTurnEnd(); }
   if (turnBanner > 0) turnBanner -= dt;
-  if (running && !ended) reserveCheck();
+  if (running && !ended) { reserveCheck(); kingWakeCheck(); }
   for (const f of fighters) if (f.alive && f.hp % 1) f.hp = Math.max(1, Math.floor(f.hp)); // 체력 소수점 버림 (비율 피해 · 회복 등)
   for (let i = respawns.length - 1; i >= 0; i--) {
     const r = respawns[i]; r.t -= dt;
@@ -4403,7 +4405,7 @@ function checkWin() {
       addCoins(c, `레이드 ${raidNo()}단계 ${d.name} 클리어`);
       log(`🪙 레이드 ${raidNo()}단계 <b style="color:${d.color}">${d.name}</b> 클리어 코인 +${c.toLocaleString()}`, 'kill');
     }
-    if (raidMode && !dungeonFloor && !pvpOpp && raidStage === 7 && w === 0) { const first = !save.raid7; save.raid7 = true; persist(); updateRaidInfo(); log(`👑 레이드 6단계 묶인 왕 ${first ? '첫 ' : ''}클리어!`, 'kill'); }
+    if (raidMode && !dungeonFloor && !pvpOpp && raidStage === 7 && w === 0) { const first = !save.artifacts.welcomeBand; save.raid7 = true; save.artifacts.welcomeBand = true; persist(); renderArtifacts(); updateRaidInfo(); log(`💍 레이드 6단계 클리어 보상: 아티팩트 <b style="color:#e8c8a0">환영하는 붕대</b> ${first ? '획득!' : '(이미 보유 중)'}`, 'kill'); if (first) toast('💍 아티팩트 환영하는 붕대 획득!'); }
     if (raidMode && !dungeonFloor && !pvpOpp && raidStage === 6 && w === 0) {
       // 레이드 5단계 클리어 보상: 보통 닭가슴살 · 하드 닭다리 · 익스트림 탱고 닭양념장 / 오염된 실과 바늘 중 하나 (50%)
       const id = raidDiff === 0 ? 'chickBreast' : raidDiff === 1 ? 'chickLeg' : (() => { const c = ['tango', 'dirtyNeedle'], left = c.filter(k => !save.artifacts[k]); return (left.length ? left : c)[(Math.random() * (left.length || 2)) | 0]; })();
@@ -5523,6 +5525,10 @@ function render() {
   drawRings();
   drawTrails();
   for (const f of fighters) if (f.alive && !f.away) drawFighter(f);
+  for (const f of fighters) if (f.alive && f.dormant) { // 묶여서 기다리는 묶인 왕: 흐릿한 모습 + 감긴 사슬
+    ctx.save(); ctx.globalAlpha = 0.5; drawFighter(f); ctx.restore();
+    ctx.save(); ctx.strokeStyle = 'rgba(232,200,160,0.75)'; ctx.lineWidth = 5; for (let k = 0; k < 4; k++) { const a = k * 0.8 + Math.sin(simTime + k) * 0.05; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(a) * f.r * 2.2, f.y + Math.sin(a) * f.r * 2.2); ctx.lineTo(f.x - Math.cos(a) * f.r * 2.2, f.y - Math.sin(a) * f.r * 2.2); ctx.stroke(); }
+    ctx.fillStyle = '#e8c8a0'; ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('⛓ 연회를 지켜보는 중…', f.x, f.y + f.r + 36); ctx.restore(); }
   drawTimeFx();
   drawBeams();
   drawProjectiles();
@@ -6058,7 +6064,7 @@ function render() {
   if (gfx.flash && flash.a > 0.01) { ctx.globalAlpha = flash.a; ctx.fillStyle = flash.color; ctx.fillRect(0, 0, cw, ch); ctx.globalAlpha = 1; }
   // 전장 이탈 표시
   { let ay = 30; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-    for (const f of fighters) if (f.alive && f.away) { ctx.fillStyle = TEAM[f.team].color; ctx.fillText(`🚪 ${f.label} 전장 이탈 중 (${Math.ceil(f.hp)}/${f.maxHp})`, cw - 12, ay); ay += 16; } }
+    for (const f of fighters) if (f.alive && f.away && !f.dormant) { ctx.fillStyle = TEAM[f.team].color; ctx.fillText(`🚪 ${f.label} 전장 이탈 중 (${Math.ceil(f.hp)}/${f.maxHp})`, cw - 12, ay); ay += 16; } }
   // 시간 HUD (녹화에도 포함)
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = `700 13px ${FONT}`;
   ctx.fillStyle = 'rgba(200,200,230,0.75)';
@@ -6517,6 +6523,15 @@ function bandageOnDeath(t, src) { // 사망 시 모든 적에게 침잠 2 / 1 ·
 const FIELD_N = 5, TEAM_MAX = 12;
 let reserveQ = { 0: [], 1: [] };
 const usesReserve = team => team === 0 || !!pvpOpp; // 내 팀 (PVP에서는 상대 팀도)
+function kingWakeCheck() { // 묶인 왕: 도플갱어가 모두 사망하면 전투에 직접 참여
+  for (const K of fighters) if (K.alive && K.dormant && !fighters.some(d => d.doppel && d.alive)) {
+    K.away = false; K.dormant = false; K.cd = 0.8;
+    showBig('연회의 불청객 — 묶인 왕', '#ff6a3a', 2.4); doFlash('#ff4a2a', 0.6); shake = Math.max(shake, 26); darkenT = 1.4;
+    for (let k = 0; k < 10; k++) lightning(K.x, K.y, K.x + Math.cos(k * 0.63) * 420, K.y + Math.sin(k * 0.63) * 420, '#c8705a', 8, 0.7);
+    ring(K.x, K.y, '#e8c8a0', 260, 0.9, 12); burst(K.x, K.y, '#e8c8a0', 60, 600, 12, 1.0, { kind: 'spark' });
+    log(`👑 <b style="color:#ff6a3a">묶인 왕</b> 패시브 <b>연회의 불청객</b>: 도플갱어가 모두 쓰러져 사슬을 끊고 전투에 직접 참여!`, 'kill');
+  }
+}
 function reserveCheck() {
   for (const team of [0, 1]) {
     const q = reserveQ[team]; if (!q || !q.length || ended) continue;
@@ -6527,6 +6542,7 @@ function reserveCheck() {
     ring(f.x, f.y, TEAM[team].color, 170, 0.8, 8); burst(f.x, f.y, TEAM[team].color, 40, 420, 12, 0.8); burst(f.x, f.y, '#ffffff', 20, 500, 7, 0.5, { kind: 'spark' });
     floatText(f.x, f.y - f.r - 46, '대기 인원 투입!', TEAM[team].color, 20, { life: 1.4 });
     if (r.raidScale) raidScale(f);
+    if (hasArt(f, 'welcomeBand')) { f.allMinus = true; f.welcomeClash = 1; changeSp(f, -5, '환영하는 붕대'); floatText(f.x, f.y - f.r - 64, '환영하는 붕대 — 합 위력 +1 · 마이너스 코인', '#e8c8a0', 15, { life: 1.6 }); log(`🩹 ${nm(f)} <b style="color:#e8c8a0">환영하는 붕대</b>: 대기 해제 → 합 위력 +1 · 정신력 -5 · 모든 코인 마이너스 코인`, 'skill'); }
     if (f.type === 'boundKing') { // 패시브 연회의 불청객
       showBig('연회의 불청객 — 묶인 왕', '#ff6a3a', 2.4); doFlash('#ff4a2a', 0.6); shake = Math.max(shake, 26); darkenT = 1.4;
       for (let k = 0; k < 10; k++) lightning(f.x, f.y, f.x + Math.cos(k * 0.63) * 420, f.y + Math.sin(k * 0.63) * 420, '#c8705a', 8, 0.7);
@@ -6668,7 +6684,7 @@ document.getElementById('raid7Btn').onclick = () => {
   pvpOpp = null; dungeonFloor = 0; raidMode = true; raidStage = 7; renderRoster(); setTestLock(true); start();
   for (const f of fighters) if (f.team === 1) { f.doppel = true; f.label = '도플갱어 - ' + CHAR[f.type].name; }
   applyRaidDiff(); questEvent('raidTry');
-  reserveQ[1].push({ type: 'boundKing', label: '묶인 왕', waitAll: true, raidScale: true }); // 패시브 연회의 불청객: 도플갱어가 모두 쓰러지면 참여
+  { const K = new Fighter('boundKing', 1, 0, 0, '묶인 왕'); K.x = W > H ? W * 0.9 : W * 0.5; K.y = W > H ? H * 0.5 : H * 0.9; K.away = true; K.dormant = true; fighters.push(K); raidScale(K); } // 패시브 연회의 불청객: 도플갱어가 모두 쓰러지기 전까지 움직이지도 공격하지도 않음
   showBig('레이드 6단계: 묶인 왕', '#ff6a3a', 2.2); doFlash('#c8705a', 0.6); shake = Math.max(shake, 20); darkenT = 1.0;
   log('👑 <b style="color:#ff6a3a">레이드 6단계 — 묶인 왕</b> 시작! 도플갱어 5명 (곽시율 · 노윤 · 강우주 · 강주원 · 이건민)이 먼저 맞서요. 모두 쓰러지면 묶인 왕이 직접 참여해요.', 'kill');
 };
@@ -6802,7 +6818,7 @@ function updateRaidInfo() {
   { let d2 = false, d3 = false; try { d2 = !!save.raid2; d3 = !!save.raid3; } catch (e) {}
     let d4 = false; try { d4 = !!save.raid4; } catch (e) {}
     let d6 = false; try { d6 = !!save.raid6; } catch (e) {}
-    { let d7 = false; try { d7 = !!save.raid7; } catch (e) {} const r7 = document.getElementById('raid7Info'); if (r7) r7.innerHTML = (d6 || PERK) ? `도플갱어 5명 (곽시율 · 노윤 · 강우주 · 강주원 · 이건민 — 내 강화 · 아티팩트 그대로) → 모두 쓰러지면 묶인 왕 등장${d7 ? ' · <b style="color:#e8c8a0">클리어함</b>' : ''}` : '🔒 레이드 5단계를 클리어하면 열려요'; }
+    { let d7 = false; try { d7 = !!save.raid7; } catch (e) {} const r7 = document.getElementById('raid7Info'); if (r7) r7.innerHTML = (d6 || PERK) ? `도플갱어 5명 (곽시율 · 노윤 · 강우주 · 강주원 · 이건민 — 내 강화 · 아티팩트 그대로) → 모두 쓰러지면 묶인 왕 등장${d7 ? ' · <b style="color:#e8c8a0">보상 획득함</b> (아티팩트 환영하는 붕대)' : ' · 승리 시 아티팩트 환영하는 붕대'}` : '🔒 레이드 5단계를 클리어하면 열려요'; }
     const r6 = document.getElementById('raid6Info'); if (r6) { let A = {}; try { A = save.artifacts || {}; } catch (e) {} const got = ['chickBreast', 'chickLeg', 'tango', 'dirtyNeedle'].filter(k => A[k]).map(k => ARTIFACTS[k].name); r6.innerHTML = (d4 || PERK) ? `봉이 아빠 강화판 (레벨 +50 · 공격 +50 · 방어 +60 · 기본 위력 +5) · 보상: 보통 닭가슴살 · 하드 닭다리 · 익스트림 탱고 닭양념장 / 오염된 실과 바늘 (50%)${got.length ? ` · <b style="color:#ffb07a">획득: ${got.join(', ')}</b>` : ''}` : '🔒 레이드 4단계를 클리어하면 열려요'; }
     const r4 = document.getElementById('raid4Info'); if (r4) r4.innerHTML = d4 ? '강주원 편성 불가 · <b style="color:#ff9a6a">보상 획득함</b> (아티팩트 날이 무뎌진 레이지블레이드)' : (d3 || PERK) ? '강주원 편성 불가 · 승리 시 아티팩트 날이 무뎌진 레이지블레이드' : '🔒 레이드 3단계를 클리어하면 열려요';
     const r3 = document.getElementById('raid3Info'); if (r3) r3.innerHTML = d3 ? '5반만 편성 (강우주 불가) · <b style="color:#b8a0ff">보상 획득함</b> (아티팩트 가능성)' : (d2 || PERK) ? '5반만 편성 (강우주 · 과녁 불가) · 승리 시 아티팩트 가능성' : '🔒 레이드 2단계를 클리어하면 열려요'; }
@@ -7075,6 +7091,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '18.7', date: '2026-11-29', items: ['묶인 왕은 전투 시작부터 전장에 묶여 있고, 도플갱어가 모두 쓰러지기 전까지 움직이지도 공격하지도 않아요 (공격받지도 않음)', '레이드 6단계 클리어 아티팩트: 환영하는 붕대 — 대기에서 풀려 전투에 나올 때 합 위력 +1 · 정신력 -5 · 모든 코인 마이너스 코인'] },
   { v: '18.6', date: '2026-11-29', items: ['👑 레이드 6단계 추가: 묶인 왕 — 레이드 5단계 클리어 후 도전', '도플갱어 5명 (곽시율 · 노윤 · 강우주 · 강주원 · 이건민 · 내 강화 · 아티팩트 그대로)이 먼저 맞서고, 모두 쓰러지면 묶인 왕 (LV.85 · 체력 8079)이 직접 참여', '묶인 왕 스킬: 사슬 끊기 · 진동하는 사슬 · 이 붕대는 사슬이자 족쇄, 언제 나를 놓아줄 셈이느냐!!!!!!!! (침잠쇄도) · 새 상태 묶인 왕의 붕대'] },
   { v: '18.5', date: '2026-11-29', items: ['❓ 튜토리얼 보강 (10 → 18단계): 자동 · 대기 편성 · 턴 · 강화 · 초월 · 각성 · 아티팩트 · 레이드 1~5단계와 난이도 · 서버 레이드 · PVP · 친구 · 채팅 · 우편함 · 상점 · 김치스시 설명 추가'] },
   { v: '18.4', date: '2026-11-29', items: ['국물 음식 (국밥 · 김치찌개 · 샤오롱바오)과 바나나우유는 실제 국물 들이켜는 소리로 먹어요'] },
