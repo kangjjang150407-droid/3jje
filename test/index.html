@@ -6984,6 +6984,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '18.3', date: '2026-11-29', items: ['김치스시 먹는 소리를 실제 먹방 녹음으로 교체: 후루룩 (라면) · 바삭 쫄깃 (치킨) · 와작 (얼음) · 쫀득 찐득 (벌꿀집) — 음식마다 어울리는 소리로, 한 입마다 다른 구간'] },
   { v: '18.2', date: '2026-11-29', items: ['김치스시 ASMR을 더 맛깔나게: 한 입마다 왼쪽 · 오른쪽 번갈아 들리는 소리 · 촉촉한 입소리 · 묵직하게 깨무는 소리 · 기름 톡톡 · 국물 방울 · 다 먹으면 음~'] },
   { v: '18.1', date: '2026-11-28', items: ['🥬 한식에 김치 추가 (🪙 80,000 · 호감도 +1 · 아삭아삭 ASMR)'] },
   { v: '18.0', date: '2026-11-28', items: ['김치스시: 볼이 여섯 입에 나눠 먹어요 (5입 → 6입)'] },
@@ -7815,9 +7816,39 @@ function yum(t) { // 음~ (만족스러운 콧소리)
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
   o.connect(f1); f1.connect(f2); f2.connect(g); g.connect(panNode()); o.start(t); lfo.start(t); o.stop(t + 0.62); lfo.stop(t + 0.62);
 }
-function chewSfx(crisp, slurp, last) {
-  if (muted) return; initAudio(); if (!actx) return;
+// ---- 실제 먹는 소리 녹음 (assets/eat_*.mp3) · 한 입씩 씹는 순간(초)을 미리 찾아 둠 ----
+const EAT_REC = {
+  ramen: [0.67, 2.03, 2.63, 3.34, 3.89, 4.61, 5.22, 5.9, 6.54, 7.21], // 매운 라면 후루룩
+  chicken: [0.69, 1.22, 1.68, 2.36, 2.94, 3.42, 3.9, 4.75, 5.21, 5.69, 6.19, 6.83], // 치킨 다리 바삭 · 쫄깃
+  honey: [0.05, 0.54, 1.45, 2.38, 4.44, 5.39, 6.26], // 벌꿀집 쫀득 · 찐득
+  ice: [0.21, 0.77, 1.27, 1.78, 2.46, 3.62, 4.57], // 얼음 와작
+};
+const eatBuf = {}, eatIdx = {};
+function loadEatRec() {
+  if (!actx || loadEatRec.done || !/^https?:$/.test(location.protocol)) return; loadEatRec.done = true;
+  for (const n of Object.keys(EAT_REC)) fetch(BGM_BASE + 'eat_' + n + '.mp3').then(r => r.arrayBuffer()).then(b => actx.decodeAudioData(b)).then(buf => { eatBuf[n] = buf; }).catch(() => {});
+}
+function eatRec(t, n, dur = 0.72) { // 녹음에서 한 입 구간을 재생 (같은 녹음 안에서 순서대로 돌아가며)
+  const buf = eatBuf[n]; if (!buf) return false;
+  const L = EAT_REC[n]; eatIdx[n] = ((eatIdx[n] == null ? (Math.random() * L.length) | 0 : eatIdx[n]) + 1) % L.length;
+  const off = L[eatIdx[n]], src = actx.createBufferSource(), g = actx.createGain(), p2 = actx.createStereoPanner ? actx.createStereoPanner() : null;
+  src.buffer = buf; src.playbackRate.value = 0.96 + Math.random() * 0.08;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.72, t + 0.015); g.gain.setValueAtTime(0.72, t + dur - 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(g); if (p2) { p2.pan.value = asmrPan * 0.7; g.connect(p2); p2.connect(sfxGain || actx.destination); } else g.connect(sfxGain || actx.destination);
+  src.start(t, Math.max(0, off - 0.02), dur + 0.05); return true;
+}
+function chewSfx(crisp, slurp, last, id) {
+  if (muted) return; initAudio(); if (!actx) return; loadEatRec();
   const t = actx.currentTime + 0.01; asmrPan = asmrPan > 0 ? -0.45 - Math.random() * 0.3 : 0.45 + Math.random() * 0.3; // 한 입마다 왼쪽 · 오른쪽 번갈아
+  // 실제 녹음: 후루룩 · 국물 → 라면 / 지글지글 → 치킨 / 바삭 → 얼음 · 치킨 / 냠냠 → 벌꿀집
+  const rec = slurp === true || slurp === 'soup' ? 'ramen' : slurp === 'sizzle' ? 'chicken' : crisp ? (['friedChicken', 'tonkatsu', 'ebiTen', 'tangsuyukDip', 'chips', 'bungeo'].includes(id) ? 'chicken' : 'ice') : 'honey';
+  if (eatBuf[rec]) {
+    if (slurp === 'soup') { tone(t, 0.2, 2350, 2300, 0.25, 'triangle'); eatRec(t + 0.08, rec, 0.66); } // 숟가락 딸깍 + 국물
+    else if (slurp === 'sizzle') { for (let k = 0; k < 18; k++) nz(t + Math.random() * 0.5, 0.006 + Math.random() * 0.01, 'highpass', 3500, 0.7, 0.12 + Math.random() * 0.2); eatRec(t, rec); } // 지글지글 + 씹기
+    else eatRec(t, rec);
+    if (last) { tone(t + 0.8, 0.16, 190, 70, 0.8); wet(t + 0.82, 2); if (slurp === true || slurp === 'soup') nz(t + 1.0, 0.5, 'bandpass', 1100, 1.2, 0.45, 'soft', 600); else yum(t + 1.0); } // 꿀꺽 + 크으~ / 음~
+    return;
+  }
   if (slurp === 'soup') { // 국물: 숟가락 딸깍 → 후~ → 후루룩 → 건더기 씹기 → 크으~
     tone(t, 0.25, 2350, 2300, 0.35, 'triangle'); tone(t, 0.18, 4700, 4650, 0.12);
     nz(t + 0.06, 0.12, 'bandpass', 900, 1, 0.35, 'soft', 600);
@@ -8289,6 +8320,7 @@ function foodIcon(id) { // 메뉴용 작은 그림: 그린 부분만 잘라 꽉 
   return (foodIconCache[id] = cv.toDataURL());
 }
 function sushiOpen() {
+  try { initAudio(); loadEatRec(); } catch (e) {} // 먹는 소리 녹음 미리 불러오기
   let el = document.getElementById('sushiShop');
   if (!el) {
     el = document.createElement('div'); el.id = 'sushiShop';
@@ -8360,7 +8392,7 @@ function sushiEat(k, m) {
     const E = sushi.eating; if (!E) return;
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now; E.t += dt;
     const bi = Math.floor(E.t / 0.75);
-    if (bi !== E.last && bi < BITES) { E.last = bi; E.bites = bi + 1; chewSfx(crisp, slurp, bi === BITES - 1);
+    if (bi !== E.last && bi < BITES) { E.last = bi; E.bites = bi + 1; chewSfx(crisp, slurp, bi === BITES - 1, m.id);
       for (let i = 0; i < 10; i++) E.crumbs.push({ x: 260 + (Math.random() - 0.5) * 30, y: 150, vx: (Math.random() - 0.5) * 160, vy: -60 - Math.random() * 120, life: 0.8 });
       E.hearts.push({ x: 120 + Math.random() * 40, y: 80, life: 1.2 }); }
     if (E.t > BITES * 0.75 + 0.6 && !E.done) {
