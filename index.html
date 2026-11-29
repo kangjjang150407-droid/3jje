@@ -6983,6 +6983,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '18.4', date: '2026-11-29', items: ['국물 음식 (국밥 · 김치찌개 · 샤오롱바오)과 바나나우유는 실제 국물 들이켜는 소리로 먹어요'] },
   { v: '18.3', date: '2026-11-29', items: ['김치스시 먹는 소리를 실제 먹방 녹음으로 교체: 후루룩 (라면) · 바삭 쫄깃 (치킨) · 와작 (얼음) · 쫀득 찐득 (벌꿀집) — 음식마다 어울리는 소리로, 한 입마다 다른 구간'] },
   { v: '18.2', date: '2026-11-29', items: ['김치스시 ASMR을 더 맛깔나게: 한 입마다 왼쪽 · 오른쪽 번갈아 들리는 소리 · 촉촉한 입소리 · 묵직하게 깨무는 소리 · 기름 톡톡 · 국물 방울 · 다 먹으면 음~'] },
   { v: '18.1', date: '2026-11-28', items: ['🥬 한식에 김치 추가 (🪙 80,000 · 호감도 +1 · 아삭아삭 ASMR)'] },
@@ -7821,6 +7822,7 @@ const EAT_REC = {
   chicken: [0.69, 1.22, 1.68, 2.36, 2.94, 3.42, 3.9, 4.75, 5.21, 5.69, 6.19, 6.83], // 치킨 다리 바삭 · 쫄깃
   honey: [0.05, 0.54, 1.45, 2.38, 4.44, 5.39, 6.26], // 벌꿀집 쫀득 · 찐득
   ice: [0.21, 0.77, 1.27, 1.78, 2.46, 3.62, 4.57], // 얼음 와작
+  broth: [0.93, 1.54, 3.82, 4.4, 4.99, 6.7, 7.31, 7.89, 9.94, 10.52], // 라면 국물 후루룩 들이켜기
 };
 const eatBuf = {}, eatIdx = {};
 function loadEatRec() {
@@ -7840,7 +7842,7 @@ function chewSfx(crisp, slurp, last, id) {
   if (muted) return; initAudio(); if (!actx) return; loadEatRec();
   const t = actx.currentTime + 0.01; asmrPan = asmrPan > 0 ? -0.45 - Math.random() * 0.3 : 0.45 + Math.random() * 0.3; // 한 입마다 왼쪽 · 오른쪽 번갈아
   // 실제 녹음: 후루룩 · 국물 → 라면 / 지글지글 → 치킨 / 바삭 → 얼음 · 치킨 / 냠냠 → 벌꿀집
-  const rec = slurp === true || slurp === 'soup' ? 'ramen' : slurp === 'sizzle' ? 'chicken' : crisp ? (['friedChicken', 'tonkatsu', 'ebiTen', 'tangsuyukDip', 'chips', 'bungeo'].includes(id) ? 'chicken' : 'ice') : 'honey';
+  const rec = slurp === 'soup' || id === 'bananaMilk' ? (eatBuf.broth ? 'broth' : 'ramen') : slurp === true ? 'ramen' : slurp === 'sizzle' ? 'chicken' : crisp ? (['friedChicken', 'tonkatsu', 'ebiTen', 'tangsuyukDip', 'chips', 'bungeo'].includes(id) ? 'chicken' : 'ice') : 'honey';
   if (eatBuf[rec]) {
     if (slurp === 'soup') { tone(t, 0.2, 2350, 2300, 0.25, 'triangle'); eatRec(t + 0.08, rec, 0.66); } // 숟가락 딸깍 + 국물
     else if (slurp === 'sizzle') { for (let k = 0; k < 18; k++) nz(t + Math.random() * 0.5, 0.006 + Math.random() * 0.01, 'highpass', 3500, 0.7, 0.12 + Math.random() * 0.2); eatRec(t, rec); } // 지글지글 + 씹기
