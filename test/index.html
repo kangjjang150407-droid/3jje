@@ -6181,8 +6181,16 @@ function toast(msg) {
 // ================== 사운드 ==================
 let actx = null, sfxGain = null, recDest = null, muted = false;
 const sfx = {};
+// 아이폰 무음 모드(옆 스위치)에서도 게임 소리가 나도록 · 화면을 누를 때마다 멈춘 소리 장치를 다시 깨움
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+function audioUnlock() {
+  if (!actx) return; if (actx.state !== 'running') actx.resume().catch(() => {});
+  if (!audioUnlock.done) { try { const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0); audioUnlock.done = true; } catch (e) {} } // iOS: 무음 한 조각을 재생해 소리 잠금 해제
+}
+['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => { try { if (!actx) initAudio(); audioUnlock(); } catch (e) {} }, { passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && actx && actx.state !== 'running') actx.resume().catch(() => {}); });
 function initAudio() {
-  if (actx) { if (actx.state === 'suspended') actx.resume().catch(() => {}); return; }
+  if (actx) { if (actx.state !== 'running') actx.resume().catch(() => {}); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   actx = new AC();
@@ -7091,6 +7099,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '18.8', date: '2026-11-30', items: ['소리가 안 나던 문제 개선: 아이폰 무음 모드에서도 게임 소리가 나요 · 화면을 누르면 멈춘 소리를 다시 켜요 · 다른 앱에 다녀와도 소리가 돌아와요'] },
   { v: '18.7', date: '2026-11-29', items: ['묶인 왕은 전투 시작부터 전장에 묶여 있고, 도플갱어가 모두 쓰러지기 전까지 움직이지도 공격하지도 않아요 (공격받지도 않음)', '레이드 6단계 클리어 아티팩트: 환영하는 붕대 — 대기에서 풀려 전투에 나올 때 합 위력 +1 · 정신력 -5 · 모든 코인 마이너스 코인'] },
   { v: '18.6', date: '2026-11-29', items: ['👑 레이드 6단계 추가: 묶인 왕 — 레이드 5단계 클리어 후 도전', '도플갱어 5명 (곽시율 · 노윤 · 강우주 · 강주원 · 이건민 · 내 강화 · 아티팩트 그대로)이 먼저 맞서고, 모두 쓰러지면 묶인 왕 (LV.85 · 체력 8079)이 직접 참여', '묶인 왕 스킬: 사슬 끊기 · 진동하는 사슬 · 이 붕대는 사슬이자 족쇄, 언제 나를 놓아줄 셈이느냐!!!!!!!! (침잠쇄도) · 새 상태 묶인 왕의 붕대'] },
   { v: '18.5', date: '2026-11-29', items: ['❓ 튜토리얼 보강 (10 → 18단계): 자동 · 대기 편성 · 턴 · 강화 · 초월 · 각성 · 아티팩트 · 레이드 1~5단계와 난이도 · 서버 레이드 · PVP · 친구 · 채팅 · 우편함 · 상점 · 김치스시 설명 추가'] },
