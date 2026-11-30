@@ -6187,7 +6187,7 @@ function audioUnlock() {
   if (!actx) return; if (actx.state !== 'running') actx.resume().catch(() => {});
   if (!audioUnlock.done) { try { const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0); audioUnlock.done = true; } catch (e) {} } // iOS: 무음 한 조각을 재생해 소리 잠금 해제
 }
-['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => { try { if (!actx) initAudio(); audioUnlock(); } catch (e) {} }, { passive: true }));
+['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => { try { if (!actx) initAudio(); audioUnlock(); if (!audioUnlock.bgm && bgmOn && bgm.paused && !(document.getElementById('sushiShop') || {}).offsetParent) { audioUnlock.bgm = true; bgmPlay(false); } } catch (e) {} }, { passive: true })); // 첫 터치에 로비 배경음악 시작
 document.addEventListener('visibilitychange', () => { if (!document.hidden && actx && actx.state !== 'running') actx.resume().catch(() => {}); });
 function initAudio() {
   if (actx) { if (actx.state !== 'running') actx.resume().catch(() => {}); return; }
@@ -6223,7 +6223,7 @@ function hookBgm() {
 }
 function bgmPlay(restart) {
   if (!bgmOn) return;
-  initAudio(); hookBgm();
+  initAudio(); if (rec) hookBgm(); // 녹화할 때만 Web Audio에 연결 (항상 연결하면 일부 기기 · 아이폰에서 배경음악이 무음이 됨)
   if (!bgmGain) bgm.volume = muted ? 0 : BGM_VOL;
   if (restart) { try { bgm.currentTime = 0; } catch (e) {} }
   const pr = bgm.play(); if (pr && pr.catch) pr.catch(() => {});
@@ -6290,6 +6290,7 @@ function pickMime() {
 }
 function startRec(auto) {
   if (rec) return;
+  try { initAudio(); hookBgm(); } catch (e) {} // 녹화에 배경음악 포함
   if (!cv.captureStream || !window.MediaRecorder) { toast('이 브라우저는 화면 녹화를 지원하지 않아요. (최신 Chrome / Safari / Samsung Internet 권장)'); return; }
   let mr, stream;
   // 고정 크기 녹화용 캔버스에 매 프레임 복사 (화면 회전/리사이즈에도 안정적)
@@ -6560,7 +6561,6 @@ function reserveCheck() {
 }
 function build() {
   readSettings();
-  bgmPause();
   stopAllSfx();
   if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
   if (isPortraitStage()) { W = 650; H = 1000; } else { W = 1000; H = 650; }
@@ -6836,7 +6836,7 @@ updateRaidInfo();
 document.getElementById('tbStart').onclick = start;
 document.getElementById('tbBgm').onclick = () => {
   bgmOn = !bgmOn; document.getElementById('tbBgm').classList.toggle('on', bgmOn);
-  if (bgmOn) { if (running) bgmPlay(false); } else bgmPause();
+  if (bgmOn) bgmPlay(false); else bgmPause();
 };
 document.getElementById('tbMute').onclick = () => {
   muted = !muted; document.getElementById('tbMute').textContent = muted ? '🔇' : '🔊';
@@ -7099,6 +7099,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '18.9', date: '2026-11-30', items: ['배경음악이 안 들리던 문제 수정: 일부 기기 (특히 아이폰)에서 배경음악이 무음이 되던 문제 해결 · 이제 로비 · 편성 화면에서도 배경음악이 나와요 (화면을 한 번 누르면 시작)'] },
   { v: '18.8', date: '2026-11-30', items: ['소리가 안 나던 문제 개선: 아이폰 무음 모드에서도 게임 소리가 나요 · 화면을 누르면 멈춘 소리를 다시 켜요 · 다른 앱에 다녀와도 소리가 돌아와요'] },
   { v: '18.7', date: '2026-11-29', items: ['묶인 왕은 전투 시작부터 전장에 묶여 있고, 도플갱어가 모두 쓰러지기 전까지 움직이지도 공격하지도 않아요 (공격받지도 않음)', '레이드 6단계 클리어 아티팩트: 환영하는 붕대 — 대기에서 풀려 전투에 나올 때 합 위력 +1 · 정신력 -5 · 모든 코인 마이너스 코인'] },
   { v: '18.6', date: '2026-11-29', items: ['👑 레이드 6단계 추가: 묶인 왕 — 레이드 5단계 클리어 후 도전', '도플갱어 5명 (곽시율 · 노윤 · 강우주 · 강주원 · 이건민 · 내 강화 · 아티팩트 그대로)이 먼저 맞서고, 모두 쓰러지면 묶인 왕 (LV.85 · 체력 8079)이 직접 참여', '묶인 왕 스킬: 사슬 끊기 · 진동하는 사슬 · 이 붕대는 사슬이자 족쇄, 언제 나를 놓아줄 셈이느냐!!!!!!!! (침잠쇄도) · 새 상태 묶인 왕의 붕대'] },
@@ -8464,7 +8465,7 @@ function sushiOpen() {
 function sushiClose() {
   const el = document.getElementById('sushiShop'); if (el) el.style.display = 'none';
   sushiBgm.pause(); cancelAnimationFrame(sushi.raf); sushi.eating = null;
-  if (running && bgmOn) bgmPlay(false);
+  if (bgmOn) bgmPlay(false); // 식당에서 나오면 다시 배경음악
 }
 function sushiRender() {
   const el = document.getElementById('sushiShop'); if (!el) return;
