@@ -92,6 +92,31 @@
   #artPanel select{background:#14142a;color:#e8e8f0;border:1px solid #33335a;border-radius:6px;padding:4px;margin-top:4px;width:100%}
   #gachaPanel .row button{flex:1;padding:8px 4px;font-size:12px;font-weight:700}
   .can2{background:linear-gradient(90deg,#b06bff,#ff6fc0)!important;border:none!important;color:#fff!important}
+  #gachaFx{position:fixed;inset:0;z-index:9500;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#1a0a30ee,#030108f8);overflow:hidden;cursor:pointer}
+  #gachaFx .circle{position:absolute;width:min(70vw,460px);height:min(70vw,460px);border-radius:50%;border:3px solid var(--gc);box-shadow:0 0 40px var(--gc),inset 0 0 40px var(--gc);animation:gspin 2.4s linear infinite,gpop .5s ease-out}
+  #gachaFx .circle::before,#gachaFx .circle::after{content:'';position:absolute;inset:12%;border-radius:50%;border:2px dashed var(--gc);animation:gspin 3s linear infinite reverse}
+  #gachaFx .circle::after{inset:28%;border-style:solid;transform:rotate(45deg);border-radius:8px}
+  #gachaFx .beam{position:absolute;width:120px;height:140vh;background:linear-gradient(90deg,transparent,var(--gc),transparent);opacity:0;animation:gbeam 1.3s ease-in .2s forwards}
+  #gachaFx .cards{position:relative;display:grid;gap:10px;opacity:0;animation:gfade .3s ease-out 1.25s forwards}
+  #gachaFx .card{width:86px;height:122px;perspective:600px}
+  #gachaFx .card.one{width:150px;height:212px}
+  #gachaFx .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+  #gachaFx .card.flip .inner{transform:rotateY(180deg)}
+  #gachaFx .face{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:#fff;text-align:center;padding:4px}
+  #gachaFx .back{background:repeating-linear-gradient(45deg,#2a1450,#2a1450 6px,#3a1a6a 6px,#3a1a6a 12px);border:2px solid #8a6aff;box-shadow:0 0 12px #6a4aff}
+  #gachaFx .back::after{content:'✦';font-size:30px;color:#c8b0ff;text-shadow:0 0 10px #a080ff}
+  #gachaFx .front{transform:rotateY(180deg);background:linear-gradient(180deg,#1a1028,#0a0612);border:2px solid var(--rc);box-shadow:0 0 18px var(--rc)}
+  #gachaFx .front img{width:62%;aspect-ratio:1;border-radius:50%;object-fit:cover;border:2px solid var(--rc)}
+  #gachaFx .card.one .front img{width:70%}
+  #gachaFx .tag{font-weight:800;color:var(--rc);text-shadow:0 0 6px var(--rc)}
+  #gachaFx .new{position:absolute;top:-8px;right:-8px;background:linear-gradient(90deg,#ffe14d,#ff9a1a);color:#2a1000;font-weight:900;font-size:11px;padding:2px 6px;border-radius:8px;box-shadow:0 0 10px #ffcc33;animation:gnew .6s ease-out infinite alternate}
+  #gachaFx .hint{position:absolute;bottom:22px;color:#c8b0ff;font-size:12px;opacity:.8}
+  #gachaFx .circle,#gachaFx .beam,#gachaFx .flash{pointer-events:none}
+  #gachaFx .ok{position:relative;z-index:3;margin-top:18px;padding:10px 32px;font-weight:800;border:none;border-radius:10px;background:linear-gradient(90deg,#7a5cff,#ff5fa2);color:#fff;opacity:0;pointer-events:none;transition:opacity .3s}
+  #gachaFx .ok.on{opacity:1;pointer-events:auto}
+  #gachaFx .flash{position:absolute;inset:0;background:var(--gc);opacity:0;pointer-events:none;animation:gflash .7s ease-out 1.1s}
+  @keyframes gspin{to{transform:rotate(360deg)}} @keyframes gpop{from{transform:scale(.2);opacity:0}} @keyframes gbeam{0%{opacity:0;transform:scaleX(.2)}50%{opacity:.9}100%{opacity:0;transform:scaleX(3)}}
+  @keyframes gfade{to{opacity:1}} @keyframes gflash{0%{opacity:.85}100%{opacity:0}} @keyframes gnew{to{transform:scale(1.15)}}
   #gachaResult{font-size:11px;min-height:16px;margin-top:6px;line-height:1.6}
   #gachaResult .st{display:inline-block;padding:1px 6px;border-radius:8px;margin:1px;background:#2a1a40;animation:fade .3s}
   .stone{font-size:11px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-items:center}
@@ -7117,6 +7142,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '19.3', date: '2026-11-30', items: ['🎰 뽑기 연출 추가: 소환진과 빛기둥 → 카드가 한 장씩 뒤집혀요 (새 캐릭터 금빛 NEW · 각성 영혼석 주황 · 초월석 노랑 · 소리와 함께) · 화면을 누르면 바로 모두 공개'] },
   { v: '19.2', date: '2026-11-30', items: ['🛒 상점 아티팩트 추가: 예지안 (🪙 100,000) — 정선우 - 전성기 전용: 합 진행 시 코인 위력 +1 · 합 승리 시 진동 - 작열 진폭 변환 + 진동폭발 · 진동+화상 10당 기본 위력 +1 · 진동 10당 수비 스킬 위력 +3 · 화상 부여량 ×2'] },
   { v: '19.1', date: '2026-11-30', items: ['🛒 상점 아티팩트 추가: 이불 (🪙 10,000) — 이건민 - 이불 전용: 출혈 부여량 ×20 · 적중 시 출혈만큼 진동 · 진동 99 이상이면 진동 - 과다출혈로 진폭 변환 · 이불 획득량 ×2 · 대상 출혈 5당 합 위력 +1'] },
   { v: '19.0', date: '2026-11-30', items: ['레이드 6단계: 도플갱어는 중복 캐릭터로 치지 않아요 — 곽시율 · 노윤 · 강우주 · 강주원 · 이건민도 레드 팀에 넣을 수 있어요', '레이드 6단계 다시하기도 도플갱어 · 묶인 왕 그대로 다시 시작'] },
@@ -8895,21 +8921,41 @@ function pull(n, ticket) {
   if (ticket) { if (!(save.tickets10 > 0)) { toast('10회 뽑기권이 없어요'); return; } save.tickets10--; }
   else if (save.coins < cost) { toast(`코인이 부족해요 (필요 ${cost}, 보유 ${save.coins})`); return; }
   save.coins -= cost;
-  const got = {}, fresh = []; let refund = 0;
+  const got = {}, fresh = [], seq = []; let refund = 0;
   for (let i = 0; i < n; i++) {
+    const it = { aw: [] }; seq.push(it);
     const pk = curPickup(), others = pk ? GACHA.filter(x => x !== pk.type) : GACHA;
     const k = pk && Math.random() < pk.rate ? pk.type : others[(Math.random() * others.length) | 0];
-    got[k] = (got[k] || 0) + 1;
-    for (const ak of Object.keys(AWAKEN)) if (save.owned[ak] && !save.awk[ak] && (save.astones[ak] || 0) < 10 && Math.random() < AWAKEN_RATE) { save.astones[ak] = (save.astones[ak] || 0) + 1; got['a:' + ak] = (got['a:' + ak] || 0) + 1; } // 각성 영혼석 (매우 낮은 확률)
+    got[k] = (got[k] || 0) + 1; it.k = k;
+    for (const ak of Object.keys(AWAKEN)) if (save.owned[ak] && !save.awk[ak] && (save.astones[ak] || 0) < 10 && Math.random() < AWAKEN_RATE) { save.astones[ak] = (save.astones[ak] || 0) + 1; got['a:' + ak] = (got['a:' + ak] || 0) + 1; it.aw.push(ak); } // 각성 영혼석 (매우 낮은 확률)
     // 강화했거나 이미 20개면 넘치는 영혼석 → 코인 10
-    if (!save.owned[k]) { save.owned[k] = true; fresh.push(k); } // 처음 나온 캐릭터 획득
-    if (save.upg[k] && TRANS_FX[k] && !save.trans[k] && (save.tstones[k] || 0) < 20) { save.tstones[k] = (save.tstones[k] || 0) + 1; got['t:' + k] = (got['t:' + k] || 0) + 1; got[k]--; } // 강화한 뒤에는 초월석
-    else if (save.upg[k] || (save.stones[k] || 0) >= 20) refund += 10; else save.stones[k] = (save.stones[k] || 0) + 1;
+    if (!save.owned[k]) { save.owned[k] = true; fresh.push(k); it.fresh = true; } // 처음 나온 캐릭터 획득
+    if (save.upg[k] && TRANS_FX[k] && !save.trans[k] && (save.tstones[k] || 0) < 20) { save.tstones[k] = (save.tstones[k] || 0) + 1; got['t:' + k] = (got['t:' + k] || 0) + 1; got[k]--; it.trans = true; } // 강화한 뒤에는 초월석
+    else if (save.upg[k] || (save.stones[k] || 0) >= 20) { refund += 10; it.refund = true; } else save.stones[k] = (save.stones[k] || 0) + 1;
   }
   save.coins += refund; persist();
   $('gachaResult').innerHTML = Object.entries(got).filter(([k, v]) => v > 0).map(([k, v]) => k.startsWith('a:') ? `<span class="st" style="color:#ff9a3a;text-shadow:0 0 8px #ff6a00">⚡ ${CHAR[k.slice(2)].name} 각성 영혼석 ×${v}</span>` : k.startsWith('t:') ? `<span class="st" style="color:#ffe08a;text-shadow:0 0 6px #ffb000">✦ ${CHAR[k.slice(2)].name} 초월석 ×${v}</span>` : `<span class="st" style="color:${CHAR[k].color}">${CHAR[k].name} 영혼석 ×${v}</span>`).join('') + (refund ? `<br>넘친 영혼석 ${refund / 10}개 → 🪙 ${refund}` : '') + (fresh.length ? `<br><b style="color:#ffd84a">✨ 새 캐릭터 획득: ${fresh.map(k => CHAR[k].name).join(', ')}</b>` : '');
   if (fresh.length) toast(`✨ 새 캐릭터 획득: ${fresh.map(k => CHAR[k].name).join(', ')}`);
   renderQuests(); renderStones(); renderRoster();
+  try { gachaShow(seq); } catch (e) { console.error(e); }
+}
+// ---- 뽑기 연출: 소환진 → 빛기둥 → 카드가 한 장씩 뒤집힘 (새 캐릭터 금빛 · 각성 주황 · 초월 노랑) ----
+function gachaChime(t0, f, big) { try { initAudio(); if (!actx || muted) return; const t = actx.currentTime + t0; for (const [m, v] of [[1, 0.25], [1.5, 0.15], [2, 0.12]].concat(big ? [[2.5, 0.12], [3, 0.1]] : [])) { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f * m; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + (big ? 1.4 : 0.5)); o.connect(g); g.connect(sfxGain || actx.destination); o.start(t); o.stop(t + 1.5); } } catch (e) {} }
+function gachaShow(seq) {
+  const P = PORTRAIT(), best = seq.some(x => x.aw.length) ? 'awk' : seq.some(x => x.fresh) ? 'new' : seq.some(x => x.trans) ? 'trans' : 'norm';
+  const GC = { awk: '#ff6a1a', new: '#ffcc33', trans: '#ffe08a', norm: '#8a6aff' }[best];
+  const el = document.createElement('div'); el.id = 'gachaFx'; el.style.setProperty('--gc', GC);
+  const one = seq.length === 1;
+  const cards = seq.map(x => { const rc = x.aw.length ? '#ff6a1a' : x.fresh ? '#ffcc33' : x.trans ? '#ffe08a' : x.refund ? '#8a8aa8' : '#7ab0ff';
+    const tag = x.aw.length ? `⚡ ${x.aw.map(a => CHAR[AWAKEN[a].type].name).join(', ')} 각성 영혼석` : x.fresh ? '새 캐릭터 획득!' : x.trans ? '✦ 초월석 +1' : x.refund ? '🪙 코인 +10' : '영혼석 +1';
+    return `<div class="card${one ? ' one' : ''}" style="--rc:${rc}"><div class="inner"><div class="face back"></div><div class="face front">${x.fresh ? '<div class="new">NEW</div>' : ''}${P[x.k] ? `<img src="${P[x.k].src}" alt="">` : ''}<b style="font-size:${one ? 15 : 12}px">${CHAR[x.k].name}</b><span class="tag">${tag}</span></div></div></div>`; }).join('');
+  el.innerHTML = `<div class="beam"></div><div class="circle"></div><div class="flash"></div><div class="cards" style="grid-template-columns:repeat(${one ? 1 : 5},auto)">${cards}</div><button class="ok">확인</button><div class="hint">화면을 누르면 바로 모두 뒤집어요</div>`;
+  document.body.appendChild(el);
+  const cs = [...el.querySelectorAll('.card')], timers = []; let done = false;
+  const finish = () => { if (done) return; done = true; timers.forEach(clearTimeout); cs.forEach(c => c.classList.add('flip')); el.querySelector('.ok').classList.add('on'); el.querySelector('.hint').style.display = 'none'; el.querySelector('.circle').style.opacity = 0.25; };
+  gachaChime(0.1, 392, false); gachaChime(1.1, 523, best !== 'norm');
+  cs.forEach((c, i) => timers.push(setTimeout(() => { c.classList.add('flip'); const x = seq[i]; gachaChime(0, x.aw.length || x.fresh ? 784 : x.trans ? 659 : 523, !!(x.aw.length || x.fresh)); if (i === cs.length - 1) finish(); }, 1500 + i * (one ? 0 : 180))));
+  el.addEventListener('click', e => { if (e.target.classList.contains('ok')) { el.remove(); return; } finish(); });
 }
 function renderStones() {
   $('stoneList').innerHTML = GACHA.map(k => {
