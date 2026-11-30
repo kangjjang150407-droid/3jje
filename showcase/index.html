@@ -1142,6 +1142,7 @@ const ARTIFACTS = {
   chickLeg: { name: '닭다리', color: '#ff9a4a', how: '레이드 5단계 - 매워진 봉이 아빠 하드 클리어 시 획득', desc: '스킬로 적에게 화상 부여 시 화상 횟수 +3 (턴당 최대 3회)' },
   tango: { name: '탱고 닭양념장', color: '#ff3a1a', how: '레이드 5단계 - 매워진 봉이 아빠 익스트림 클리어 시 50% 확률로 획득', desc: '대상보다 이동속도가 높다면 합 위력 +(속도 / 3) (최대 3)' },
   dirtyNeedle: { name: '오염된 실과 바늘', color: '#8aff6a', how: '레이드 5단계 - 매워진 봉이 아빠 익스트림 클리어 시 50% 확률로 획득', desc: '매 턴 처음으로 적에게 피해를 입힌 스킬의 (피해량 / 3)만큼 출혈 위력 부여' },
+  ibul: { name: '이불', color: '#d84a5a', how: '🛒 상점에서 구매 (🪙 10,000)', desc: '<b>이건민 - 이불 전용</b>: 출혈 부여량 ×20 · 공격 적중 시 대상의 출혈만큼 진동 부여 · 대상의 진동이 99 이상이면 적중 시 진동 - 과다출혈로 진폭 변환 · 이불 획득량 ×2 · 대상의 출혈 5당 합 위력 +1' },
   welcomeBand: { name: '환영하는 붕대', color: '#e8c8a0', how: '레이드 6단계 - 묶인 왕 클리어 시 획득', desc: '장착한 대상이 대기에서 풀려 전투에 나올 때: 합 위력 +1 · 정신력 -5 · 모든 코인이 마이너스 코인으로 변경 (이번 전투 동안)' },
   pendant: { name: '찢어진 펜던트', color: '#ff4a2a', how: '흉탄의 사수 처치 시 획득', desc: '장착한 대상의 아군을 지정하는 스킬 피해량 +100% · 이 스킬로 아군이 사망하지 않았다면 이번 전투 동안 합 위력 -5' },
 };
@@ -2150,6 +2151,7 @@ function onTurnEnd() {
 var hitSrc = null; // 지금 코인을 적중시키고 있는 공격자 (스킬로 부여하는 상태이상 판정용)
 function addStack(t, key, pot, cnt, label, color) {
   if (!t.alive) return;
+  if (key === 'bleed' && hitSrc && hitSrc.team !== t.team && hitSrc.type === 'gunminA' && hasArt(hitSrc, 'ibul')) { pot *= 20; cnt *= 20; } // 이불: 출혈 부여량 ×20
   if (hitSrc && hitSrc.team !== t.team && (pot || cnt) && (key === 'burn' || key === 'rupture')) { // 닭다리 (화상) · 닭가슴살 (파열): 부여 시 횟수 +3 (턴당 3회)
     const id = key === 'burn' ? 'chickLeg' : 'chickBreast';
     if (hasArt(hitSrc, id)) { const tk = turnIdx() + '@' + turnBase; if (hitSrc[id + 'T'] !== tk) { hitSrc[id + 'T'] = tk; hitSrc[id + 'N'] = 0; } if (hitSrc[id + 'N'] < 3) { hitSrc[id + 'N']++; cnt += 3; } }
@@ -2578,6 +2580,7 @@ function onUse(u) {
     if (u.sk === 'kbBand') { showBig('이 붕대는 사슬이자 족쇄, 언제 나를 놓아줄 셈이느냐!!!!!!!!', '#ff4a2a', 2.2); doFlash('#ff3a1a', 0.5); darkenT = 1.3; shake = Math.max(shake, 22); }
   }
   if (hasArt(f, 'tango') && u.tgt && u.tgt !== f && f.baseSpeed > u.tgt.baseSpeed) { const a = Math.min(3, Math.floor(f.baseSpeed / 10 / 3)); if (a) { u.clashBonus += a; log(`🌶 ${nm(f)} <b style="color:#ff3a1a">탱고 닭양념장</b>: 대상보다 빠름 (속도 ${Math.round(f.baseSpeed / 10)} > ${Math.round(u.tgt.baseSpeed / 10)}) → 합 위력 +${a}`); } }
+  if (f.type === 'gunminA' && hasArt(f, 'ibul') && u.tgt && u.tgt.bleed) { const a = Math.floor(u.tgt.bleed.pot / 5); if (a) { u.clashBonus += a; log(`${nm(f)} 💍 이불: 대상 출혈 ${u.tgt.bleed.pot} → 합 위력 +${a}`); } }
   if (f.type === 'gunminA' && ['gmUgu', 'gmIrid', 'gmSpace'].includes(u.sk)) {
     const t0 = u.tgt, bl = f.blanket || 0, bp = t0 && t0.bleed ? t0.bleed.pot : 0, notes = [];
     if (u.sk === 'gmUgu') { if (bp >= 6) { u.coinPow += 1; notes.push(`대상 출혈 ${bp} → 코인 위력 +1`); } }
@@ -3732,7 +3735,11 @@ function hitCoin(u, t, pow, i, heads, crit) {
       if (t.alive && (u.gmRe || 0) < 4) { u.gmRe = (u.gmRe || 0) + 1; floatText(f.x, f.y - f.r - 40, `코인 재사용 ${u.gmRe}/4`, S.color, 18, { life: 0.8 }); re = true; }
     }
     // 패시브 이불 수급: 공격 적중 시 대상의 출혈만큼 이불
-    if (f.type === 'gunminA' && f.alive && t.bleed && t.bleed.pot > 0) { const g = t.bleed.pot; f.blanket = Math.min(BLANKET_MAX, (f.blanket || 0) + g); floatText(f.x + 30, f.y - f.r - 14, `이불 +${g}`, '#c8d0ff', 13, { vy: -30, life: 0.7 }); }
+    if (f.type === 'gunminA' && hasArt(f, 'ibul') && t.alive) { // 이불 (아티팩트): 출혈만큼 진동 · 진동 99 이상이면 진동 - 과다출혈로 진폭 변환
+      const bp = t.bleed ? t.bleed.pot : 0; if (bp > 0) addTremorBase(t, bp, 1);
+      if (t.tremorBase && t.tremorBase.pot >= 99) { const tb = t.tremorBase; t.tremorBase = null; addTremorOB(t, tb.pot, tb.cnt); floatText(t.x, t.y - t.r - 30, '진폭변환 → 진동-과다출혈', '#ff7a5a', 16, { life: 1.0 }); log(`${nm(f)} 💍 이불: ${nm(t)} 진동 ${tb.pot} → 진동 - 과다출혈로 진폭 변환`); }
+    }
+    if (f.type === 'gunminA' && f.alive && t.bleed && t.bleed.pot > 0) { const g = t.bleed.pot * (hasArt(f, 'ibul') ? 2 : 1); f.blanket = Math.min(BLANKET_MAX, (f.blanket || 0) + g); floatText(f.x + 30, f.y - f.r - 14, `이불 +${g}`, '#c8d0ff', 13, { vy: -30, life: 0.7 }); }
     if (re) return true;
   } else if (u.sk === 'swCervo') {
     if (i === 0) { addStack(t, 'burn', 3, 0, '화상', '#ff8a3a'); addTremorBase(t, 3, 0); }
@@ -7060,6 +7067,7 @@ document.getElementById('adminPanel').addEventListener('click', async e => {
 const SHOP = [
   { id: 'gunmin_abyss', type: 'gunmin', name: '이건민 이펙트 스킨 — 심연의 해변', price: 1000, desc: '심연의 해변 속 바닷물과 거뭇한 잉크가 뭉쳐져 휘둘러지는 검기' },
   { id: 'mirror', art: true, name: '💍 아티팩트 — 명경지수', price: 5000, desc: '치명타로 가하는 피해량이 1.2배에서 2.5배로 증가 · 치명타가 발생해 호흡 횟수를 소모하면 다음 턴 동안 공격 레벨 +15 (턴당 1회)' },
+  { id: 'ibul', art: true, name: '💍 아티팩트 — 이불', price: 10000, desc: '<b>이건민 - 이불 전용</b>: 출혈 부여량 ×20 · 공격 적중 시 대상의 출혈만큼 진동 부여 · 대상의 진동이 99 이상이면 적중 시 진동 - 과다출혈로 진폭 변환 · 이불 획득량 ×2 · 대상의 출혈 5당 합 위력 +1' },
   { id: 'ashstar_tear', upg: 'ashstar', name: '💍 아티팩트 강화 — 잿빛 별자리의 가호: 눈물로 벼려낸 검', price: 5000, desc: '잿빛 별자리의 가호가 있어야 구매 가능 · 아군 전체가 물리 스킬 3번 · 마법 스킬 7번을 쓰면 장착한 대상이 다음 턴에 눈물로 벼려낸 검 사용 (코인 3 파괴불가 · 마법 · 15 / +3 · 정신력 -15 · 침잠+파열 5당 피해량 +10% · 합 위력 +1 · 정신력 -45면 패닉 유형 절망)' },
   { id: 'juwon_abyss', type: 'juwon', name: '강주원 이펙트 스킨 — 심연의 해변', price: 1000, desc: '심연의 해변 속 바닷물과 거뭇한 잉크가 뭉쳐져 휘둘러지는 검기 (2페이즈 [불타는 울음] 포함)' },
   { id: 'wooju_abyss', type: 'wooju', name: '강우주 이펙트 스킨 — 심연의 해변', price: 1000, desc: '심연의 해변 속 바닷물과 거뭇한 잉크가 뭉쳐져 꿰뚫는 찌르기' },
@@ -7099,6 +7107,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '19.1', date: '2026-11-30', items: ['🛒 상점 아티팩트 추가: 이불 (🪙 10,000) — 이건민 - 이불 전용: 출혈 부여량 ×20 · 적중 시 출혈만큼 진동 · 진동 99 이상이면 진동 - 과다출혈로 진폭 변환 · 이불 획득량 ×2 · 대상 출혈 5당 합 위력 +1'] },
   { v: '19.0', date: '2026-11-30', items: ['레이드 6단계: 도플갱어는 중복 캐릭터로 치지 않아요 — 곽시율 · 노윤 · 강우주 · 강주원 · 이건민도 레드 팀에 넣을 수 있어요', '레이드 6단계 다시하기도 도플갱어 · 묶인 왕 그대로 다시 시작'] },
   { v: '18.9', date: '2026-11-30', items: ['배경음악이 안 들리던 문제 수정: 일부 기기 (특히 아이폰)에서 배경음악이 무음이 되던 문제 해결 · 이제 로비 · 편성 화면에서도 배경음악이 나와요 (화면을 한 번 누르면 시작)'] },
   { v: '18.8', date: '2026-11-30', items: ['소리가 안 나던 문제 개선: 아이폰 무음 모드에서도 게임 소리가 나요 · 화면을 누르면 멈춘 소리를 다시 켜요 · 다른 앱에 다녀와도 소리가 돌아와요'] },
@@ -7441,7 +7450,7 @@ document.getElementById('autoTeam').onclick = autoTeam;
 // ---- 아티팩트 자동 장착: 보유 중인 캐릭터 전체에서 효과가 잘 맞는 캐릭터 우선 · 골고루 분배 ----
 const ART_TAGS = { song: ['poise', 'crit'], jiho: ['bleed'], juwon: ['burn'], wooju: ['burn', 'charge'], gunmin: ['burn', 'tremor'], doyun: ['poise', 'tremor', 'crit'], sunwoo: ['poise', 'tremor', 'crit'],
   sunwooA: ['burn', 'tremor', 'poise', 'crit'], kwak: ['burn', 'bleed'], yuhwan: ['tremor', 'poise', 'crit'], noyun: ['sinking', 'bleed'], gunminA: ['bleed'] };
-const ART_PREF = { rageblade: { only: ['juwon'] }, inyeon: { only: ['noyun'] }, potential: { best: ['wooju'], tag: 'charge' }, chickLeg: { tag: 'burn' }, chickBreast: { tag: 'rupture' }, hwan: { tag: 'rupture' },
+const ART_PREF = { rageblade: { only: ['juwon'] }, inyeon: { only: ['noyun'] }, ibul: { only: ['gunminA'] }, potential: { best: ['wooju'], tag: 'charge' }, chickLeg: { tag: 'burn' }, chickBreast: { tag: 'rupture' }, hwan: { tag: 'rupture' },
   mirror: { tag: 'crit' }, hatred: { tag: 'charge' }, dirtyNeedle: { tag: 'bleed' }, tango: { speed: true }, ashstar: { weak: true } };
 function autoEquip() {
   const ownedKeys = GACHA.filter(k => save.owned[k]).flatMap(k => [k].concat(AWAKEN[k] && (save.awk || {})[k] ? [AWAKEN[k].type] : []));
