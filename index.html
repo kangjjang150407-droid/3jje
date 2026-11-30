@@ -1066,7 +1066,7 @@ var pvpOpp = null;
 // 중복 캐릭터 정리: 같은 캐릭터는 한 전투에 한 명만 (과녁 제외) — PVP에서만 상대 팀과의 중복을 허용
 function dedupeRoster() {
   const seen = new Set(), before = roster.length;
-  roster = roster.filter(r => { if (r.type === 'dummy') return true; if (seen.has(r.type)) return false; seen.add(r.type); return true; });
+  roster = roster.filter(r => { if (r.doppel) return false; if (r.type === 'dummy') return true; if (seen.has(r.type)) return false; seen.add(r.type); return true; });
   if (roster.length !== before && typeof renderRoster === 'function') renderRoster();
 } // PVP 상대 정보 { uid, name, upg, artifacts, equip }
 // 레이드 난이도: 보통(원본) / 하드 / 익스트림 — 적이 강해지고 클리어 코인이 늘어남
@@ -6570,14 +6570,14 @@ function build() {
   logEl.innerHTML = ''; logQueue = [];
   document.getElementById('overlay').classList.remove('show');
   const counts = {}, totals = {};
-  roster.forEach(r => totals[r.type] = (totals[r.type] || 0) + 1);
+  roster.forEach(r => { if (!r.doppel) totals[r.type] = (totals[r.type] || 0) + 1; }); // 도플갱어는 번호 매기기에서 제외
   reserveQ = { 0: [], 1: [] }; const onField = { 0: 0, 1: 0 };
   for (const r of roster) {
-    counts[r.type] = (counts[r.type] || 0) + 1;
+    if (!r.doppel) counts[r.type] = (counts[r.type] || 0) + 1;
     const label = CHAR[r.type].name + (totals[r.type] > 1 ? ' ' + counts[r.type] : '');
     if (usesReserve(r.team) && onField[r.team] >= FIELD_N) { reserveQ[r.team].push({ type: r.type, label }); continue; } // 대기 편성: 앞의 5명이 먼저 싸움
     onField[r.team]++;
-    const f = new Fighter(r.type, r.team, 0, 0, label); f.fromRoster = true;
+    const f = new Fighter(r.type, r.team, 0, 0, r.doppel ? '도플갱어 - ' + CHAR[r.type].name : label); f.fromRoster = true; if (r.doppel) f.doppel = true;
     fighters.push(f); placeFighter(f);
   }
   updatePauseBtn();
@@ -6601,12 +6601,12 @@ function renderRoster() {
   for (const t of [0, 1]) {
     let n = 0;
     const html = roster.map((r, i) => { if (r.team !== t) return ''; const rs = usesReserve(t) && n++ >= FIELD_N;
-      return `${rs && n === FIELD_N + 1 ? '<div style="font-size:10px;color:#8a8aa8;margin:4px 0 2px">⏳ 대기 (앞의 인원이 쓰러지거나 이탈하면 순서대로 투입)</div>' : ''}<div class="unit"${rs ? ' style="opacity:0.6"' : ''}><span class="dot" style="background:${CHAR[r.type].color}"></span>${rs ? '⏳ ' : ''}${CHAR[r.type].name}${raidMode && t === 1 ? '' : `<button class="rm" data-rm="${i}">✕</button>`}</div>`; }).join('');
+      return `${rs && n === FIELD_N + 1 ? '<div style="font-size:10px;color:#8a8aa8;margin:4px 0 2px">⏳ 대기 (앞의 인원이 쓰러지거나 이탈하면 순서대로 투입)</div>' : ''}<div class="unit"${rs ? ' style="opacity:0.6"' : ''}><span class="dot" style="background:${CHAR[r.type].color}"></span>${rs ? '⏳ ' : ''}${r.doppel ? '도플갱어 - ' : ''}${CHAR[r.type].name}${raidMode && t === 1 ? '' : `<button class="rm" data-rm="${i}">✕</button>`}</div>`; }).join('');
     document.getElementById('team' + t).innerHTML = html || '<div class="empty">비어 있음</div>';
   }
   // 레이드 중에는 적 추가 버튼과 과녁 추가 버튼을 잠금
   document.querySelectorAll('[data-add]').forEach(btn => {
-    const dup = btn.dataset.add !== 'dummy' && roster.some(r => baseOf(r.type) === baseOf(btn.dataset.add)); // 기본 · 각성은 같은 캐릭터 // 이미 있는 캐릭터
+    const dup = btn.dataset.add !== 'dummy' && roster.some(r => !r.doppel && baseOf(r.type) === baseOf(btn.dataset.add)); // 도플갱어는 중복으로 치지 않음 // 기본 · 각성은 같은 캐릭터 // 이미 있는 캐릭터
     const locked = !owned(btn.dataset.add); // 아직 얻지 못한 캐릭터
     btn.textContent = (locked ? '🔒 ' : '+ ') + CHAR[btn.dataset.add].name; btn.title = locked ? '뽑기에서 얻을 수 있어요' : '';
     const lock = dup || locked || (raidMode && (+btn.dataset.team === 1 || btn.dataset.add === 'dummy'));
@@ -6631,7 +6631,7 @@ document.addEventListener('click', e => {
   if (raidMode && b.dataset.add && (+b.dataset.team === 1 || b.dataset.add === 'dummy')) { toast(+b.dataset.team === 1 ? `${modeName()}에서는 적에 추가할 수 없어요` : `${modeName()}에서는 과녁을 추가할 수 없어요`); return; }
   // 같은 캐릭터는 한 명만 (과녁 제외)
   if (b.dataset.add && !owned(b.dataset.add)) { toast(`${CHAR[b.dataset.add].name}은(는) 뽑기에서 얻을 수 있어요`); return; }
-  if (b.dataset.add && b.dataset.add !== 'dummy' && roster.some(r => baseOf(r.type) === baseOf(b.dataset.add))) { toast(`${CHAR[b.dataset.add].name}은(는) 이미 전투에 있어요`); return; }
+  if (b.dataset.add && b.dataset.add !== 'dummy' && roster.some(r => !r.doppel && baseOf(r.type) === baseOf(b.dataset.add))) { toast(`${CHAR[b.dataset.add].name}은(는) 이미 전투에 있어요`); return; }
   if (raidMode && b.dataset.rm !== undefined && roster[+b.dataset.rm] && roster[+b.dataset.rm].team === 1) { toast(`${modeName()}에서는 적을 뺄 수 없어요`); return; }
   if (b.dataset.add && +b.dataset.team === 0 && roster.filter(r => r.team === 0).length >= TEAM_MAX) { toast(`편성은 최대 ${TEAM_MAX}명까지예요`); return; }
   if (b.dataset.add) { roster.push({ type: b.dataset.add, team: +b.dataset.team }); renderRoster(); build(); }
@@ -6687,7 +6687,7 @@ document.getElementById('raid7Btn').onclick = () => {
   const team = roster.filter(r => r.team === 0 && r.type !== 'dummy');
   if (!team.length) { toast('레드 팀에 레이드에 도전할 캐릭터를 넣어주세요.'); return; }
   const DOP = ['kwak', 'noyun', 'wooju', 'juwon', 'gunmin'];
-  roster = team.concat(DOP.map(k => ({ type: k, team: 1 })));
+  roster = team.concat(DOP.map(k => ({ type: k, team: 1, doppel: true })));
   pvpOpp = null; dungeonFloor = 0; raidMode = true; raidStage = 7; renderRoster(); setTestLock(true); start();
   for (const f of fighters) if (f.team === 1) { f.doppel = true; f.label = '도플갱어 - ' + CHAR[f.type].name; }
   applyRaidDiff(); questEvent('raidTry');
@@ -6876,7 +6876,7 @@ document.getElementById('dungeonBtn').onclick = () => {
 };
 document.getElementById('tbSpeed').onclick = () => { const l = [0.5, 1, 2, 4, 8, 32]; setSpeed(l[(l.indexOf(speed) + 1) % l.length]); };
 document.querySelectorAll('.recBtn').forEach(b => b.onclick = () => rec ? stopRec() : startRec(false));
-document.getElementById('againBtn').onclick = () => (raidMode && raidStage === 5 && !dungeonFloor && !pvpOpp) ? startServerRaid(srCur) : start();
+document.getElementById('againBtn').onclick = () => (raidMode && raidStage === 5 && !dungeonFloor && !pvpOpp) ? startServerRaid(srCur) : (raidMode && raidStage === 7 && !dungeonFloor && !pvpOpp) ? document.getElementById('raid7Btn').click() : start();
 document.getElementById('resetBtn').onclick = () => { pvpOpp = null; dedupeRoster(); dungeonFloor = 0; raidMode = false; setTestLock(false); renderRoster(); build(); };
 document.getElementById('pauseBtn').onclick = () => {
   if (simTime === 0 && !running) { start(); return; }
@@ -7098,6 +7098,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '19.0', date: '2026-11-30', items: ['레이드 6단계: 도플갱어는 중복 캐릭터로 치지 않아요 — 곽시율 · 노윤 · 강우주 · 강주원 · 이건민도 레드 팀에 넣을 수 있어요', '레이드 6단계 다시하기도 도플갱어 · 묶인 왕 그대로 다시 시작'] },
   { v: '18.9', date: '2026-11-30', items: ['배경음악이 안 들리던 문제 수정: 일부 기기 (특히 아이폰)에서 배경음악이 무음이 되던 문제 해결 · 이제 로비 · 편성 화면에서도 배경음악이 나와요 (화면을 한 번 누르면 시작)'] },
   { v: '18.8', date: '2026-11-30', items: ['소리가 안 나던 문제 개선: 아이폰 무음 모드에서도 게임 소리가 나요 · 화면을 누르면 멈춘 소리를 다시 켜요 · 다른 앱에 다녀와도 소리가 돌아와요'] },
   { v: '18.7', date: '2026-11-29', items: ['묶인 왕은 전투 시작부터 전장에 묶여 있고, 도플갱어가 모두 쓰러지기 전까지 움직이지도 공격하지도 않아요 (공격받지도 않음)', '레이드 6단계 클리어 아티팩트: 환영하는 붕대 — 대기에서 풀려 전투에 나올 때 합 위력 +1 · 정신력 -5 · 모든 코인 마이너스 코인'] },
