@@ -7360,6 +7360,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '20.4', date: '2026-12-01', items: ['PVP 시즌이 바뀌면 승패 전적도 0승 0패로 초기화돼요 (랭킹에서도 지난 시즌 전적은 0승 0패로 표시 · PVP 투사 칭호는 통산 10승으로 유지)'] },
   { v: '20.3', date: '2026-12-01', items: ['🏅 PVP 신규 시즌 - 황제 (시즌 2) 시작! 랭킹 초기화 · 시즌 1 최종 티어 보상은 우편함으로 지급', '새 최고 티어: 붉은 신 (영생 다음 · 시즌 보상 🪙 25,000 · 핏빛 불꽃 엠블럼) · 칭호 붉은 신의 화신'] },
   { v: '20.2', date: '2026-12-01', items: ['사이트 링크를 카톡 · 디스코드 등에 보내면 미리보기 사진과 설명이 나와요'] },
   { v: '20.1', date: '2026-12-01', items: ['신속 아이콘 변경 (주황 위 화살표)'] },
@@ -7764,7 +7765,7 @@ const TITLES = [
   { id: 'hidden', name: '히든 헌터', how: '히든 보스 처치 (찢어진 펜던트 또는 잿빛 별자리의 가호 보유)', ok: () => !!(save.artifacts && (save.artifacts.pendant || save.artifacts.ashstar)) },
   { id: 'collector', name: '수집가', how: '모든 캐릭터 보유', ok: () => GACHA.every(k => save.owned && save.owned[k]) },
   { id: 'upgrader', name: '강화의 달인', how: '캐릭터 5명 강화', ok: () => GACHA.filter(k => save.upg && save.upg[k]).length >= 5 },
-  { id: 'pvp', name: 'PVP 투사', how: 'PVP 10승', ok: () => ((save.pvp || {}).w || 0) >= 10 },
+  { id: 'pvp', name: 'PVP 투사', how: 'PVP 10승', ok: () => ((save.pvp || {}).w || 0) + (save.pvpWinsTotal || 0) >= 10 }, // 통산 10승
   { id: 'bongKill', name: '닭을 멈춘 자', how: '던전 2층 히든 보스 봉이 아빠 처치', ok: () => !!save.artifacts.needle },
   { id: 'srKill2', name: '십이지를 꺾은 자', how: '서버 레이드 폭주 십이지[十二支] - 묘 김하리 처치 (피해를 준 참여자)', ok: () => !!save.srCleared2 },
   { id: 'srKill', name: '폭주를 멈춘 자', how: '서버 레이드 과다 폭주 처치 (피해를 준 참여자)', ok: () => !!save.srCleared },
@@ -8999,6 +9000,7 @@ function pvpSeasonCheck() {
     save.inbox.push({ id: 'pvp-s' + r.season, title: `🏅 PVP 시즌 ${r.season} ${T.n} 보상`, body: `시즌 ${r.season} 최종 티어 ${T.n} (${r.rp}점)`, coin: T.coin, from: dayStr(), to: dayStr(end) });
     setTimeout(() => toast(`📬 PVP 시즌 ${r.season} ${T.n} 보상이 우편함에 도착했어요!`), 1500);
   }
+  save.pvpWinsTotal = (save.pvpWinsTotal || 0) + ((save.pvp || {}).w || 0); save.pvp = { w: 0, l: 0 }; // 시즌이 바뀌면 승패 초기화 (통산 승수는 칭호용으로 따로 보관)
   save.pvpRank = { season: cur, rp: 0, g: 0 }; persist(); try { renderMail(); } catch (e) {}
 }
 const pvpCol = () => rank.db.collection('pvp');
@@ -9031,7 +9033,7 @@ function renderPvp() {
   h += `<div style="display:flex;gap:4px;margin-bottom:6px"><button data-ptab="fight" style="flex:1;padding:5px;${pvp.tab === 'fight' ? 'background:#2a4a7a;color:#fff' : ''}">⚔ 대전</button><button data-ptab="rank" style="flex:1;padding:5px;${pvp.tab === 'rank' ? 'background:#2a4a7a;color:#fff' : ''}">🏆 PVP 랭킹</button></div>`;
   if (pvp.tab === 'rank') {
     const cur = pvpSeasonOf(), rpOf = o => (o.season ?? 1) === cur ? (o.rp || 0) : 0;
-    let L = (pvp.rank || []).map(o => ({ ...o, crp: rpOf(o) }));
+    let L = (pvp.rank || []).map(o => (o.season ?? 1) === cur ? { ...o, crp: rpOf(o) } : { ...o, crp: 0, w: 0, l: 0 }); // 지난 시즌 기록은 0승 0패
     if (rank.uid) { L = L.filter(o => o.id !== rank.uid); L.push({ id: rank.uid, name: dispName(), title: titleName(), w: save.pvp.w, l: save.pvp.l, crp: R.rp, me: true }); }
     L.sort((a, b) => b.crp - a.crp || (b.w || 0) - (a.w || 0));
     if (!FIREBASE_CONFIG || !/^https?:$/.test(location.protocol)) h += '<div style="color:#aaa">PVP 랭킹은 웹 주소(GitHub Pages)에서만 돼요.</div>';
