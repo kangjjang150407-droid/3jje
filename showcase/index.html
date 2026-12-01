@@ -562,7 +562,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
       <b>라 카스트라시옹(la castration)</b> 물리 · 코인 4 · 공격 125 · 35 / +13 · 가중치 7 · 사용 전까지 흐트러지지 않음 · 대상 출혈 99 미만이면 모든 코인 파괴불가 · 출혈 4당 최종 위력 +1 (최대 3) · 합 패배 시 피해량 -95%, 흐트러뜨리지 않음 · 모든 코인 출혈 횟수 +2, 파괴되지 않고 적중 시 출혈 2<br>
       <b>라 주이상스(le jouissance)</b> 물리 · 코인 3 (파괴불가) · 공격 250 · 35 / +15 · 가중치 7 · 사용 전까지 흐트러지지 않음 · 출혈 10 이상인 적이 있으면 3턴마다 사용 · 출혈 99 미만이면 모든 코인 파괴불가 · 출혈 4당 최종 위력 +1 (최대 3) · 합 패배 시 피해량 +100%, 흐트러뜨리지 않음 · 모든 코인 출혈 횟수 +2, 파괴되지 않고 적중 시 출혈 2<br>
       <b>강화 반격 르 트레튀네르(le trait unaire)</b> (강우주 강화 시) 마법 · 코인 1 (파괴불가) · 50 / +5 · 출혈 6 이상이면 코인 위력 +1 · 모든 적 라브젝트 합 5당 가중치 +1 (최대 3) · 합 패배 시 -80% · 모든 적의 라브젝트 소모 → 이 코인 피해량 (소모량 × 5)% 색욕 피해 · 소모량 4당 출혈 횟수 +1 (최대 3)<br>
-      <b>패시브 황제의 자질</b> 전투 시작 시 폭주 - [강우주] 3 · <b>라브젝트</b> 최대 5 · 수치당 이동속도 -10% · 출혈 피해 +20% · 기본 공격 스킬 사용 시 수치만큼 자신의 출혈 횟수 증가 · <b>폭주 - [강우주]</b> 최대 3 · 이동속도 +25% · 출혈 피해 -50% · 출혈로 사망하지 않음 · 턴 종료 시 1 감소<br><br>
+      <b>패시브 황제의 자질</b> 전투 시작 시 폭주 - [강우주] 3 · <b>패시브 붉은 신</b> 공격 적중 시 충전 1 · 공격 스킬 사용 시 충전 횟수 1 · <b>라브젝트</b> 최대 5 · 수치당 이동속도 -10% · 출혈 피해 +20% · 기본 공격 스킬 사용 시 수치만큼 자신의 출혈 횟수 증가 · <b>폭주 - [강우주]</b> 최대 3 · 이동속도 +25% · 출혈 피해 -50% · 출혈로 사망하지 않음 · 턴 종료 시 1 감소<br><br>
       <b style="color:#d84a5a;font-size:12px">⚡ 이건민 - 이불</b> (각성 · 각성 영혼석 10개 · LV.92 · 체력 1624 · 이동속도 살짝 빠름 · 물리 1.3배 추가 피해 · 마법 2.4배 절감 · 흐트러짐 3%)<br>
       <b>우구야</b> 물리 · 코인 2 · 공격 112 · 16 / +12 · 대상 출혈 6 이상이면 코인 위력 +1 · 1코인: 출혈 횟수 +2, 대상 공격 레벨 -3 · 2코인 (파괴불가): 출혈 3 · 파괴되지 않고 적중 시 대상 출혈 10당 1회 코인 재사용<br>
       <b>이리듐</b> 물리 · 코인 3 (파괴불가) · 공격 145 · 30 / +10 · 가중치 2 · 출혈 위력이 가장 높은 대상 우선 · 이불 10당 가중치 +1, 코인 위력 +1 · 피해량 +(이불)% · 대상 출혈 10당 피해량 +500% · 1코인: 출혈 1회 발동, 출혈 횟수 -1 · 파괴되지 않고 적중 시 출혈 위력만큼 물리 피해 · 2코인: 파괴되지 않고 적중 시 마비 8 · 3코인: 파괴되지 않고 적중 시 속박 5<br>
@@ -2662,6 +2662,7 @@ function onUse(u) {
   }
   if (f.abject > 0 && (CHAR[f.type].pool || []).includes(u.sk)) addStack(f, 'bleed', 0, f.abject, '출혈', '#ff4060'); // 라브젝트: 기본 공격 스킬 사용 시 수치만큼 자신의 출혈 횟수 증가
   if (f.type === 'woojuA' && ['wjAbject', 'wjCastr', 'wjJouis', 'wjTrait'].includes(u.sk)) {
+    f.chargeCnt = Math.min(99, (f.chargeCnt || 0) + 1); floatText(f.x - 34, f.y - f.r, '충전 횟수 +1', '#7fe0ff', 13, { vy: -30, life: 0.8 }); // 패시브 붉은 신: 공격 스킬 사용 시 충전 횟수 1
     const t0 = u.tgt, bp = t0 && t0.bleed ? t0.bleed.pot : 0, notes = [];
     if (u.sk === 'wjAbject') {
       u.extraTargets = (u.extraTargets || 0) + 2; // 가중치 3
@@ -3713,7 +3714,8 @@ function hitCoin(u, t, pow, i, heads, crit) {
   }
   if (u.sk === 'teoheong' && u.lost) t.nonLethal = true;
   if (u.sk === 'swElef' || u.sk === 'swJudge') t.noStagger = true;
-  if (u.lost && ['wjCastr', 'wjJouis', 'wjTrait'].includes(u.sk)) t.noStagger = true; // [합 패배] 이 스킬의 피해로 대상이 흐트러지지 않음 // 이 스킬의 피해로 대상이 흐트러지지 않음
+  if (u.lost && ['wjCastr', 'wjJouis', 'wjTrait'].includes(u.sk)) t.noStagger = true;
+  if (f.type === 'woojuA' && f.alive) { f.charge = Math.min(99, (f.charge || 0) + 1); if (!f.chargeCnt) f.chargeCnt = 1; chargePops.push({ x: f.x - 34, y: f.y - f.r - 12, life: 0.5, max: 0.5 }); } // 패시브 붉은 신: 공격 적중 시 충전 1 // [합 패배] 이 스킬의 피해로 대상이 흐트러지지 않음 // 이 스킬의 피해로 대상이 흐트러지지 않음
   if ((u.sk === 'pwe' || u.sk === 'noon' || u.sk === 'dwWalk' || u.sk === 'pjPunch' || u.sk === 'sAni') && u.lost) t.noStagger = true;
   if (f.type === 'song') { if (crit && S.type === 'physical') u.songCrit = (u.songCrit || 0) + 1; u.songHit = u.songHit || new Set(); u.songHit.add(t); }
   if (f.type === 'pastjuwon') { if (crit) u.pjCrit = (u.pjCrit || 0) + 1; u.pjHit = u.pjHit || new Set(); u.pjHit.add(t); } // 이 스킬로 흐트러지지 않음
@@ -7273,6 +7275,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '19.9', date: '2026-12-01', items: ['강우주 - 황제 패시브 추가: 붉은 신 — 공격 적중 시 충전 1 · 공격 스킬 사용 시 충전 횟수 1 (주 마브젝트의 충전 2당 가중치 +1이 이제 활약해요)'] },
   { v: '19.8', date: '2026-12-01', items: ['강우주 - 황제: 라 주이상스 공격 가중치 7 (최대 7명 공격)'] },
   { v: '19.7', date: '2026-12-01', items: ['강우주 - 황제 이펙트 변경: 은빛 칼날이 달린 붉은 채찍이 물결치며 휘둘러지고 끝에서 짝! 터져요'] },
   { v: '19.6', date: '2026-12-01', items: ['🛒 상점 아티팩트 추가: 생체 맹독 바이알 (🪙 10,000) — 진동을 가진 적이 죽으면 (진동 위력 + 횟수) × 1.25만큼 다음 턴에 무작위 적에게 물리 피해'] },
