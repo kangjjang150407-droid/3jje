@@ -7360,6 +7360,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '20.3', date: '2026-12-01', items: ['🏅 PVP 신규 시즌 - 황제 (시즌 2) 시작! 랭킹 초기화 · 시즌 1 최종 티어 보상은 우편함으로 지급', '새 최고 티어: 붉은 신 (영생 다음 · 시즌 보상 🪙 25,000 · 핏빛 불꽃 엠블럼) · 칭호 붉은 신의 화신'] },
   { v: '20.2', date: '2026-12-01', items: ['사이트 링크를 카톡 · 디스코드 등에 보내면 미리보기 사진과 설명이 나와요'] },
   { v: '20.1', date: '2026-12-01', items: ['신속 아이콘 변경 (주황 위 화살표)'] },
   { v: '20.0', date: '2026-12-01', items: ['송재범 - 취수야객 이펙트: 나뭇가지로 휘두르는 초록 검기 · 청록 술방울이 튀어요', '⚡ 각성 추가: 송재범 - 취수야객 [醉壽夜客] (LV.87 · 체력 3011 · 방어 레벨 100 · 내성 전부 0.8배 · 흐트러짐 60% · 20%) — 송재범 각성 영혼석 10개로 각성', '스킬: 낙주 · 낙취참 · 진진종참 · 진-진진종참 (정신 각성 시) / 패시브 앙앙앙 · 펑크 스피릿', '새 상태: 혈주(血注) · 한 모금(眞) · 정신 각성 · 신속'] },
@@ -7768,7 +7769,7 @@ const TITLES = [
   { id: 'srKill2', name: '십이지를 꺾은 자', how: '서버 레이드 폭주 십이지[十二支] - 묘 김하리 처치 (피해를 준 참여자)', ok: () => !!save.srCleared2 },
   { id: 'srKill', name: '폭주를 멈춘 자', how: '서버 레이드 과다 폭주 처치 (피해를 준 참여자)', ok: () => !!save.srCleared },
   // PVP 티어 칭호: 한 번이라도 달성한 최고 티어 기준 (시즌이 바뀌어도 유지)
-  ...[['브론즈 도전자', '브론즈'], ['실버 검객', '실버'], ['황금의 투사', '골드'], ['에메랄드 수호자', '에메랄드'], ['다이아몬드 정예', '다이아몬드'], ['PVP 마스터', '마스터'], ['그랜드 마스터', '그랜드 마스터'], ['빛나는 자', '레디언트'], ['한계를 넘은 자', '초월자'], ['영원히 군림하는 자', '영생']]
+  ...[['브론즈 도전자', '브론즈'], ['실버 검객', '실버'], ['황금의 투사', '골드'], ['에메랄드 수호자', '에메랄드'], ['다이아몬드 정예', '다이아몬드'], ['PVP 마스터', '마스터'], ['그랜드 마스터', '그랜드 마스터'], ['빛나는 자', '레디언트'], ['한계를 넘은 자', '초월자'], ['영원히 군림하는 자', '영생'], ['붉은 신의 화신', '붉은 신']]
     .map(([name, tier], i) => ({ id: 'tier' + i, name, how: `PVP 티어 ${tier} 달성`, ok: () => (save.pvpBestTier ?? -1) >= i })),
 ];
 const TIER_TITLE_NAMES = TITLES.filter(t => t.id.startsWith('tier')).map(t => t.name);
@@ -7804,6 +7805,7 @@ const TITLE_FX = {
   tier7: { c: '#fff09a', fx: 'shine glow spark', g: '#ffd04a' },
   tier8: { c: '#ff8a3a', fx: 'bob glow wave', g: '#ff5a00' },
   tier9: { c: '#fff', fx: 'rainbow wave spark' },
+  tier10: { c: '#ff2a3a', fx: 'fire glow pulse' },
 };
 function titleHTML(name, trailingSpace = true) {
   if (!name) return '';
@@ -8865,16 +8867,21 @@ const PVP_TIERS = [
   { n: '브론즈', c: '#c88a5a', coin: 2000 }, { n: '실버', c: '#c8d2e0', coin: 4000 }, { n: '골드', c: '#ffd04a', coin: 6000 },
   { n: '에메랄드', c: '#3ae0a0', coin: 8000 }, { n: '다이아몬드', c: '#7ad8ff', coin: 10000 }, { n: '마스터', c: '#c070ff', coin: 12000 },
   { n: '그랜드 마스터', c: '#ff5a7a', coin: 14000 }, { n: '레디언트', c: '#fff09a', coin: 16000 }, { n: '초월자', c: '#ff8a3a', coin: 18000 }, { n: '영생', c: '#ffffff', coin: 20000 },
+  { n: '붉은 신', c: '#ff1a2a', coin: 25000 },
 ];
 const PVP_STEP = 100, PVP_WIN_RP = 25, PVP_LOSE_RP = 15, PVP_SEASON0 = new Date(2026, 10, 21).getTime(), PVP_SEASON_DAYS = 30;
-const pvpSeasonOf = (t = Date.now()) => Math.max(1, Math.floor((t - PVP_SEASON0) / (PVP_SEASON_DAYS * 864e5)) + 1);
-const pvpSeasonEnd = n => new Date(PVP_SEASON0 + (n * PVP_SEASON_DAYS - 1) * 864e5); // 마지막 날
+// 시즌 표: 시즌 2 (황제)는 2026-12-01에 시작 · 그 뒤로는 30일마다 다음 시즌
+const PVP_SEASONS = [{ from: PVP_SEASON0, name: '' }, { from: new Date(2026, 11, 1).getTime(), name: '황제' }];
+const pvpSeasonStart = n => n <= PVP_SEASONS.length ? PVP_SEASONS[n - 1].from : PVP_SEASONS[PVP_SEASONS.length - 1].from + (n - PVP_SEASONS.length) * PVP_SEASON_DAYS * 864e5;
+const pvpSeasonOf = (t = Date.now()) => { let n = 1; while (pvpSeasonStart(n + 1) <= t) n++; return n; };
+const pvpSeasonEnd = n => new Date(pvpSeasonStart(n + 1) - 864e5); // 마지막 날
+const pvpSeasonName = n => (PVP_SEASONS[n - 1] || {}).name || '';
 const pvpTierIdx = rp => Math.min(PVP_TIERS.length - 1, Math.floor((rp || 0) / PVP_STEP));
 const pvpTier = rp => PVP_TIERS[pvpTierIdx(rp)];
 
 // ---- 티어 엠블럼 (직접 그림) · 티어 승급 연출 ----
 function drawTierEmblem(g, cx, cy, S, idx, tm = 0) {
-  const T = PVP_TIERS[idx], col = idx === 9 ? `hsl(${(tm * 90) % 360},90%,72%)` : T.c, R = S / 2;
+  const T = PVP_TIERS[idx], col = idx === 9 ? `hsl(${(tm * 90) % 360},90%,72%)` : idx === 10 ? `hsl(${355 + Math.sin(tm * 3) * 8},100%,${50 + Math.sin(tm * 5) * 8}%)` : T.c, R = S / 2;
   g.save(); g.translate(cx, cy); g.lineJoin = 'round';
   const glowC = (c, a, r) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a; g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; };
   glowC(col, 0.35 + idx * 0.04, R * 1.05);
@@ -8889,6 +8896,9 @@ function drawTierEmblem(g, cx, cy, S, idx, tm = 0) {
   // 후광 (레디언트 이상) · 궤도 고리 (초월자 이상)
   if (idx >= 7) { g.strokeStyle = col; g.lineWidth = S * 0.025; g.globalAlpha = 0.85; g.beginPath(); g.ellipse(0, -R * 0.62, R * 0.38, R * 0.1, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
   if (idx >= 8) { g.save(); g.rotate(tm * 0.8); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = S * 0.015; g.beginPath(); g.ellipse(0, 0, R * 0.9, R * 0.3, 0.4, 0, Math.PI * 2); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(R * 0.9 * Math.cos(tm * 2), R * 0.3 * Math.sin(tm * 2), S * 0.03, 0, Math.PI * 2); g.fill(); g.restore(); }
+  if (idx >= 10) { // 붉은 신: 핏빛 불꽃 고리와 붉은 촉수
+    g.save(); g.rotate(-tm * 0.6); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; g.save(); g.rotate(a); const L = R * (1.02 + Math.sin(tm * 4 + k) * 0.06); const gr2 = g.createLinearGradient(0, -R * 0.6, 0, -L); gr2.addColorStop(0, 'rgba(255,40,40,0.9)'); gr2.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = gr2; g.beginPath(); g.moveTo(-R * 0.07, -R * 0.62); g.quadraticCurveTo(R * 0.12, -L * 0.85, 0, -L); g.quadraticCurveTo(-R * 0.05, -L * 0.8, -R * 0.07, -R * 0.62); g.fill(); g.restore(); } g.restore();
+    g.strokeStyle = '#ff2a2a'; g.lineWidth = S * 0.02; g.globalAlpha = 0.8; g.beginPath(); g.arc(0, 0, R * 0.98, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
   // 왕관 가시 (다이아몬드 이상)
   if (idx >= 4) { const n = Math.min(7, idx - 1); g.fillStyle = col; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = S * 0.012;
     for (let k = 0; k < n; k++) { const a = -Math.PI / 2 + (k - (n - 1) / 2) * 0.32; g.save(); g.rotate(a + Math.PI / 2); g.beginPath(); g.moveTo(-R * 0.08, -R * 0.5); g.lineTo(0, -R * (0.78 + (k === (n - 1) / 2 ? 0.1 : 0))); g.lineTo(R * 0.08, -R * 0.5); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
@@ -8919,7 +8929,7 @@ function tierCutscene(idx, label) {
   c.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:3000;cursor:pointer';
   const W2 = innerWidth, H2 = innerHeight; c.width = W2 * dp; c.height = H2 * dp; document.body.appendChild(c);
   const g = c.getContext('2d'), t0 = performance.now(), DUR = 2600 + idx * 220, parts = [];
-  const col = () => idx === 9 ? `hsl(${((performance.now() - t0) / 6) % 360},90%,70%)` : T.c;
+  const col = () => idx === 9 ? `hsl(${((performance.now() - t0) / 6) % 360},90%,70%)` : idx === 10 ? `hsl(${355 + Math.sin((performance.now() - t0) / 200) * 8},100%,55%)` : T.c;
   for (let k = 0; k < 40 + idx * 18; k++) { const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * (300 + idx * 60); parts.push({ a, sp, r: 1.5 + Math.random() * (2 + idx * 0.3), d: Math.random() * 0.4, hue: Math.random() * 360 }); }
   let done = false; const end = () => { if (done) return; done = true; c.remove(); };
   c.onclick = end;
@@ -9013,7 +9023,7 @@ function renderPvp() {
   pvpSeasonCheck();
   const R = save.pvpRank, ti = pvpTierIdx(R.rp), T = PVP_TIERS[ti], nx = PVP_TIERS[ti + 1], end = pvpSeasonEnd(R.season), into = R.rp - ti * PVP_STEP;
   let h = `<div style="border:1px solid ${T.c}55;border-radius:8px;padding:7px;margin-bottom:7px;background:linear-gradient(90deg,${T.c}22,transparent)">
-    <div style="font-size:11px;color:#9ab">🏅 PVP - 시즌 ${R.season} · ${end.getMonth() + 1}월 ${end.getDate()}일까지</div>
+    <div style="font-size:11px;color:#9ab">🏅 PVP - 시즌 ${R.season}${pvpSeasonName(R.season) ? ` · <b style="color:#ff4a5a;text-shadow:0 0 6px #c8102e">신규 시즌 - ${pvpSeasonName(R.season)}</b>` : ''} · ${end.getMonth() + 1}월 ${end.getDate()}일까지</div>
     <div style="display:flex;align-items:center;gap:8px"><img src="${tierImg(ti, 64)}" data-tier="${ti}" title="눌러서 연출 보기" style="width:56px;height:56px;cursor:pointer"><div style="font-size:16px;font-weight:800;color:${T.c};text-shadow:0 0 8px ${T.c}88">${T.n} <span style="font-size:12px;color:#ddd">${R.rp}점</span></div></div>
     <div style="height:6px;background:#1a2030;border-radius:3px;margin:4px 0"><div style="height:100%;width:${nx ? into / PVP_STEP * 100 : 100}%;background:${T.c};border-radius:3px"></div></div>
     <div style="font-size:11px;color:#aab">${nx ? `다음 티어 <b style="color:${nx.c}">${nx.n}</b>까지 ${PVP_STEP - into}점` : '최고 티어!'} · 승리 +${PVP_WIN_RP} · 패배 -${PVP_LOSE_RP}<br>시즌 종료 보상 🪙 ${T.coin.toLocaleString()} (이번 시즌 ${R.g || 0}판)</div>
