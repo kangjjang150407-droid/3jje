@@ -728,7 +728,7 @@ let turnBase = 0, turnNo = 1, turnBanner = 0; // 현재 턴 번호 · 턴 전환
 // 강우주 - 암흑진화 패시브 [나를 우구라 불러주어서 고마워]: 체력 10% 미만
 const uguLow = f => f && f.type === 'darkwooju' && f.alive && f.hp < f.maxHp * 0.1;
 const turnIdx = () => Math.floor((simTime - turnBase) / TURN);
-let tremorPops = [], bleedPops = [], colaPops = [], obPops = [], preyPops = [], ammoPops = [], reloadPops = [], chargePops = [], cryPops = [], panicPops = [], tremorBasePops = [], staggerPops = [], tonguePops = [], overheatPops = [], markPops = [], scorchPops = [], linkPops = [], dawnfirePops = [], slashes = [], lastTurnIdx = 0;
+let tremorPops = [], bleedPops = [], colaPops = [], obPops = [], preyPops = [], ammoPops = [], reloadPops = [], chargePops = [], cryPops = [], panicPops = [], tremorBasePops = [], staggerPops = [], tonguePops = [], overheatPops = [], markPops = [], scorchPops = [], linkPops = [], dawnfirePops = [], slashes = [], gourdFx = [], lastTurnIdx = 0;
 const jihoImg = new Image(); jihoImg.src = IMG_JIHO;
 const juwonImg = new Image(); juwonImg.src = IMG_JUWON;
 const juwon2Img = new Image(); juwon2Img.src = IMG_JUWON2;
@@ -2136,7 +2136,7 @@ function onTurnEnd() {
     if (f.swNextPrey) { f.swNextPrey = false; const es = enemies(f), e2 = es[(Math.random() * es.length) | 0]; if (e2) { const j = fighters.find(a => a.type === 'jiho' && a.team === f.team && a.alive); e2.preyOf.push((j || f).id); floatText(e2.x, e2.y - e2.r - 40, '굶주린 북극곰의 사냥감', '#9be7ff', 15); log(`${nm(e2)} 굶주린 북극곰의 사냥감 (처분 처치)`); } }
   }
   for (const f of fighters) if (f.alive && f.sip > 0) { // 한 모금(眞): 턴 종료 시 다음 턴 호흡 (수치×2) · 신속 (수치/2) · 3 이상이면 체력 1.5% 회복
-    f.nextPoise = (f.nextPoise || 0) + f.sip * 2; f.pendHaste = (f.pendHaste || 0) + Math.floor(f.sip / 2); if (f.sip >= 3) heal(f, f.maxHp * 0.015, '한 모금(眞)'); }
+    f.nextPoise = (f.nextPoise || 0) + f.sip * 2; f.pendHaste = (f.pendHaste || 0) + Math.floor(f.sip / 2); if (f.sip >= 3) { heal(f, f.maxHp * 0.015, '한 모금(眞)'); gourdFx.push({ f, life: 1.6, max: 1.6, gulp: false }); } }
   for (const f of fighters) if (f.paralysis) f.paralysis = 0;
   for (const f of fighters) if (f.alive && f.type === 'songA') {
     if (f.pendHaste) { f.haste = f.pendHaste; f.hasteUntil = simTime + TURN; f.pendHaste = 0; floatText(f.x, f.y - f.r - 60, `신속 ${f.haste}`, '#9fe8ff', 14); }
@@ -4575,7 +4575,7 @@ function update(dt) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 3;
   }
   if (particles.length > PARTICLE_CAP) particles.splice(0, particles.length - PARTICLE_CAP);
-  for (const arr of [rings, beams, pillars, usagiPops, tremorPops, bleedPops, colaPops, obPops, preyPops, ammoPops, reloadPops, chargePops, cryPops, panicPops, tremorBasePops, staggerPops, tonguePops, overheatPops, markPops, scorchPops, linkPops, dawnfirePops, slashes]) for (let i = arr.length - 1; i >= 0; i--) { arr[i].life -= dt; if (arr[i].life <= 0) arr.splice(i, 1); }
+  for (const arr of [rings, beams, pillars, usagiPops, tremorPops, bleedPops, colaPops, obPops, preyPops, ammoPops, reloadPops, chargePops, cryPops, panicPops, tremorBasePops, staggerPops, tonguePops, overheatPops, markPops, scorchPops, linkPops, dawnfirePops, slashes, gourdFx]) for (let i = arr.length - 1; i >= 0; i--) { arr[i].life -= dt; if (arr[i].life <= 0) arr.splice(i, 1); }
   for (let i = texts.length - 1; i >= 0; i--) {
     const t = texts[i]; t.life -= dt; t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
     if (t.life <= 0) texts.splice(i, 1);
@@ -5118,6 +5118,35 @@ function drawCloudMotif(x, y, s, rot) {
   ctx.moveTo(-s * 0.55, -s * 0.55); ctx.arc(-s * 0.05, -s * 0.45, s * 0.5, Math.PI * 1.05, Math.PI * 1.95); ctx.arc(s * 0.6, -s * 0.2, s * 0.42, Math.PI * 1.25, Math.PI * 2.35); // 몽글한 구름 등
   ctx.moveTo(s * 0.55, s * 0.18); ctx.quadraticCurveTo(s * 0.1, s * 0.5, -s * 0.5, s * 0.3); ctx.quadraticCurveTo(-s * 0.95, s * 0.2, -s * 1.35, s * 0.55); // 흘러가는 꼬리
   ctx.stroke(); ctx.restore();
+}
+// 송재범 - 취수야객: 호리병을 기울여 청록색 술을 꿀꺽 (한 모금 회복)
+function drawGourd(gf) {
+  const f = gf.f; if (!f || !f.alive) return;
+  const p = 1 - gf.life / gf.max, a = p < 0.12 ? p / 0.12 : p > 0.88 ? (1 - p) / 0.12 : 1;
+  const tilt = p < 0.25 ? 0 : p < 0.4 ? -(p - 0.25) / 0.15 * 2.1 : p < 0.8 ? -2.1 : -2.1 + (p - 0.8) / 0.2 * 2.1; // 들고 → 기울여 → 마시고 → 내림
+  const gx = f.x + f.r * 1.45, gy = f.y - f.r * 2.3 - (p < 0.25 ? (1 - p / 0.25) * 18 : 0), S = f.r * 0.95, level = p < 0.4 ? 1 : p < 0.8 ? 1 - (p - 0.4) / 0.4 * 0.85 : 0.15;
+  ctx.save(); ctx.globalAlpha = a;
+  // 흘러내리는 청록 술줄기 (기울였을 때)
+  if (p > 0.38 && p < 0.82) {
+    const mx = gx + Math.cos(tilt - Math.PI / 2) * S * 1.35, my = gy + Math.sin(tilt - Math.PI / 2) * S * 1.35, tx = f.x + f.r * 0.15, ty = f.y - f.r * 0.35;
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [col, w, al] of [['#1ad8c0', 9, 0.35], ['#3ae8d0', 5, 0.8], ['#c8fff6', 1.8, 1]]) { ctx.globalAlpha = a * al; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(mx, my); ctx.quadraticCurveTo(mx + 6, (my + ty) / 2 - 10, tx, ty); ctx.stroke(); }
+    for (let k = 0; k < 5; k++) { const q = ((simTime * 2.4 + k / 5) % 1); const x = (1 - q) * (1 - q) * mx + 2 * (1 - q) * q * (mx + 6) + q * q * tx, y = (1 - q) * (1 - q) * my + 2 * (1 - q) * q * ((my + ty) / 2 - 10) + q * q * ty; ctx.globalAlpha = a; ctx.drawImage(glow('#9affef'), x - 6, y - 6, 12, 12); }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // 호리병
+  ctx.globalAlpha = a; ctx.translate(gx, gy); ctx.rotate(tilt);
+  const body = () => { ctx.beginPath(); ctx.arc(0, S * 0.35, S * 0.62, 0, Math.PI * 2); ctx.moveTo(S * 0.4, -S * 0.35); ctx.arc(0, -S * 0.35, S * 0.4, 0, Math.PI * 2); };
+  const gr = ctx.createLinearGradient(-S, 0, S, 0); gr.addColorStop(0, '#5a2a10'); gr.addColorStop(0.4, '#c87a3a'); gr.addColorStop(1, '#4a200a');
+  ctx.fillStyle = gr; body(); ctx.fill();
+  ctx.save(); body(); ctx.clip(); const top = S * 0.97 - level * S * 1.9; // 비치는 술 (마실수록 줄어듦)
+  const lq = ctx.createLinearGradient(0, top, 0, S); lq.addColorStop(0, 'rgba(90,255,230,0.32)'); lq.addColorStop(1, 'rgba(10,180,160,0.42)'); ctx.fillStyle = lq; ctx.fillRect(-S, top, S * 2, S * 2); ctx.restore();
+  ctx.strokeStyle = '#2a1004'; ctx.lineWidth = 2; body(); ctx.stroke();
+  ctx.fillStyle = '#e8e0d0'; ctx.fillRect(-S * 0.42, -S * 0.08, S * 0.84, S * 0.12); // 허리 끈
+  ctx.fillStyle = '#c89a5a'; ctx.fillRect(-S * 0.13, -S * 0.95, S * 0.26, S * 0.22); // 마개 목
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(-S * 0.25, S * 0.2, S * 0.12, S * 0.28, 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  if (!gf.gulp && p > 0.6) { gf.gulp = true; floatText(f.x, f.y - f.r - 50, '꿀꺽 — 한 모금(眞)', '#3ae8d0', 16, { life: 1.1 }); burst(f.x, f.y - f.r * 0.3, '#9affef', 18, 220, 6, 0.7, { g: -120, kind: 'glow' }); try { if (actx && !muted) { tone(actx.currentTime, 0.16, 190, 70, 0.7); } } catch (e) {} }
 }
 // 강우주 - 황제: 붉게 빛나는 칼날 채찍이 물결치며 뻗어 나가 끝에서 '짝' 터지고 다시 감김
 function drawWhip(sl, p) {
@@ -6238,6 +6267,7 @@ function render() {
   for (const lp of linkPops) { const k = lp.life / lp.max, p = 1 - k; drawIcon(linkImg, lp.x, lp.y - p * 20, 40 + p * 30, k); }
   for (const sc of scorchPops) { const k = sc.life / sc.max, p = 1 - k, sz = 50 + p * 70; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * 0.7; ctx.drawImage(glow('#ff5a1a'), sc.x - sz, sc.y - sz, sz * 2, sz * 2); ctx.restore(); drawIcon(scorchImg, sc.x, sc.y, sz, k); }
   for (const mp of markPops) { const k = mp.life / mp.max, p = 1 - k; drawIcon(mp.img, mp.x, mp.y - p * 25, 56 + p * 30, k); }
+  for (const gf of gourdFx) drawGourd(gf);
   for (const oh of overheatPops) { const k = oh.life / oh.max, p = 1 - k; drawIcon(overheatImg, oh.x, oh.y - p * 25, 50 + p * 30, k); }
   for (const tp2 of tonguePops) { const k = tp2.life / tp2.max; drawIcon(tongueImg, tp2.x, tp2.y - (1 - k) * 22, 26, k); }
   for (const sp2 of staggerPops) {
@@ -6821,7 +6851,7 @@ function build() {
   resize();
   winInfo = null;
   fighters = []; projectiles = []; particles = []; rings = []; texts = []; beams = []; pillars = []; respawns = [];
-  usagiPops = []; tremorPops = []; bleedPops = []; colaPops = []; obPops = []; preyPops = []; ammoPops = []; reloadPops = []; chargePops = []; cryPops = []; panicPops = []; tremorBasePops = []; staggerPops = []; tonguePops = []; overheatPops = []; markPops = []; scorchPops = []; linkPops = []; dawnfirePops = []; slashes = []; lastTurnIdx = 0; turnBase = 0; engagements = []; bigText = null; shake = 0; flash.a = 0; darkenT = 0; darken = 0; slowmo = 0; simTime = 0; turnNo = 1; turnBanner = 0; ended = false; running = false;
+  usagiPops = []; gourdFx = []; tremorPops = []; bleedPops = []; colaPops = []; obPops = []; preyPops = []; ammoPops = []; reloadPops = []; chargePops = []; cryPops = []; panicPops = []; tremorBasePops = []; staggerPops = []; tonguePops = []; overheatPops = []; markPops = []; scorchPops = []; linkPops = []; dawnfirePops = []; slashes = []; lastTurnIdx = 0; turnBase = 0; engagements = []; bigText = null; shake = 0; flash.a = 0; darkenT = 0; darken = 0; slowmo = 0; simTime = 0; turnNo = 1; turnBanner = 0; ended = false; running = false;
   logEl.innerHTML = ''; logQueue = [];
   document.getElementById('overlay').classList.remove('show');
   const counts = {}, totals = {};
@@ -7370,6 +7400,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '20.5', date: '2026-12-01', items: ['송재범 - 취수야객: 한 모금으로 체력을 회복할 때 호리병을 기울여 청록색 술을 꿀꺽 마시는 연출'] },
   { v: '20.4', date: '2026-12-01', items: ['PVP 시즌이 바뀌면 승패 전적도 0승 0패로 초기화돼요 (랭킹에서도 지난 시즌 전적은 0승 0패로 표시 · PVP 투사 칭호는 통산 10승으로 유지)'] },
   { v: '20.3', date: '2026-12-01', items: ['🏅 PVP 신규 시즌 - 황제 (시즌 2) 시작! 랭킹 초기화 · 시즌 1 최종 티어 보상은 우편함으로 지급', '새 최고 티어: 붉은 신 (영생 다음 · 시즌 보상 🪙 25,000 · 핏빛 불꽃 엠블럼) · 칭호 붉은 신의 화신'] },
   { v: '20.2', date: '2026-12-01', items: ['사이트 링크를 카톡 · 디스코드 등에 보내면 미리보기 사진과 설명이 나와요'] },
