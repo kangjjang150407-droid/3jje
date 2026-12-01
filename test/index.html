@@ -408,6 +408,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
     <div id="srInfo" style="font-size:11px;color:var(--dim);margin-top:4px"></div>
     <button id="srBtn2" class="big" style="margin-top:8px;background:linear-gradient(90deg,#3a0030,#ff3aa0,#ffd0f0,#ff3aa0);border:none;color:#fff;text-shadow:0 0 6px #000,0 0 10px #ff3aa0">🌐 서버 레이드: 폭주 십이지[十二支] - 묘 김하리</button>
     <div id="srInfo2" style="font-size:11px;color:var(--dim);margin-top:4px"></div>
+    <div style="margin-top:6px;padding:5px 8px;border-radius:8px;background:linear-gradient(90deg,#1a2a3a,#0a1018);border:1px solid #6ab0ff;font-size:12px">⚖ <b style="color:#9fd8ff">던전 신규 시즌 - 균형</b><br><span style="color:#a8b8c8;font-size:11px">모든 층에서 적과 아군의 공격 레벨 · 방어 레벨이 평균으로 조정돼요</span></div>
     <div style="display:flex;gap:8px;margin-top:8px"><select id="dgFloor" style="flex:0 0 84px;background:#14142a;color:#e8e8f0;border:1px solid #33335a;border-radius:8px;padding:6px;font-size:14px"></select><button id="dungeonBtn" class="big" style="flex:1;background:linear-gradient(90deg,#7a5cff,#3ad0c0);border:none;color:#0a0620">🏰 던전 입장</button></div>
     <label id="dgWeekLabel" style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:6px"><input type="checkbox" id="dgWeek"><span id="dgWeekText"></span></label>
     <label id="dgHiddenLabel" style="display:none;font-size:12px;margin-top:4px"><input type="checkbox" id="dgHidden"> 🧪 히든 보스 확정 — 2층 · 3~5층 · 11층 (테스트 서버 전용)</label>
@@ -6836,6 +6837,7 @@ function reserveCheck() {
     ring(f.x, f.y, TEAM[team].color, 170, 0.8, 8); burst(f.x, f.y, TEAM[team].color, 40, 420, 12, 0.8); burst(f.x, f.y, '#ffffff', 20, 500, 7, 0.5, { kind: 'spark' });
     floatText(f.x, f.y - f.r - 46, '대기 인원 투입!', TEAM[team].color, 20, { life: 1.4 });
     if (r.raidScale) raidScale(f);
+    if (dungeonFloor && dgBal) dgBalanceOne(f); // 균형: 대기 인원도 평균으로
     if (hasArt(f, 'welcomeBand')) { f.allMinus = true; f.welcomeClash = 1; changeSp(f, -5, '환영하는 붕대'); floatText(f.x, f.y - f.r - 64, '환영하는 붕대 — 합 위력 +1 · 마이너스 코인', '#e8c8a0', 15, { life: 1.6 }); log(`🩹 ${nm(f)} <b style="color:#e8c8a0">환영하는 붕대</b>: 대기 해제 → 합 위력 +1 · 정신력 -5 · 모든 코인 마이너스 코인`, 'skill'); }
     if (f.type === 'boundKing') { // 패시브 연회의 불청객
       showBig('연회의 불청객 — 묶인 왕', '#ff6a3a', 2.4); doFlash('#ff4a2a', 0.6); shake = Math.max(shake, 26); darkenT = 1.4;
@@ -6878,6 +6880,7 @@ function start() {
   bgmSelect(); bgmPlay(true);
   if (document.getElementById('autoRec').checked && !rec) startRec(true);
   log('⚔ 전투 시작!', 'skill');
+  dgBal = null; if (dungeonFloor) try { dgBalanceApply(); } catch (e) { console.error(e); } // 던전 시즌 - 균형
   vialQ = [];
   yjOn = { 0: false, 1: false }; yjOnce = { 0: false, 1: false }; try { yjTurnCheck(true); } catch (e) { console.error(e); } // 연성진동: 전투 시작 (첫 턴)
   for (const f of fighters) { ring(f.x, f.y, TEAM[f.team].color, 150, 0.8, 8); burst(f.x, f.y, TEAM[f.team].color, 40, 400, 12, 0.8); }
@@ -7133,6 +7136,15 @@ document.getElementById('tbMute').onclick = () => {
 document.getElementById('tbPause').onclick = () => document.getElementById('pauseBtn').click();
 // 이번 주(월요일 시작) 날짜 키
 function weekStr(t) { const d = t ? new Date(t) : new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dayStr(d); }
+// ---- 던전 시즌: 균형 — 모든 층에서 적 · 아군의 공격 레벨 · 방어 레벨을 전체 평균으로 맞춤 ----
+var dgBal = null;
+function dgBalanceOne(f) { if (!dgBal || !f || f.type === 'clone') return; f.offPerm = (f.offPerm || 0) + Math.round(dgBal.off - (f.level + (f.offPerm || 0))); f.defPerm = (f.defPerm || 0) + Math.round(dgBal.def - defLv(f)); }
+function dgBalanceApply() {
+  const L = fighters.filter(f => f.alive && f.type !== 'clone'); if (!L.length) return;
+  dgBal = { off: L.reduce((a, f) => a + f.level + (f.offPerm || 0), 0) / L.length, def: L.reduce((a, f) => a + defLv(f), 0) / L.length };
+  for (const f of L) dgBalanceOne(f);
+  log(`⚖ <b style="color:#9fd8ff">던전 시즌 - 균형</b>: 모든 볼의 공격 레벨 기준 ${Math.round(dgBal.off)} · 방어 레벨 ${Math.round(dgBal.def)}으로 조정`, 'kill');
+}
 function renderDungeon(sel) {
   { const used = save.weekBonus === weekStr(), cb = document.getElementById('dgWeek');
     cb.disabled = used; if (used) cb.checked = false;
@@ -7401,6 +7413,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '20.6', date: '2026-12-01', items: ['🏰 던전 신규 시즌 - 균형: 모든 층에서 적과 아군의 공격 레벨 · 방어 레벨이 평균으로 조정돼요'] },
   { v: '20.5', date: '2026-12-01', items: ['송재범 - 취수야객: 한 모금으로 체력을 회복할 때 호리병을 기울여 청록색 술을 꿀꺽 마시는 연출'] },
   { v: '20.4', date: '2026-12-01', items: ['PVP 시즌이 바뀌면 승패 전적도 0승 0패로 초기화돼요 (랭킹에서도 지난 시즌 전적은 0승 0패로 표시 · PVP 투사 칭호는 통산 10승으로 유지)'] },
   { v: '20.3', date: '2026-12-01', items: ['🏅 PVP 신규 시즌 - 황제 (시즌 2) 시작! 랭킹 초기화 · 시즌 1 최종 티어 보상은 우편함으로 지급', '새 최고 티어: 붉은 신 (영생 다음 · 시즌 보상 🪙 25,000 · 핏빛 불꽃 엠블럼) · 칭호 붉은 신의 화신'] },
