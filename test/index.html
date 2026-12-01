@@ -3595,7 +3595,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
     shake = Math.max(shake, big ? 18 : 10); if (big) doFlash('#8a3aff', 0.25);
   } else if (f.type === 'woojuA') {
     // 강우주 - 황제: 핏빛 찌르기 + 진홍 파문
-    const big = u.sk === 'wjJouis' || u.sk === 'wjCastr'; woojuThrustFx(f, t, big, false);
+    const big = u.sk === 'wjJouis' || u.sk === 'wjCastr'; slashes.push({ whip: true, fx: f.x, fy: f.y, tx: t.x, ty: t.y, big, dir: Math.random() < 0.5 ? 1 : -1, life: big ? 0.8 : 0.65, max: big ? 0.8 : 0.65, seed: Math.random() * 10 }); // 붉은 칼날 채찍
     ring(t.x, t.y, '#c8102e', t.r * (big ? 4 : 2.6), 0.45, big ? 10 : 6); burst(t.x, t.y, '#ff2a4a', big ? 30 : 14, 480, 9, 0.6, { g: 380 });
     if (u.sk === 'wjTrait') ring(t.x, t.y, '#ff8aa8', t.r * 5, 0.6, 8);
   } else if (f.type === 'wooju') {
@@ -5041,6 +5041,31 @@ function drawCloudMotif(x, y, s, rot) {
   ctx.moveTo(s * 0.55, s * 0.18); ctx.quadraticCurveTo(s * 0.1, s * 0.5, -s * 0.5, s * 0.3); ctx.quadraticCurveTo(-s * 0.95, s * 0.2, -s * 1.35, s * 0.55); // 흘러가는 꼬리
   ctx.stroke(); ctx.restore();
 }
+// 강우주 - 황제: 붉게 빛나는 칼날 채찍이 물결치며 뻗어 나가 끝에서 '짝' 터지고 다시 감김
+function drawWhip(sl, p) {
+  const ext = p < 0.42 ? Math.sin(p / 0.42 * Math.PI / 2) : p < 0.62 ? 1 : 1 - (p - 0.62) / 0.38 * 0.85, fade = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25;
+  const dx = sl.tx - sl.fx, dy = sl.ty - sl.fy, L = Math.hypot(dx, dy) + (sl.big ? 30 : 10), ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1), nx = -uy, ny = ux;
+  const N = 34, pts = [], amp = (sl.big ? 72 : 52) * (1 - p * 0.6), ph = p * 18 + sl.seed;
+  for (let i = 0; i <= N; i++) { const s2 = i / N, d = s2 * L * ext, env = Math.sin(s2 * Math.PI) * (0.4 + s2), w = Math.sin(s2 * 7 - ph) * amp * env * sl.dir; pts.push([sl.fx + ux * d + nx * w, sl.fy + uy * d + ny * w]); }
+  const line = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); } ctx.lineTo(pts[N][0], pts[N][1]); };
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [col, w, a] of [['#ff0a2a', sl.big ? 26 : 20, 0.22], ['#ff2a40', sl.big ? 13 : 10, 0.55], ['#ff5a6a', 6, 0.85], ['#ffd0d8', 2.2, 1]]) { ctx.globalAlpha = a * fade; ctx.strokeStyle = col; ctx.lineWidth = w; line(); ctx.stroke(); }
+  ctx.globalCompositeOperation = 'source-over';
+  // 사슬 마디마다 은빛 칼날 (네 갈래 표창)
+  for (let i = 3; i < N; i += 3) { const [x, y] = pts[i], [x2, y2] = pts[i + 1], a = Math.atan2(y2 - y, x2 - x), sz = (sl.big ? 14 : 11) * (0.7 + i / N * 0.5);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 4); ctx.globalAlpha = fade; ctx.fillStyle = '#e8e8f0'; ctx.strokeStyle = '#7a7a88'; ctx.lineWidth = 1;
+    ctx.beginPath(); for (let q = 0; q < 4; q++) { const aa = q * Math.PI / 2; ctx.lineTo(Math.cos(aa) * sz, Math.sin(aa) * sz); ctx.lineTo(Math.cos(aa + Math.PI / 4) * sz * 0.3, Math.sin(aa + Math.PI / 4) * sz * 0.3); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+  // 끝의 낫 모양 칼날
+  { const [x, y] = pts[N], [x0, y0] = pts[N - 2], a = Math.atan2(y - y0, x - x0); ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalAlpha = fade;
+    ctx.fillStyle = lg(ctx, 0, -8, 0, 8, [[0, '#d8c070'], [1, '#6a5a2a']]); ctx.beginPath(); ctx.moveTo(-4, -3); ctx.quadraticCurveTo(14, -10, 24, 2); ctx.quadraticCurveTo(12, -2, -4, 4); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  // 손잡이
+  { ctx.save(); ctx.translate(sl.fx, sl.fy); ctx.rotate(Math.atan2(uy, ux) + Math.PI); ctx.globalAlpha = fade; ctx.fillStyle = '#5a3a2a'; ctx.fillRect(0, -4, 30, 8); ctx.fillStyle = '#c8c8d0'; ctx.fillRect(-6, -6, 8, 12); ctx.fillRect(28, -6, 6, 12); ctx.fillStyle = '#e8203a'; ctx.beginPath(); ctx.moveTo(34, -5); ctx.lineTo(44, 0); ctx.lineTo(34, 5); ctx.fill(); ctx.restore(); }
+  // 채찍 끝이 '짝!' 터지는 순간
+  if (p > 0.38 && p < 0.62) { const q = (p - 0.38) / 0.24, [x, y] = pts[N]; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - q) * 0.9; const r = 18 + q * (sl.big ? 90 : 60); ctx.drawImage(glow('#ff2a40'), x - r, y - r, r * 2, r * 2); ctx.strokeStyle = '#ffd0d8'; ctx.lineWidth = 3 * (1 - q); ctx.beginPath(); ctx.arc(x, y, r * 0.7, 0, Math.PI * 2); ctx.stroke();
+    for (let k2 = 0; k2 < 8; k2++) { const a = sl.seed + k2 * 0.785; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4); ctx.lineTo(x + Math.cos(a) * r * 1.1, y + Math.sin(a) * r * 1.1); ctx.stroke(); } ctx.restore(); }
+  ctx.restore();
+}
 function drawFireSlash(sl, k, a0, a1) {
   const lo = Math.min(a0, a1), hi = Math.max(a0, a1), fl = simTime * 40 + sl.seed, p = 1 - k, P = sl.pal || FIRE_PAL.juwon;
   ctx.save(); ctx.translate(sl.x, sl.y); ctx.globalCompositeOperation = 'lighter';
@@ -6052,6 +6077,7 @@ function render() {
       }
       continue;
     }
+    if (sl.whip) { drawWhip(sl, p); continue; }
     if (sl.fire) { drawFireSlash(sl, k, a0, a1); continue; }
     if (sl.despairSl) { drawDespairSlash(sl, k, a0, a1); continue; }
     if (sl.abyss) { drawAbyssSlash(sl, k, a0, a1); continue; }
@@ -7247,6 +7273,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '19.7', date: '2026-12-01', items: ['강우주 - 황제 이펙트 변경: 은빛 칼날이 달린 붉은 채찍이 물결치며 휘둘러지고 끝에서 짝! 터져요'] },
   { v: '19.6', date: '2026-12-01', items: ['🛒 상점 아티팩트 추가: 생체 맹독 바이알 (🪙 10,000) — 진동을 가진 적이 죽으면 (진동 위력 + 횟수) × 1.25만큼 다음 턴에 무작위 적에게 물리 피해'] },
   { v: '19.5', date: '2026-12-01', items: ['🛒 상점 아티팩트 추가: 연성진동 (🪙 80,000) — 장착한 볼의 팀에 진동 볼이 5명 이상 출전하면 발동 · 첫 턴 적 전체 진동 5/5 · 진동폭발 시 진동 위력 5 + 취약 2 · 한 턴 진동폭발 3회면 다음 턴 흐트러짐 + 66% · 33% 구간 추가 (전투당 1회) · 진폭 변환 시 취약 1'] },
   { v: '19.4', date: '2026-12-01', items: ['⚡ 각성 추가: 강우주 - 황제 (LV.90 · 체력 6000 · 방어 레벨 100 · 내성 전부 0.8배) — 강우주 각성 영혼석 10개로 각성', '스킬: 주 마브젝트 · 라 카스트라시옹 · 라 주이상스 · 강화 반격 르 트레튀네르 (강우주 강화 시) / 패시브 황제의 자질', '새 상태: 라브젝트 (최대 5 · 이동속도 감소 · 출혈 피해 증가) · 폭주 - [강우주] (이동속도 증가 · 출혈 피해 -50% · 출혈로 사망하지 않음)'] },
