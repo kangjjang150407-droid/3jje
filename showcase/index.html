@@ -9294,7 +9294,7 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
     juwon: [['🔥 2페이즈 각성', f => transformJuwon2(f, true)], ['🌀 전장 이탈 (포탈)', f => { leaveField(f); setTimeout(() => { if (f.alive && f.away) { f.away = false; timeFx.push({ x: f.x, y: f.y, r: f.r, life: 0.9, max: 0.9, kind: 'portalOut', seed: 1 }); } }, 2200); }]],
     pastjuwon: [['⏩ 시간 재가동', f => pjReleaseFx(f)], ['⏪ 쓰러짐 → 되감기 부활', f => { f.god = false; f.timeUsed = false; const d = fighters.find(a => a.team === 1 && a.alive); dealDamage(d || f, f, f.hp + 100, 'true', '연출'); setTimeout(() => { f.god = true; }, 3500); }]],
     marksman: [['🎯 2페이즈 패턴', f => { f.msPhase2 = false; marksmanPattern(f); }]],
-    despair: [['👑 증오의 여왕 소환', f => { f.queenSpawned = false; spawnQueen(f); }]],
+    despair: [['👑 증오의 여왕 소환', f => { f.queenSpawned = false; spawnQueen(f); }], ['🗡 자결 (하나 남은 정의)', f => { f.wornKnight = true; f.lastJustice = true; despairTurn(f); setTimeout(() => { const bt = document.querySelector('#scChars button[data-t="despair"]'); if (bt) bt.click(); }, 3200); }]], // 자결 연출 뒤 다시 등장
   };
   const st = document.createElement('style');
   st.textContent = `#scPanel{background:rgba(14,10,28,.94);border:1px solid #5a3aa8;border-radius:12px;padding:10px 12px;margin-bottom:10px;color:#e8e0ff;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
