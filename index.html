@@ -7239,13 +7239,16 @@ async function admCheck() {
   } catch (e) { console.error(e); }
   try { // 관리자가 보낸 코인 지급 · 제거 적용
     const q = await rank.db.collection('adminOps').doc(rank.uid).collection('ops').get();
-    let sum = 0; for (const d of q.docs) { sum += +d.data().coin || 0; await d.ref.delete(); }
+    let sum = 0, prp = 0; for (const d of q.docs) { sum += +d.data().coin || 0; prp += +d.data().pvpRp || 0; await d.ref.delete(); }
+    if (prp) { pvpSeasonCheck(); const R = save.pvpRank, before = pvpTierIdx(R.rp); R.rp = Math.max(0, (R.rp || 0) + prp); R.g = Math.max(R.g || 0, 1); persist(); pvpSeasonCheck(); try { pvpSelfSync(); renderPvp(); } catch (e) {}
+      toast(`🛠 관리자: PVP 점수 ${prp > 0 ? '+' : ''}${prp} → ${R.rp}점`); log(`🛠 관리자 조치: PVP 점수 ${prp > 0 ? '+' : ''}${prp} → ${pvpTier(R.rp).n} ${R.rp}점`, 'kill');
+      const after = pvpTierIdx(R.rp); if (after > before) try { tierCutscene(after, 'PVP 티어 승급!'); } catch (e) {} }
     if (sum) { save.coins = Math.max(0, save.coins + sum); persist(); try { renderQuests(); renderStones(); } catch (e) {} toast(`🛠 관리자: 코인 ${sum > 0 ? '+' : ''}${sum.toLocaleString()}`); log(`🛠 관리자 조치: 코인 ${sum > 0 ? '+' : ''}${sum.toLocaleString()}`, 'kill'); }
   } catch (e) { console.error(e); }
   // 관리자 확인: 규칙상 관리자만 읽을 수 있는 문서를 읽어 봄 (관리자 계정 정보는 코드에 넣지 않음)
   try { await rank.db.collection('admins').doc('check').get(); adm.isAdmin = true; } catch (e) { adm.isAdmin = false; }
   if (admOn() || adm.isAdmin) document.getElementById('adminBtn').style.display = '';
-  if (adm.isAdmin) admUnlockAll();
+  if (adm.isAdmin && !admCheck.unlocked) { admCheck.unlocked = true; admUnlockAll(); }
 }
 // 관리자 계정: 모든 캐릭터 · 강화 · 아티팩트 · 칭호 해금
 function admUnlockAll() {
@@ -7283,7 +7286,7 @@ function renderAdmin() {
     h += L.slice(0, 100).map(u => { const bn = adm.bans[u.id];
       return `<div class="au"><div style="display:flex;align-items:center;gap:6px">${u.picture ? `<img src="${escH(u.picture)}" referrerpolicy="no-referrer" style="width:22px;height:22px;border-radius:50%">` : ''}<div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${titleHTML(u.title)}<b style="color:${bn ? '#ff6a6a' : '#e8e0c0'}">${escH(u.name || '이름 없음')}</b>${bn ? ' ⛔' : ''}</div>${onlineHTML(u)} <span style="color:#776">${escH(u.code || '')}</span></div>
         <div style="color:#665;font-size:10px">${u.id}${u.t ? ' · 최근 ' + new Date(u.t).toLocaleString() : ''}${bn ? ` · 차단 사유: ${escH(bn.reason || '')}` : ''}</div>
-        <div style="display:flex;gap:4px;margin-top:3px"><input data-amt="${u.id}" type="number" placeholder="코인" style="width:80px"><button data-give="${u.id}">지급</button><button data-take="${u.id}">제거</button><span style="flex:1"></span><button data-welcome="${u.id}" title="시스템 채팅으로 환영">📢 환영</button><button data-ban="${u.id}" style="color:${bn ? '#7dffb0' : '#ff8080'}">${bn ? '차단 해제' : '차단'}</button></div></div>`; }).join('');
+        <div style="display:flex;gap:4px;margin-top:3px"><input data-amt="${u.id}" type="number" placeholder="코인" style="width:80px"><button data-give="${u.id}">지급</button><button data-take="${u.id}">제거</button><button data-pvpup="${u.id}" title="입력한 수만큼 PVP 점수 올리기">🏅 PVP +</button><button data-pvpdown="${u.id}" title="입력한 수만큼 PVP 점수 내리기">PVP −</button><span style="flex:1"></span><button data-welcome="${u.id}" title="시스템 채팅으로 환영">📢 환영</button><button data-ban="${u.id}" style="color:${bn ? '#7dffb0' : '#ff8080'}">${bn ? '차단 해제' : '차단'}</button></div></div>`; }).join('');
   }
   el.innerHTML = h;
   const qi = document.getElementById('admQ'); if (qi) qi.oninput = e => { adm.q = e.target.value; const pos = e.target.selectionStart; renderAdmin(); const n = document.getElementById('admQ'); n.focus(); n.setSelectionRange(pos, pos); };
@@ -7296,6 +7299,14 @@ document.getElementById('adminPanel').addEventListener('click', async e => {
     try { await rank.db.collection('chat').add({ uid: rank.uid, sys: 'admin', name: '시스템', text, ms: Date.now() }); inp.value = ''; toast('📢 시스템 메시지를 보냈어요'); } catch (err) { deny(err); } return; }
   if (b.dataset.welcome) { const id = b.dataset.welcome, u = adm.users.find(x => x.id === id); if (!confirm(`${u ? u.name : id}님 환영 메시지를 채팅에 올릴까요?`)) return;
     try { await rank.db.collection('chat').add({ uid: rank.uid, for: id, sys: 'welcome', name: '시스템', text: welcomeText(u ? u.name : ''), ms: Date.now() }); toast('📢 환영 메시지를 보냈어요'); } catch (err) { deny(err); } return; }
+  if (b.dataset.pvpup || b.dataset.pvpdown) {
+    const id = b.dataset.pvpup || b.dataset.pvpdown, inp = document.querySelector(`[data-amt="${id}"]`), v = Math.floor(Math.abs(+inp.value || 0));
+    if (!v) return toast('PVP 점수를 입력해 주세요');
+    const pvpRp = b.dataset.pvpup ? v : -v, u = adm.users.find(x => x.id === id);
+    if (!confirm(`${u ? u.name : id}의 PVP 점수를 ${pvpRp > 0 ? '+' : ''}${pvpRp} 할까요?`)) return;
+    try { await rank.db.collection('adminOps').doc(id).collection('ops').add({ pvpRp, by: rank.uid, t: Date.now() }); toast(`🛠 PVP 점수 ${pvpRp > 0 ? '+' : ''}${pvpRp} 예약 완료 (대상 접속 중이면 1분 안에 · 아니면 다음 접속 시 적용)`); inp.value = ''; } catch (err) { deny(err); }
+    return;
+  }
   if (b.dataset.give || b.dataset.take) {
     const id = b.dataset.give || b.dataset.take, inp = document.querySelector(`[data-amt="${id}"]`), v = Math.floor(Math.abs(+inp.value || 0));
     if (!v) return toast('코인 수를 입력해 주세요');
@@ -7897,7 +7908,7 @@ function presenceBeat(off) {
   if (!rank.db || !rank.uid || !account || window.BALLFIGHT_SHOWCASE) return;
   rank.db.collection('users').doc(rank.uid).set({ on: off ? Date.now() - ONLINE_MS : Date.now() }, { merge: true }).catch(() => {});
 }
-setInterval(() => { if (!document.hidden) presenceBeat(); }, 60000);
+setInterval(() => { if (!document.hidden) { presenceBeat(); try { admCheck(); } catch (e) {} } }, 60000); // 접속 신호 + 관리자 조치(코인 · PVP 점수) 바로 적용
 document.addEventListener('visibilitychange', () => presenceBeat(document.hidden));
 addEventListener('pagehide', () => presenceBeat(true));
 setInterval(() => { const fp = document.getElementById('friendPanel'); if (fp && fp.classList.contains('on') && !document.hidden) friendRefresh(true); const ap = document.getElementById('adminPanel'); if (ap && ap.classList.contains('on') && !document.hidden && adm.users) admRefresh(); }, 60000); // 열려 있으면 1분마다 상태 갱신
