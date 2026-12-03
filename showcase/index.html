@@ -108,12 +108,13 @@
   #gachaFx .circle::before,#gachaFx .circle::after{content:'';position:absolute;inset:12%;border-radius:50%;border:2px dashed var(--gc);animation:gspin 3s linear infinite reverse}
   #gachaFx .circle::after{inset:28%;border-style:solid;transform:rotate(45deg);border-radius:8px}
   #gachaFx .beam{position:absolute;width:120px;height:140vh;background:linear-gradient(90deg,transparent,var(--gc),transparent);opacity:0;animation:gbeam 1.3s ease-in .2s forwards}
-  #gachaFx .cards{position:relative;display:grid;gap:10px;opacity:0;animation:gfade .3s ease-out 1.25s forwards}
-  #gachaFx .card{width:86px;height:122px;perspective:600px}
-  #gachaFx .card.one{width:150px;height:212px}
+  #gachaFx .cards{position:relative;display:grid;gap:min(10px,1.8vw);max-width:100vw;opacity:0;animation:gfade .3s ease-out 1.25s forwards}
+  #gachaFx .card{width:min(86px,calc((100vw - 40px) / 5));height:auto;aspect-ratio:86/122;perspective:600px}
+  #gachaFx .card.one{width:min(150px,44vw);aspect-ratio:150/212}
+  @media (max-height:520px){#gachaFx .card{width:min(86px,calc((100vh - 150px) / 2 * 86 / 122))}#gachaFx .card.one{width:min(150px,calc((100vh - 140px) * 150 / 212))}#gachaFx .ok{margin-top:10px}#gachaFx .hint{bottom:6px}}
   #gachaFx .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
   #gachaFx .card.flip .inner{transform:rotateY(180deg)}
-  #gachaFx .face{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:#fff;text-align:center;padding:4px}
+  #gachaFx .face{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:clamp(8px,2.4vw,11px);color:#fff;text-align:center;padding:4px;overflow:hidden;word-break:keep-all;line-height:1.25}
   #gachaFx .back{background:repeating-linear-gradient(45deg,#2a1450,#2a1450 6px,#3a1a6a 6px,#3a1a6a 12px);border:2px solid #8a6aff;box-shadow:0 0 12px #6a4aff}
   #gachaFx .back::after{content:'✦';font-size:30px;color:#c8b0ff;text-shadow:0 0 10px #a080ff}
   #gachaFx .front{transform:rotateY(180deg);background:linear-gradient(180deg,#1a1028,#0a0612);border:2px solid var(--rc);box-shadow:0 0 18px var(--rc)}
@@ -7621,6 +7622,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '21.3', date: '2026-12-03', items: ['🎰 뽑기 결과 카드가 핸드폰 화면 안에 모두 보이도록 수정 (화면 크기에 맞춰 카드 크기 조절 · 가로 화면 포함)'] },
   { v: '21.2', date: '2026-12-03', items: ['강우주 - 황제: 황금 실타래가 있으면 라 주이상스 모션이 바뀌어요 — 칼날 채찍이 빙글빙글 돌며 붉은 궤적과 황금 실을 남기다가 대상을 내려쳐요'] },
   { v: '21.1', date: '2026-12-03', items: ['❓ 튜토리얼 업데이트: ⑩ 자아 변경 안내 추가 (자아 변경권 구매 · 🎭 자아 변경 장착) · 상점 안내에 자아 변경권 추가'] },
   { v: '21.0', date: '2026-12-03', items: ['강주원 - 타래둥지 이펙트 렉 줄임 (실 타격 · 황금 실타래 조각 · 이어진 실 선을 가볍게)'] },
@@ -9491,7 +9493,7 @@ function gachaShow(seq) {
   const one = seq.length === 1;
   const cards = seq.map(x => { const rc = x.aw.length ? '#ff6a1a' : x.fresh ? '#ffcc33' : x.trans ? '#ffe08a' : x.refund ? '#8a8aa8' : '#7ab0ff';
     const tag = x.aw.length ? `⚡ ${x.aw.map(a => CHAR[AWAKEN[a].type].name).join(', ')} 각성 영혼석` : x.fresh ? '새 캐릭터 획득!' : x.trans ? '✦ 초월석 +1' : x.refund ? '🪙 코인 +10' : '영혼석 +1';
-    return `<div class="card${one ? ' one' : ''}" style="--rc:${rc}"><div class="inner"><div class="face back"></div><div class="face front">${x.fresh ? '<div class="new">NEW</div>' : ''}${P[x.k] ? `<img src="${P[x.k].src}" alt="">` : ''}<b style="font-size:${one ? 15 : 12}px">${CHAR[x.k].name}</b><span class="tag">${tag}</span></div></div></div>`; }).join('');
+    return `<div class="card${one ? ' one' : ''}" style="--rc:${rc}"><div class="inner"><div class="face back"></div><div class="face front">${x.fresh ? '<div class="new">NEW</div>' : ''}${P[x.k] ? `<img src="${P[x.k].src}" alt="">` : ''}<b style="font-size:${one ? '15px' : 'clamp(9px,2.7vw,12px)'}">${CHAR[x.k].name}</b><span class="tag">${tag}</span></div></div></div>`; }).join('');
   el.innerHTML = `<div class="beam"></div><div class="circle"></div><div class="flash"></div><div class="cards" style="grid-template-columns:repeat(${one ? 1 : 5},auto)">${cards}</div><button class="ok">확인</button><div class="hint">화면을 누르면 바로 모두 뒤집어요</div>`;
   document.body.appendChild(el);
   const cs = [...el.querySelectorAll('.card')], timers = []; let done = false;
