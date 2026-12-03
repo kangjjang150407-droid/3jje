@@ -3823,7 +3823,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
     ring(t.x, t.y, '#2ad85a', t.r * (big ? 4 : 2.6), 0.45, big ? 10 : 6); shake = Math.max(shake, big ? 16 : 9);
   } else if (f.type === 'woojuA') {
     // 강우주 - 황제: 핏빛 찌르기 + 진홍 파문
-    const big = u.sk === 'wjJouis' || u.sk === 'wjCastr'; slashes.push({ whip: true, fx: f.x, fy: f.y, tx: t.x, ty: t.y, big, dir: Math.random() < 0.5 ? 1 : -1, life: big ? 0.8 : 0.65, max: big ? 0.8 : 0.65, seed: Math.random() * 10 }); // 붉은 칼날 채찍
+    const big = u.sk === 'wjJouis' || u.sk === 'wjCastr'; const spin = u.sk === 'wjJouis' && f.goldSkein; slashes.push({ whip: true, spin, of: spin ? f : null, ot: spin ? t : null, fx: f.x, fy: f.y, tx: t.x, ty: t.y, big, dir: Math.random() < 0.5 ? 1 : -1, life: spin ? 0.95 : big ? 0.8 : 0.65, max: spin ? 0.95 : big ? 0.8 : 0.65, seed: Math.random() * 10 }); // 붉은 칼날 채찍 (황금 실타래가 있으면 라 주이상스는 빙글 돌며 휘두름)
     ring(t.x, t.y, '#c8102e', t.r * (big ? 4 : 2.6), 0.45, big ? 10 : 6); burst(t.x, t.y, '#ff2a4a', big ? 30 : 14, 480, 9, 0.6, { g: 380 });
     if (u.sk === 'wjTrait') ring(t.x, t.y, '#ff8aa8', t.r * 5, 0.6, 8);
   } else if (f.type === 'wooju') {
@@ -5326,6 +5326,20 @@ function drawGourd(gf) {
   if (!gf.gulp && p > 0.6) { gf.gulp = true; floatText(f.x, f.y - f.r - 50, '꿀꺽 — 한 모금(眞)', '#3ae8d0', 16, { life: 1.1 }); burst(f.x, f.y - f.r * 0.3, '#9affef', 18, 220, 6, 0.7, { g: -120, kind: 'glow' }); try { if (actx && !muted) { tone(actx.currentTime, 0.16, 190, 70, 0.7); } } catch (e) {} }
 }
 // 강우주 - 황제: 붉게 빛나는 칼날 채찍이 물결치며 뻗어 나가 끝에서 '짝' 터지고 다시 감김
+// 라 주이상스 (황금 실타래): 채찍이 강우주 - 황제 주위를 빙글빙글 돌며 휘감다가 마지막에 대상을 내려침 · 회전 궤적에 황금 실
+function drawWhipSpin(sl, p) {
+  if (sl.of) { sl.fx = sl.of.x; sl.fy = sl.of.y; } if (sl.ot && sl.ot.alive) { sl.tx = sl.ot.x; sl.ty = sl.ot.y; } // 움직이는 강우주 - 황제를 따라 돌기
+  const dx = sl.tx - sl.fx, dy = sl.ty - sl.fy, R = Math.max(90, Math.hypot(dx, dy)), a1 = Math.atan2(dy, dx), turns = 2.25 * Math.PI * 2;
+  const e = p < 0.7 ? 1 - Math.pow(1 - p / 0.7, 2) : 1, a = a1 - sl.dir * turns * (1 - e); // 감속하며 대상 방향에서 멈춤
+  const fade = p < 0.8 ? 1 : 1 - (p - 0.8) / 0.2, rr = R * (0.55 + 0.45 * Math.min(1, p / 0.35));
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  const span = Math.min(2.6, 0.6 + (1 - e) * 4); // 회전 잔상 (붉은 호 + 황금 실)
+  for (const [col, w, al, k] of [['#ff0a2a', 22, 0.18, 1], ['#ff3a4a', 8, 0.45, 0.96], ['#ffcc33', 2, 0.9, 1.04], ['#ffe9a0', 1.2, 0.8, 0.9]]) {
+    ctx.globalAlpha = al * fade; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+    if (sl.dir > 0) ctx.arc(sl.fx, sl.fy, rr * k, a - span, a); else ctx.arc(sl.fx, sl.fy, rr * k, a, a + span); ctx.stroke(); }
+  ctx.restore();
+  drawWhip({ ...sl, tx: sl.fx + Math.cos(a) * rr, ty: sl.fy + Math.sin(a) * rr, big: true }, p < 0.7 ? 0.36 : 0.36 + (p - 0.7) / 0.3 * 0.64);
+}
 function drawWhip(sl, p) {
   const ext = p < 0.42 ? Math.sin(p / 0.42 * Math.PI / 2) : p < 0.62 ? 1 : 1 - (p - 0.62) / 0.38 * 0.85, fade = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25;
   const dx = sl.tx - sl.fx, dy = sl.ty - sl.fy, L = Math.hypot(dx, dy) + (sl.big ? 30 : 10), ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1), nx = -uy, ny = ux;
@@ -6375,7 +6389,7 @@ function render() {
       }
       continue;
     }
-    if (sl.whip) { drawWhip(sl, p); continue; }
+    if (sl.whip) { if (sl.spin) drawWhipSpin(sl, p); else drawWhip(sl, p); continue; }
     if (sl.fire) { drawFireSlash(sl, k, a0, a1); continue; }
     if (sl.despairSl) { drawDespairSlash(sl, k, a0, a1); continue; }
     if (sl.abyss) { drawAbyssSlash(sl, k, a0, a1); continue; }
@@ -7606,6 +7620,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '21.2', date: '2026-12-03', items: ['강우주 - 황제: 황금 실타래가 있으면 라 주이상스 모션이 바뀌어요 — 칼날 채찍이 빙글빙글 돌며 붉은 궤적과 황금 실을 남기다가 대상을 내려쳐요'] },
   { v: '21.1', date: '2026-12-03', items: ['❓ 튜토리얼 업데이트: ⑩ 자아 변경 안내 추가 (자아 변경권 구매 · 🎭 자아 변경 장착) · 상점 안내에 자아 변경권 추가'] },
   { v: '21.0', date: '2026-12-03', items: ['강주원 - 타래둥지 이펙트 렉 줄임 (실 타격 · 황금 실타래 조각 · 이어진 실 선을 가볍게)'] },
   { v: '20.9', date: '2026-12-03', items: ['🎭 자아 변경 추가! 같은 세계관의 다른 모습 — 볼 전용 자아 변경권을 장착하면 그 자아의 스킬셋 · 능력치로 싸워요 (레드 팀 아래 🎭 자아 변경에서 장착)', '🛒 상점: 강주원 - 자아 변경권 [황제] (🪙 50,000 · 강우주 - 황제 보유 시 구매) → 강주원 - 타래둥지 — 매듭 짓기 · 바늘 구멍에 실 넣기 · 흠질 / 패시브 황제 · 연결 / 붉은 실 · 황금 실 · 푸른 실 · 이어진 실 · 스티치 · 황금 실타래', '강우주 - 황제: 강주원 - 타래둥지가 있으면 패시브 레 푸부아르 드 라 비(les pouvoirs de la vie) — 황제 자아 변경권 아군이 쓰러질 피해를 받으면 체력 1로 버티고 최대 체력 50% 회복 (볼별 전투당 1회)'] },
