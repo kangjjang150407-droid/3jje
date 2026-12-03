@@ -742,7 +742,7 @@ let turnBase = 0, turnNo = 1, turnBanner = 0; // 현재 턴 번호 · 턴 전환
 // 강우주 - 암흑진화 패시브 [나를 우구라 불러주어서 고마워]: 체력 10% 미만
 const uguLow = f => f && f.type === 'darkwooju' && f.alive && f.hp < f.maxHp * 0.1;
 const turnIdx = () => Math.floor((simTime - turnBase) / TURN);
-let tremorPops = [], bleedPops = [], colaPops = [], obPops = [], preyPops = [], ammoPops = [], reloadPops = [], chargePops = [], cryPops = [], panicPops = [], tremorBasePops = [], staggerPops = [], tonguePops = [], overheatPops = [], markPops = [], scorchPops = [], linkPops = [], dawnfirePops = [], slashes = [], gourdFx = [], lastTurnIdx = 0;
+let tremorPops = [], bleedPops = [], colaPops = [], obPops = [], preyPops = [], ammoPops = [], reloadPops = [], chargePops = [], cryPops = [], panicPops = [], tremorBasePops = [], staggerPops = [], tonguePops = [], overheatPops = [], markPops = [], scorchPops = [], linkPops = [], dawnfirePops = [], slashes = [], gourdFx = [], threadFx = [], lastTurnIdx = 0;
 const jihoImg = new Image(); jihoImg.src = IMG_JIHO;
 const juwonImg = new Image(); juwonImg.src = IMG_JUWON;
 const juwon2Img = new Image(); juwon2Img.src = IMG_JUWON2;
@@ -2585,6 +2585,11 @@ function dealDamage(src, t, amount, kind, srcName, extra = '') {
   }
   if (t.graceBreath && t.graceBreath.phase === 1 && t.hp < 1) t.hp = 1; // 유예된 숨: 처음 턴 동안 체력 1 유지
   if (src && src !== t && src.team !== t.team) t.lastHitBy = src;
+  // 강우주 - 황제 패시브 레 푸부아르 드 라 비 (강주원 - 타래둥지가 있을 때): 자신을 제외한 황제 자아 변경권 아군이 치명상 → 체력 1 유지 후 최대 체력 50% 회복 (볼별 전투당 1회)
+  if (t.hp < 1 && t.ego === 'emperor' && !t.lpvUsed) { const wj = fighters.find(a => a !== t && a.alive && !a.away && a.type === 'woojuA' && a.team === t.team); if (wj && fighters.some(a => a.alive && a.type === 'juwonT' && a.team === t.team)) {
+    t.lpvUsed = true; t.hp = 1; lightning(wj.x, wj.y, t.x, t.y, '#c8102e', 6, 0.6); ring(t.x, t.y, '#ff2a4a', t.r * 4, 0.7, 8); burst(t.x, t.y, '#ff4a5a', 40, 360, 8, 0.8);
+    floatText(t.x, t.y - t.r - 50, '레 푸부아르 드 라 비', '#ff2a4a', 20, { life: 1.6 }); log(`👑 ${nm(wj)} 패시브 <b style="color:#ff2a4a">레 푸부아르 드 라 비(les pouvoirs de la vie)</b>: ${nm(t)} 체력 1 유지 · 최대 체력 50% 회복 (전투당 1회)`, 'skill');
+    heal(t, Math.ceil(t.maxHp * 0.5), '레 푸부아르 드 라 비'); } }
   if (t.hp <= 0 && graceSave(t)) return dmg;
   if (false && t.type === 'song') { transformYoru(t); return dmg; } // (요루 삭제) // 강화: 요루 조건 체력 10 이하
   if (t.hp > 0 && t.stitch > 0 && dmg > 0) { t.stitch--; heal(t, t.maxHp * 0.06, `스티치 (남은 ${t.stitch})`); } // 스티치: 체력이 감소하면 최대 체력 6% 회복, 1 감소
@@ -2715,6 +2720,32 @@ function progressCast(f, dt) {
 }
 
 // 스킬 1회 사용 정보 (코카콜라 등에 따라 바뀌는 수치 포함)
+// ---- 타래둥지 VFX: 실 색깔의 얇은 실타래 여러 가닥으로 타격 · 매듭 짓기는 황금빛 실타래 조각 투척 ----
+function jtStrike(f, t) {
+  const c = (JT_THREAD[f.jtThread] || JT_THREAD.red).color;
+  for (let k = 0; k < 7; k++) threadFx.push({ kind: 'strand', x1: f.x + rand(-f.r, f.r) * 0.6, y1: f.y + rand(-f.r, f.r) * 0.6, x2: t.x + rand(-t.r, t.r) * 0.5, y2: t.y + rand(-t.r, t.r) * 0.5, bend: rand(-90, 90), w: rand(1, 2.2), color: c, delay: k * 0.025, life: 0.45, max: 0.45 });
+  burst(t.x, t.y, c, 14, 260, 4, 0.4, { kind: 'spark' });
+}
+function jtThrowGold(f, t) {
+  for (let k = 0; k < 6; k++) threadFx.push({ kind: 'gold', x1: f.x, y1: f.y, x2: t.x + rand(-18, 18), y2: t.y + rand(-18, 18), bend: rand(-120, 120), rot: rand(0, TAU), spin: rand(-12, 12), size: rand(6, 11), delay: k * 0.05, life: 0.75, max: 0.75, t, done: false });
+}
+function drawThreadFx(o) {
+  const el = o.max - o.life - (o.delay || 0); if (el < 0) return;
+  const dur = o.max - (o.delay || 0), p = Math.min(1, el / (dur * 0.6)), fade = el > dur * 0.6 ? Math.max(0, 1 - (el - dur * 0.6) / (dur * 0.4)) : 1;
+  const mx = (o.x1 + o.x2) / 2, my = (o.y1 + o.y2) / 2, dx = o.x2 - o.x1, dy = o.y2 - o.y1, L = Math.hypot(dx, dy) || 1, cx = mx - dy / L * o.bend, cy = my + dx / L * o.bend;
+  const pt = q => [(1 - q) * (1 - q) * o.x1 + 2 * (1 - q) * q * cx + q * q * o.x2, (1 - q) * (1 - q) * o.y1 + 2 * (1 - q) * q * cy + q * q * o.y2];
+  ctx.save();
+  if (o.kind === 'strand') {
+    ctx.globalAlpha = fade; ctx.strokeStyle = o.color; ctx.lineWidth = o.w; ctx.shadowColor = o.color; ctx.shadowBlur = 6; ctx.beginPath();
+    const q0 = Math.max(0, p - 0.7); let [x, y] = pt(q0); ctx.moveTo(x, y); for (let q = q0; q <= p + 1e-6; q += 0.05) { [x, y] = pt(Math.min(q, p)); ctx.lineTo(x, y); } ctx.stroke();
+  } else {
+    const [x, y] = pt(p); ctx.globalAlpha = fade; ctx.translate(x, y); ctx.rotate(o.rot + el * o.spin); ctx.shadowColor = '#ffd84a'; ctx.shadowBlur = 14;
+    ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(0, 0, o.size, o.size * 0.55, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#b8860b'; ctx.beginPath(); for (let k = -2; k <= 2; k++) { ctx.moveTo(k * o.size * 0.3, -o.size * 0.5); ctx.lineTo(k * o.size * 0.3 + o.size * 0.15, o.size * 0.5); } ctx.stroke();
+    if (p >= 1 && !o.done) { o.done = true; burst(o.x2, o.y2, '#ffd84a', 10, 200, 5, 0.5, { kind: 'spark' }); }
+  }
+  ctx.restore();
+}
 // ---- 강주원 - 타래둥지: 실 · 이어진 실 · 충전 횟수 ----
 const CHARGE_CNT_MAX = 20; // 충전 횟수 최대치 (타래둥지 효과 기준)
 const JT_THREAD = { red: { name: '욕망의 붉은 실', color: '#ff3a4a' }, gold: { name: '원망의 황금 실', color: '#ffcc33' }, blue: { name: '안락의 푸른 실', color: '#4a8aff' } };
@@ -2741,7 +2772,7 @@ function jtUseKnot(f, t) { // 매듭 짓기: 강우주 - 황제만 지정 · 합
   else f.jtThread = 'red'; // [사용시] 보유한 실이 없으면 욕망의 붉은 실
   const T = JT_THREAD[f.jtThread];
   floatText(f.x, f.y - f.r - 46, '매듭 짓기!', SKILLS.jtKnot.color, 24, { vy: -30, life: 1.3 });
-  ring(f.x, f.y, T.color, f.r * 2.6, 0.45, 5); lightning(f.x, f.y, t.x, t.y, T.color, 5, 0.5);
+  ring(f.x, f.y, '#ffd84a', f.r * 2.6, 0.45, 5); jtThrowGold(f, t);
   markPops.push({ x: f.x, y: f.y - f.r - 20, life: 1.0, max: 1.0, img: threadImgs[f.jtThread] });
   log(`${nm(f)} ${sk('jtKnot')} → ${nm(t)} · 실 → <b style="color:${T.color}">${T.name}</b>`, 'skill');
   // [공격 종료시] 이어진 실 부여 + 현재 실에 따른 효과
@@ -4037,6 +4068,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
     if (u.sk === 'saEnd') addSip(f, 2); else addStack(t, 'bleed', 10, 0, '출혈', '#ff4060');
     const pr = t.bloodPour || 0, ex = Math.min(u.sk === 'saEnd' ? 25 : 50, pr * (u.sk === 'saEnd' ? 5 : 10)); if (ex && t.alive) dealDamage(f, t, ex, 'physical', `${S.name} 혈주 추가 피해`, `혈주 ${pr} → `);
   } else if (u.sk === 'jtNeedle') {
+    jtStrike(f, t);
     if (i === 0) addStack(t, 'bleed', 4, 0, '출혈', '#ff4060');
     else if (i === 1) addStack(t, 'bleed', 0, 5, '출혈', '#ff4060');
     else if (f.alive) { f.charge = Math.min(99, (f.charge || 0) + 8); chargePops.push({ x: f.x - 34, y: f.y - f.r - 12, life: 0.5, max: 0.5 }); floatText(f.x - 34, f.y - f.r, '충전 +8', '#7fe0ff', 14, { vy: -30, life: 0.8 }); }
@@ -4715,7 +4747,7 @@ function update(dt) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 3;
   }
   if (particles.length > PARTICLE_CAP) particles.splice(0, particles.length - PARTICLE_CAP);
-  for (const arr of [rings, beams, pillars, usagiPops, tremorPops, bleedPops, colaPops, obPops, preyPops, ammoPops, reloadPops, chargePops, cryPops, panicPops, tremorBasePops, staggerPops, tonguePops, overheatPops, markPops, scorchPops, linkPops, dawnfirePops, slashes, gourdFx]) for (let i = arr.length - 1; i >= 0; i--) { arr[i].life -= dt; if (arr[i].life <= 0) arr.splice(i, 1); }
+  for (const arr of [rings, beams, pillars, usagiPops, tremorPops, bleedPops, colaPops, obPops, preyPops, ammoPops, reloadPops, chargePops, cryPops, panicPops, tremorBasePops, staggerPops, tonguePops, overheatPops, markPops, scorchPops, linkPops, dawnfirePops, slashes, gourdFx, threadFx]) for (let i = arr.length - 1; i >= 0; i--) { arr[i].life -= dt; if (arr[i].life <= 0) arr.splice(i, 1); }
   for (let i = texts.length - 1; i >= 0; i--) {
     const t = texts[i]; t.life -= dt; t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
     if (t.life <= 0) texts.splice(i, 1);
@@ -6419,6 +6451,7 @@ function render() {
   for (const sc of scorchPops) { const k = sc.life / sc.max, p = 1 - k, sz = 50 + p * 70; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * 0.7; ctx.drawImage(glow('#ff5a1a'), sc.x - sz, sc.y - sz, sz * 2, sz * 2); ctx.restore(); drawIcon(scorchImg, sc.x, sc.y, sz, k); }
   for (const mp of markPops) { const k = mp.life / mp.max, p = 1 - k; drawIcon(mp.img, mp.x, mp.y - p * 25, 56 + p * 30, k); }
   for (const gf of gourdFx) drawGourd(gf);
+  for (const tf of threadFx) drawThreadFx(tf);
   for (const oh of overheatPops) { const k = oh.life / oh.max, p = 1 - k; drawIcon(overheatImg, oh.x, oh.y - p * 25, 50 + p * 30, k); }
   for (const tp2 of tonguePops) { const k = tp2.life / tp2.max; drawIcon(tongueImg, tp2.x, tp2.y - (1 - k) * 22, 26, k); }
   for (const sp2 of staggerPops) {
@@ -7004,7 +7037,7 @@ function build() {
   resize();
   winInfo = null;
   fighters = []; projectiles = []; particles = []; rings = []; texts = []; beams = []; pillars = []; respawns = [];
-  usagiPops = []; gourdFx = []; tremorPops = []; bleedPops = []; colaPops = []; obPops = []; preyPops = []; ammoPops = []; reloadPops = []; chargePops = []; cryPops = []; panicPops = []; tremorBasePops = []; staggerPops = []; tonguePops = []; overheatPops = []; markPops = []; scorchPops = []; linkPops = []; dawnfirePops = []; slashes = []; lastTurnIdx = 0; turnBase = 0; engagements = []; bigText = null; shake = 0; flash.a = 0; darkenT = 0; darken = 0; slowmo = 0; simTime = 0; turnNo = 1; turnBanner = 0; ended = false; running = false;
+  usagiPops = []; gourdFx = []; threadFx = []; tremorPops = []; bleedPops = []; colaPops = []; obPops = []; preyPops = []; ammoPops = []; reloadPops = []; chargePops = []; cryPops = []; panicPops = []; tremorBasePops = []; staggerPops = []; tonguePops = []; overheatPops = []; markPops = []; scorchPops = []; linkPops = []; dawnfirePops = []; slashes = []; lastTurnIdx = 0; turnBase = 0; engagements = []; bigText = null; shake = 0; flash.a = 0; darkenT = 0; darken = 0; slowmo = 0; simTime = 0; turnNo = 1; turnBanner = 0; ended = false; running = false;
   logEl.innerHTML = ''; logQueue = [];
   document.getElementById('overlay').classList.remove('show');
   const counts = {}, totals = {};
