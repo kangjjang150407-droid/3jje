@@ -9555,6 +9555,8 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
   const P = document.createElement('div'); P.id = 'scPanel';
   P.innerHTML = `<h3>🎬 연출 구경 서버</h3>
 <div style="color:#a8a0c8;font-size:11px;margin-bottom:6px">캐릭터를 고르고 스킬·연출 버튼을 누르면 과녁에 바로 써요. 저장 데이터와 무관해요.</div>
+<h4>🎞 광고 영상</h4><video id="scPromo" src="promo.mp4" poster="promo.jpg" controls playsinline preload="none" style="width:100%;border-radius:8px;background:#000;border:1px solid #4a3a7a"></video>
+<a href="promo.mp4" download="ballfight_promo.mp4" style="display:block;text-align:center;margin-top:5px;padding:7px;border-radius:8px;background:linear-gradient(90deg,#ff5fa2,#b06bff);color:#fff;font-weight:800;text-decoration:none">⬇ 광고 영상 다운로드 (MP4 · 720p · 47초)</a>
 <h4>캐릭터</h4><div class="chips" id="scChars"></div>
 <h4>모델</h4><canvas id="scModel" width="260" height="200"></canvas><div id="scInfo"></div>
 <h4>스킬</h4><div id="scSkills"></div>
