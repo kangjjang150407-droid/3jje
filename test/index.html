@@ -2730,11 +2730,11 @@ function progressCast(f, dt) {
 // ---- 타래둥지 VFX: 실 색깔의 얇은 실타래 여러 가닥으로 타격 · 매듭 짓기는 황금빛 실타래 조각 투척 ----
 function jtStrike(f, t) {
   const c = (JT_THREAD[f.jtThread] || JT_THREAD.red).color;
-  for (let k = 0; k < 7; k++) threadFx.push({ kind: 'strand', x1: f.x + rand(-f.r, f.r) * 0.6, y1: f.y + rand(-f.r, f.r) * 0.6, x2: t.x + rand(-t.r, t.r) * 0.5, y2: t.y + rand(-t.r, t.r) * 0.5, bend: rand(-90, 90), w: rand(1, 2.2), color: c, delay: k * 0.025, life: 0.45, max: 0.45 });
-  burst(t.x, t.y, c, 14, 260, 4, 0.4, { kind: 'spark' });
+  for (let k = 0; k < 5; k++) threadFx.push({ kind: 'strand', x1: f.x + rand(-f.r, f.r) * 0.6, y1: f.y + rand(-f.r, f.r) * 0.6, x2: t.x + rand(-t.r, t.r) * 0.5, y2: t.y + rand(-t.r, t.r) * 0.5, bend: rand(-90, 90), w: rand(1, 2.2), color: c, delay: k * 0.025, life: 0.45, max: 0.45 });
+  burst(t.x, t.y, c, 6, 240, 4, 0.35, { kind: 'spark' });
 }
 function jtThrowGold(f, t) {
-  for (let k = 0; k < 6; k++) threadFx.push({ kind: 'gold', x1: f.x, y1: f.y, x2: t.x + rand(-18, 18), y2: t.y + rand(-18, 18), bend: rand(-120, 120), rot: rand(0, TAU), spin: rand(-12, 12), size: rand(6, 11), delay: k * 0.05, life: 0.75, max: 0.75, t, done: false });
+  for (let k = 0; k < 5; k++) threadFx.push({ kind: 'gold', x1: f.x, y1: f.y, x2: t.x + rand(-18, 18), y2: t.y + rand(-18, 18), bend: rand(-120, 120), rot: rand(0, TAU), spin: rand(-12, 12), size: rand(6, 11), delay: k * 0.05, life: 0.75, max: 0.75, t, done: false });
 }
 function drawThreadFx(o) {
   const el = o.max - o.life - (o.delay || 0); if (el < 0) return;
@@ -2743,13 +2743,13 @@ function drawThreadFx(o) {
   const pt = q => [(1 - q) * (1 - q) * o.x1 + 2 * (1 - q) * q * cx + q * q * o.x2, (1 - q) * (1 - q) * o.y1 + 2 * (1 - q) * q * cy + q * q * o.y2];
   ctx.save();
   if (o.kind === 'strand') {
-    ctx.globalAlpha = fade; ctx.strokeStyle = o.color; ctx.lineWidth = o.w; ctx.shadowColor = o.color; ctx.shadowBlur = 6; ctx.beginPath();
-    const q0 = Math.max(0, p - 0.7); let [x, y] = pt(q0); ctx.moveTo(x, y); for (let q = q0; q <= p + 1e-6; q += 0.05) { [x, y] = pt(Math.min(q, p)); ctx.lineTo(x, y); } ctx.stroke();
+    ctx.globalAlpha = fade; ctx.strokeStyle = o.color; ctx.lineWidth = o.w; ctx.beginPath();
+    const q0 = Math.max(0, p - 0.7); let [x, y] = pt(q0); ctx.moveTo(x, y); for (let q = q0; q <= p + 1e-6; q += 0.1) { [x, y] = pt(Math.min(q, p)); ctx.lineTo(x, y); } ctx.stroke();
   } else {
-    const [x, y] = pt(p); ctx.globalAlpha = fade; ctx.translate(x, y); ctx.rotate(o.rot + el * o.spin); ctx.shadowColor = '#ffd84a'; ctx.shadowBlur = 14;
+    const [x, y] = pt(p); ctx.globalAlpha = fade; ctx.translate(x, y); ctx.rotate(o.rot + el * o.spin); ctx.fillStyle = 'rgba(255,216,74,0.25)'; ctx.beginPath(); ctx.arc(0, 0, o.size * 1.6, 0, TAU); ctx.fill();
     ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(0, 0, o.size, o.size * 0.55, 0, 0, TAU); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#b8860b'; ctx.beginPath(); for (let k = -2; k <= 2; k++) { ctx.moveTo(k * o.size * 0.3, -o.size * 0.5); ctx.lineTo(k * o.size * 0.3 + o.size * 0.15, o.size * 0.5); } ctx.stroke();
-    if (p >= 1 && !o.done) { o.done = true; burst(o.x2, o.y2, '#ffd84a', 10, 200, 5, 0.5, { kind: 'spark' }); }
+    if (p >= 1 && !o.done) { o.done = true; burst(o.x2, o.y2, '#ffd84a', 4, 200, 5, 0.4, { kind: 'spark' }); }
   }
   ctx.restore();
 }
@@ -5986,8 +5986,7 @@ function render() {
   drawRings();
   drawTrails();
   for (const a of fighters) { const g = a.alive && !a.away ? jtLinked(a) : null; if (!g || g.away || g === a) continue; // 이어진 실: 타래둥지와 붉은 실로 연결
-    ctx.save(); ctx.strokeStyle = 'rgba(255,40,60,0.85)'; ctx.lineWidth = 2.5; ctx.shadowColor = '#ff2a3a'; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(g.x, g.y);
-    const mx = (g.x + a.x) / 2, my = (g.y + a.y) / 2 + 30 + Math.sin(simTime * 2) * 12; ctx.quadraticCurveTo(mx, my, a.x, a.y); ctx.stroke(); ctx.restore(); }
+    const mx = (g.x + a.x) / 2, my = (g.y + a.y) / 2 + 30 + Math.sin(simTime * 2) * 12; ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.quadraticCurveTo(mx, my, a.x, a.y); ctx.strokeStyle = 'rgba(255,40,60,0.25)'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = 'rgba(255,60,80,0.9)'; ctx.lineWidth = 2; ctx.stroke(); }
   for (const f of fighters) if (f.alive && !f.away) drawFighter(f);
   for (const f of fighters) if (f.alive && f.dormant) { // 묶여서 기다리는 묶인 왕: 흐릿한 모습 + 감긴 사슬
     ctx.save(); ctx.globalAlpha = 0.5; drawFighter(f); ctx.restore();
@@ -7608,6 +7607,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '21.0', date: '2026-12-03', items: ['강주원 - 타래둥지 이펙트 렉 줄임 (실 타격 · 황금 실타래 조각 · 이어진 실 선을 가볍게)'] },
   { v: '20.9', date: '2026-12-03', items: ['🎭 자아 변경 추가! 같은 세계관의 다른 모습 — 볼 전용 자아 변경권을 장착하면 그 자아의 스킬셋 · 능력치로 싸워요 (레드 팀 아래 🎭 자아 변경에서 장착)', '🛒 상점: 강주원 - 자아 변경권 [황제] (🪙 50,000 · 강우주 - 황제 보유 시 구매) → 강주원 - 타래둥지 — 매듭 짓기 · 바늘 구멍에 실 넣기 · 흠질 / 패시브 황제 · 연결 / 붉은 실 · 황금 실 · 푸른 실 · 이어진 실 · 스티치 · 황금 실타래', '강우주 - 황제: 강주원 - 타래둥지가 있으면 패시브 레 푸부아르 드 라 비(les pouvoirs de la vie) — 황제 자아 변경권 아군이 쓰러질 피해를 받으면 체력 1로 버티고 최대 체력 50% 회복 (볼별 전투당 1회)'] },
   { v: '20.8', date: '2026-12-02', items: ['합 위력 증가 · 감소 상태 아이콘 추가 (합 진행 시 합 위력이 수치만큼 증가 · 감소)', '🏰 던전 잡몹 추가: 작열 과녁 (4층부터 1~3마리 · 붉고 노란 과녁) — 진탕 찌르기 · 작열 꿰뚫기 · 추진 베기 / 패시브 준비 · 아래턱 부수기 · 아 예?'] },
   { v: '20.7', date: '2026-12-02', items: ['⚖ 던전 시즌이 바뀌어 모든 플레이어의 던전 층 기록이 초기화됐어요 (1층부터 다시 · 던전 정복자 칭호는 그대로)'] },
