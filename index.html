@@ -384,6 +384,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
       <div class="title" style="display:flex;align-items:center;gap:6px">🔴 레드 팀<button id="autoTeam" style="margin-left:auto;padding:3px 8px;font-size:11px;font-weight:700;background:linear-gradient(90deg,#ff5a5a,#ffb04a);border:none;color:#2a0a00;border-radius:6px">🤖 자동 편성</button></div>
       <div id="team0"></div>
       <div class="adds"><button data-add="song" data-team="0">+ 송재범</button><button data-add="jiho" data-team="0">+ 윤지호</button><button data-add="juwon" data-team="0">+ 강주원</button><button data-add="wooju" data-team="0">+ 강우주</button><button data-add="gunmin" data-team="0">+ 이건민</button><button data-add="doyun" data-team="0">+ 이도윤</button><button data-add="sunwoo" data-team="0">+ 정선우</button><button data-add="sunwooA" data-team="0">+ 정선우 - 전성기</button><button data-add="gunminA" data-team="0">+ 이건민 - 이불</button><button data-add="woojuA" data-team="0">+ 강우주 - 황제</button><button data-add="songA" data-team="0">+ 송재범 - 취수야객</button><button data-add="kwak" data-team="0">+ 곽시율</button><button data-add="yuhwan" data-team="0">+ 유환</button><button data-add="noyun" data-team="0">+ 노윤</button><button data-add="dummy" data-team="0">+ 과녁</button></div>
+      <div id="egoPanel" style="display:none;margin-top:6px;padding:6px;border:1px solid #6a4a9a;border-radius:8px;background:#140a20"></div>
     </div>
     <div class="team t1">
       <div class="title">🔵 블루 팀</div>
@@ -5390,7 +5391,9 @@ function drawFighter(f) {
   ctx.save();
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.closePath();
   ctx.save(); ctx.clip();
+  const _ft = f.type; if (f.egoFrom) f.type = f.egoFrom; // 자아 변경: 얼굴은 원래 볼 그대로
   const pimg = isDespairPanic(f) ? despairImg : (f.type === 'song' || f.type === 'yoru' || f.type === 'clone') ? songImg : f.type === 'jiho' ? jihoImg : f.type === 'juwon' ? juwonImg : f.type === 'juwon2' ? juwon2Img : f.type === 'wooju' ? woojuImg : f.type === 'songA' ? songImg : f.type === 'woojuA' ? woojuImg : f.type === 'boundKing' ? boundKingImg : f.type === 'gunminA' ? gunminAImg : f.type === 'gunmin' ? gunminImg : f.type === 'doyun' ? doyunImg : (f.type === 'sunwoo' || f.type === 'sunwooA') ? sunwooImg : f.type === 'kwak' ? kwakImg : f.type === 'marksman' ? marksmanImg : f.type === 'despair' ? despairImg : f.type === 'queen' ? queenImg : f.type === 'cerberus' ? cerberusImg : f.type === 'darkwooju' ? darkWoojuImg : f.type === 'yuhwan' ? yuhwanImg : f.type === 'noyun' ? noyunImg : f.type === 'hari' ? hariImg : f.type === 'bongdad' ? bongdadImg : f.type === 'pastjuwon' ? pastJuwonImg : null;
+  f.type = _ft;
   if (pimg) {
     if (pimg.complete && pimg.naturalWidth) {
       if (f.type === 'pastjuwon') {
@@ -6865,7 +6868,7 @@ function reserveCheck() {
     const q = reserveQ[team]; if (!q || !q.length || ended) continue;
     const act = fighters.filter(f => f.fromRoster && f.team === team && f.alive && !f.away).length;
     if (act >= FIELD_N || (q[0].waitAll && act > 0)) continue; // waitAll: 앞의 아군이 모두 쓰러져야 등장 (묶인 왕)
-    const r = q.shift(), f = new Fighter(r.type, team, 0, 0, r.label); f.fromRoster = true;
+    const r = q.shift(), eg = team === 0 && !window.BALLFIGHT_SHOWCASE ? egoOf(r.type) : null, f = new Fighter(eg ? EGO[eg].kit : r.type, team, 0, 0, eg ? `${r.label} - [${EGO[eg].name}]` : r.label); f.fromRoster = true; if (eg) { f.egoFrom = r.type; f.ego = eg; }
     fighters.push(f); placeFighter(f); f.cd = Math.min(f.cd, 0.8);
     ring(f.x, f.y, TEAM[team].color, 170, 0.8, 8); burst(f.x, f.y, TEAM[team].color, 40, 420, 12, 0.8); burst(f.x, f.y, '#ffffff', 20, 500, 7, 0.5, { kind: 'spark' });
     floatText(f.x, f.y - f.r - 46, '대기 인원 투입!', TEAM[team].color, 20, { life: 1.4 });
@@ -6898,7 +6901,8 @@ function build() {
     const label = CHAR[r.type].name + (totals[r.type] > 1 ? ' ' + counts[r.type] : '');
     if (usesReserve(r.team) && onField[r.team] >= FIELD_N) { reserveQ[r.team].push({ type: r.type, label }); continue; } // 대기 편성: 앞의 5명이 먼저 싸움
     onField[r.team]++;
-    const f = new Fighter(r.type, r.team, 0, 0, r.doppel ? '도플갱어 - ' + CHAR[r.type].name : label); f.fromRoster = true; if (r.doppel) f.doppel = true;
+    const eg = r.team === 0 && !window.BALLFIGHT_SHOWCASE ? egoOf(r.type) : null; // 자아 변경
+    const f = new Fighter(eg ? EGO[eg].kit : r.type, r.team, 0, 0, r.doppel ? '도플갱어 - ' + CHAR[r.type].name : eg ? `${label} - [${EGO[eg].name}]` : label); f.fromRoster = true; if (r.doppel) f.doppel = true; if (eg) { f.egoFrom = r.type; f.ego = eg; }
     fighters.push(f); placeFighter(f);
   }
   updatePauseBtn();
@@ -7156,6 +7160,7 @@ function updateRaidInfo() {
   let done2 = false; try { done2 = !!save.raid2; } catch (e) {} // save가 아직 준비되지 않았을 수 있음
   const r2 = document.getElementById('raid2Info'); if (r2) r2.innerHTML = done2 ? '파멸의 케로베로스에 도전 · <b style="color:#ff9ac8">보상 획득함</b> (아티팩트 안지수의 말라붙은 영혼석)' : (gunminUnlocked || PERK) ? '파멸의 케로베로스에 도전 · 승리 시 아티팩트 안지수의 말라붙은 영혼석' : '🔒 레이드 1단계를 클리어하면 열려요'; document.getElementById('raidInfo').innerHTML = gunminUnlocked ? '레드 팀이 과녁의 왕 + 과녁 8개에 도전 · <b style="color:#ffcc33">보상 해금됨</b> (이건민: 수호자·아지랑이 · 아티팩트 깨진 왕관)' : '레드 팀이 과녁의 왕 + 과녁 8개에 도전 · 승리 시 이건민 스킬 수호자·아지랑이 해금 + 아티팩트 깨진 왕관'; }
 updateRaidInfo();
+try { renderEgo(); } catch (e) {}
 document.getElementById('tbStart').onclick = start;
 document.getElementById('tbBgm').onclick = () => {
   bgmOn = !bgmOn; document.getElementById('tbBgm').classList.toggle('on', bgmOn);
@@ -7333,6 +7338,7 @@ function admUnlockAll() {
   save.artUpg = Object.assign(save.artUpg || {}, { ashstar: true });
   for (const k of Object.keys(TRANS_FX)) save.trans[k] = true;
   for (const k of Object.keys(AWAKEN)) save.awk[k] = true;
+  for (const k of Object.keys(EGO)) save.egoOwned[k] = true; try { renderEgo(); } catch (e) {}
   save.raid2 = save.raid3 = save.raid4 = true; save.srCleared = save.srCleared || false;
   if (!gunminUnlocked) { gunminUnlocked = true; try { localStorage.setItem('ballfight-unlock-gunmin' + SV, '1'); } catch (e) {} try { applyUnlocks(); } catch (e) {} }
   for (const t of TITLES) if (!t.adminWrapped) { const o = t.ok; t.ok = () => adm.isAdmin || o(); t.adminWrapped = true; }
@@ -7781,6 +7787,29 @@ function renderArtifacts() {
     return `<div class="art" style="opacity:${have ? 1 : 0.55}"><b style="color:${a.color}">${have ? '💍' : '🔒'} ${a.name}</b> <span style="color:#8a8aa8">(${a.how})</span><br>${a.desc}${have ? `<select data-art="${id}">${opts}</select>` : '<div style="color:#777">미획득</div>'}</div>`;
   }).join('');
 }
+// ---- 자아 변경: 한 볼의 스킬셋 · 능력치를 해당 자아 (각성 볼)의 것으로 바꿈 · 이름은 '볼 - [자아]' · 얼굴은 원래대로 ----
+const EGO = {
+  emperor: { name: '황제', kit: 'woojuA', price: 50000, need: () => !!(save.awk || {}).wooju, needText: '강우주 - [황제] 보유 시 구매 가능' },
+  blanket: { name: '이불', kit: 'gunminA', price: 50000, need: () => !!(save.awk || {}).gunmin, needText: '이건민 - [이불] 보유 시 구매 가능' },
+  past: { name: '과거', kit: 'sunwooA', price: 50000, need: () => !!(save.awk || {}).sunwoo, needText: '정선우 - [전성기] 보유 시 구매 가능' },
+  muhyup: { name: '무협[務俠]', kit: 'songA', price: 100000, need: () => !!(save.awk || {}).song, needText: '송재범 - [취수야객] 보유 시 구매 가능' },
+};
+if (!save.egoOwned) save.egoOwned = {}; if (!save.egoSet) save.egoSet = {}; // egoSet: { 볼 종류: 자아 id }
+if (PERK) for (const k of Object.keys(EGO)) save.egoOwned[k] = true; // 테스트 서버: 자아 변경권 모두 보유 (시험용)
+const egoOf = type => { const id = (save.egoSet || {})[type]; return id && (save.egoOwned || {})[id] && EGO[id] ? id : null; };
+function buyEgo(id) { // 상점에 아직 노출하지 않음 — 나중에 상점에서 호출
+  const E = EGO[id]; if (!E || save.egoOwned[id]) return; if (!E.need()) return toast(`자아 변경권 - ${E.name}: ${E.needText}`);
+  if (save.coins < E.price) return toast(`코인이 부족해요 (필요 ${E.price.toLocaleString()})`); save.coins -= E.price; save.egoOwned[id] = true; persist(); try { renderStones(); renderEgo(); } catch (e) {} toast(`🎭 자아 변경권 - ${E.name} 획득!`);
+}
+function renderEgo() {
+  const el = document.getElementById('egoPanel'); if (!el) return;
+  const ids = Object.keys(EGO).filter(k => save.egoOwned[k]); if (!ids.length) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const chars = GACHA.filter(k => save.owned[k]);
+  el.innerHTML = `<div style="font-weight:700;color:#e8c8ff;margin-bottom:4px">🎭 자아 변경 <span style="color:#a898b8;font-weight:400;font-size:11px">(볼의 스킬셋 · 능력치를 자아의 것으로 · 이름은 '볼 - [자아]')</span></div>` + chars.map(k => `<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:11px"><span style="flex:none;white-space:nowrap;min-width:44px">${CHAR[k].name}</span><select data-ego="${k}" style="flex:1;min-width:0;font-size:11px;background:#1a1028;color:#e8e0f0;border:1px solid #4a3a6a;border-radius:6px;padding:2px"><option value="">자아 변경 안 함</option>${ids.map(id => `<option value="${id}"${save.egoSet[k] === id ? ' selected' : ''}>[${EGO[id].name}]</option>`).join('')}</select></div>`).join('');
+}
+setTimeout(() => { try { renderEgo(); } catch (e) {} }, 0);
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.ego; if (!k) return; if (e.target.value) save.egoSet[k] = e.target.value; else delete save.egoSet[k]; persist(); toast(e.target.value ? `🎭 ${CHAR[k].name} → [${EGO[e.target.value].name}]` : `🎭 ${CHAR[k].name} 자아 변경 해제`); try { build(); } catch (e2) {} });
 // ---- 자동 편성: 보유 캐릭터 중 강한 순으로 최대 12명 (앞 5명 출전 · 나머지 대기)을 레드 팀에 (각성이 있으면 각성 · 강화 · 초월 · 아티팩트 · 시너지 반영) ----
 const AUTO_TEAM_N = 12; // 앞의 5명이 먼저 싸우고 나머지는 대기
 const AUTO_SYN = [['jiho', 'sunwooA', 25], ['song', 'kwak', 20], ['noyun', 'wooju', 20], ['juwon', 'gunmin', 15], ['juwon', 'gunminA', 15], ['jiho', 'kwak', 10], ['sunwoo', 'jiho', 8]]; // 함께 쓰면 좋은 조합
