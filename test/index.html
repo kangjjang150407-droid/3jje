@@ -6869,7 +6869,7 @@ function reserveCheck() {
     const q = reserveQ[team]; if (!q || !q.length || ended) continue;
     const act = fighters.filter(f => f.fromRoster && f.team === team && f.alive && !f.away).length;
     if (act >= FIELD_N || (q[0].waitAll && act > 0)) continue; // waitAll: 앞의 아군이 모두 쓰러져야 등장 (묶인 왕)
-    const r = q.shift(), eg = team === 0 && !window.BALLFIGHT_SHOWCASE ? egoOf(r.type) : null, f = new Fighter(eg ? EGO[eg].kit : r.type, team, 0, 0, eg ? `${r.label} - [${EGO[eg].name}]` : r.label); f.fromRoster = true; if (eg) { f.egoFrom = r.type; f.ego = eg; }
+    const r = q.shift(), eg = team === 0 && !window.BALLFIGHT_SHOWCASE ? egoOf(r.type) : null, f = new Fighter(eg ? egoKit(eg, r.type) : r.type, team, 0, 0, eg ? `${r.label} - [${EGO[eg].name}]` : r.label); f.fromRoster = true; if (eg) { f.egoFrom = r.type; f.ego = eg; }
     fighters.push(f); placeFighter(f); f.cd = Math.min(f.cd, 0.8);
     ring(f.x, f.y, TEAM[team].color, 170, 0.8, 8); burst(f.x, f.y, TEAM[team].color, 40, 420, 12, 0.8); burst(f.x, f.y, '#ffffff', 20, 500, 7, 0.5, { kind: 'spark' });
     floatText(f.x, f.y - f.r - 46, '대기 인원 투입!', TEAM[team].color, 20, { life: 1.4 });
@@ -6903,7 +6903,7 @@ function build() {
     if (usesReserve(r.team) && onField[r.team] >= FIELD_N) { reserveQ[r.team].push({ type: r.type, label }); continue; } // 대기 편성: 앞의 5명이 먼저 싸움
     onField[r.team]++;
     const eg = r.team === 0 && !window.BALLFIGHT_SHOWCASE ? egoOf(r.type) : null; // 자아 변경
-    const f = new Fighter(eg ? EGO[eg].kit : r.type, r.team, 0, 0, r.doppel ? '도플갱어 - ' + CHAR[r.type].name : eg ? `${label} - [${EGO[eg].name}]` : label); f.fromRoster = true; if (r.doppel) f.doppel = true; if (eg) { f.egoFrom = r.type; f.ego = eg; }
+    const f = new Fighter(eg ? egoKit(eg, r.type) : r.type, r.team, 0, 0, r.doppel ? '도플갱어 - ' + CHAR[r.type].name : eg ? `${label} - [${EGO[eg].name}]` : label); f.fromRoster = true; if (r.doppel) f.doppel = true; if (eg) { f.egoFrom = r.type; f.ego = eg; }
     fighters.push(f); placeFighter(f);
   }
   updatePauseBtn();
@@ -7339,7 +7339,7 @@ function admUnlockAll() {
   save.artUpg = Object.assign(save.artUpg || {}, { ashstar: true });
   for (const k of Object.keys(TRANS_FX)) save.trans[k] = true;
   for (const k of Object.keys(AWAKEN)) save.awk[k] = true;
-  for (const k of Object.keys(EGO)) save.egoOwned[k] = true; try { renderEgo(); } catch (e) {}
+  for (const id of Object.keys(EGO)) for (const k of Object.keys(EGO[id].kits)) save.egoOwned[egoKey(id, k)] = true; try { renderEgo(); } catch (e) {}
   save.raid2 = save.raid3 = save.raid4 = true; save.srCleared = save.srCleared || false;
   if (!gunminUnlocked) { gunminUnlocked = true; try { localStorage.setItem('ballfight-unlock-gunmin' + SV, '1'); } catch (e) {} try { applyUnlocks(); } catch (e) {} }
   for (const t of TITLES) if (!t.adminWrapped) { const o = t.ok; t.ok = () => adm.isAdmin || o(); t.adminWrapped = true; }
@@ -7788,26 +7788,30 @@ function renderArtifacts() {
     return `<div class="art" style="opacity:${have ? 1 : 0.55}"><b style="color:${a.color}">${have ? '💍' : '🔒'} ${a.name}</b> <span style="color:#8a8aa8">(${a.how})</span><br>${a.desc}${have ? `<select data-art="${id}">${opts}</select>` : '<div style="color:#777">미획득</div>'}</div>`;
   }).join('');
 }
-// ---- 자아 변경: 한 볼의 스킬셋 · 능력치를 해당 자아 (각성 볼)의 것으로 바꿈 · 이름은 '볼 - [자아]' · 얼굴은 원래대로 ----
+// ---- 자아 변경 (인격): 같은 세계관의 다른 모습 · 볼마다 전용 자아 변경권 (예: 강주원 - 자아 변경권 [황제]) → 장착하면 그 볼의 [황제] 스킬셋 · 능력치로 바뀜 ----
+// kits: 세계관별로 각 볼의 자아 스킬셋 (CHAR 키) — 아직 정해지지 않은 볼은 비워 둠 (스펙을 받으면 추가)
 const EGO = {
-  emperor: { name: '황제', kit: 'woojuA', price: 50000, need: () => !!(save.awk || {}).wooju, needText: '강우주 - [황제] 보유 시 구매 가능' },
-  blanket: { name: '이불', kit: 'gunminA', price: 50000, need: () => !!(save.awk || {}).gunmin, needText: '이건민 - [이불] 보유 시 구매 가능' },
-  past: { name: '과거', kit: 'sunwooA', price: 50000, need: () => !!(save.awk || {}).sunwoo, needText: '정선우 - [전성기] 보유 시 구매 가능' },
-  muhyup: { name: '무협[務俠]', kit: 'songA', price: 100000, need: () => !!(save.awk || {}).song, needText: '송재범 - [취수야객] 보유 시 구매 가능' },
+  emperor: { name: '황제', price: 50000, need: () => !!(save.awk || {}).wooju, needText: '강우주 - [황제] 보유 시 구매 가능', kits: { wooju: 'woojuA' } },
+  blanket: { name: '이불', price: 50000, need: () => !!(save.awk || {}).gunmin, needText: '이건민 - [이불] 보유 시 구매 가능', kits: { gunmin: 'gunminA' } },
+  past: { name: '과거', price: 50000, need: () => !!(save.awk || {}).sunwoo, needText: '정선우 - [전성기] 보유 시 구매 가능', kits: { sunwoo: 'sunwooA' } },
+  muhyup: { name: '무협[務俠]', price: 100000, need: () => !!(save.awk || {}).song, needText: '송재범 - [취수야객] 보유 시 구매 가능', kits: { song: 'songA' } },
 };
-if (!save.egoOwned) save.egoOwned = {}; if (!save.egoSet) save.egoSet = {}; // egoSet: { 볼 종류: 자아 id }
-if (PERK) for (const k of Object.keys(EGO)) save.egoOwned[k] = true; // 테스트 서버: 자아 변경권 모두 보유 (시험용)
-const egoOf = type => { const id = (save.egoSet || {})[type]; return id && (save.egoOwned || {})[id] && EGO[id] ? id : null; };
-function buyEgo(id) { // 상점에 아직 노출하지 않음 — 나중에 상점에서 호출
-  const E = EGO[id]; if (!E || save.egoOwned[id]) return; if (!E.need()) return toast(`자아 변경권 - ${E.name}: ${E.needText}`);
-  if (save.coins < E.price) return toast(`코인이 부족해요 (필요 ${E.price.toLocaleString()})`); save.coins -= E.price; save.egoOwned[id] = true; persist(); try { renderStones(); renderEgo(); } catch (e) {} toast(`🎭 자아 변경권 - ${E.name} 획득!`);
+if (!save.egoOwned) save.egoOwned = {}; if (!save.egoSet) save.egoSet = {}; // egoOwned: { '세계관:볼': true } · egoSet: { 볼: 세계관 }
+const egoKey = (id, k) => id + ':' + k;
+const egoKit = (id, k) => (EGO[id] && EGO[id].kits[k]) || null;
+if (PERK) for (const id of Object.keys(EGO)) for (const k of Object.keys(EGO[id].kits)) save.egoOwned[egoKey(id, k)] = true; // 테스트 서버: 지금 있는 자아 변경권 모두 보유 (시험용)
+const egoOf = type => { const id = (save.egoSet || {})[type]; return id && (save.egoOwned || {})[egoKey(id, type)] && egoKit(id, type) ? id : null; };
+const egoKitOf = (id, type) => egoKit(id, type);
+function buyEgo(id, k) { // 상점에 아직 노출하지 않음 — 나중에 상점에서 호출 (볼 k 전용 자아 변경권 [id])
+  const E = EGO[id]; if (!E || !egoKit(id, k) || save.egoOwned[egoKey(id, k)]) return; if (!E.need()) return toast(`자아 변경권 [${E.name}]: ${E.needText}`);
+  if (save.coins < E.price) return toast(`코인이 부족해요 (필요 ${E.price.toLocaleString()})`); save.coins -= E.price; save.egoOwned[egoKey(id, k)] = true; persist(); try { renderStones(); renderEgo(); } catch (e) {} toast(`🎭 ${CHAR[k].name} - 자아 변경권 [${E.name}] 획득!`);
 }
 function renderEgo() {
   const el = document.getElementById('egoPanel'); if (!el) return;
-  const ids = Object.keys(EGO).filter(k => save.egoOwned[k]); if (!ids.length) { el.style.display = 'none'; return; }
+  const chars = GACHA.filter(k => save.owned[k] && Object.keys(EGO).some(id => save.egoOwned[egoKey(id, k)] && egoKit(id, k)));
+  if (!chars.length) { el.style.display = 'none'; return; }
   el.style.display = '';
-  const chars = GACHA.filter(k => save.owned[k]);
-  el.innerHTML = `<div style="font-weight:700;color:#e8c8ff;margin-bottom:4px">🎭 자아 변경 <span style="color:#a898b8;font-weight:400;font-size:11px">(볼의 스킬셋 · 능력치를 자아의 것으로 · 이름은 '볼 - [자아]')</span></div>` + chars.map(k => `<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:11px"><span style="flex:none;white-space:nowrap;min-width:44px">${CHAR[k].name}</span><select data-ego="${k}" style="flex:1;min-width:0;font-size:11px;background:#1a1028;color:#e8e0f0;border:1px solid #4a3a6a;border-radius:6px;padding:2px"><option value="">자아 변경 안 함</option>${ids.map(id => `<option value="${id}"${save.egoSet[k] === id ? ' selected' : ''}>[${EGO[id].name}]</option>`).join('')}</select></div>`).join('');
+  el.innerHTML = `<div style="font-weight:700;color:#e8c8ff;margin-bottom:4px">🎭 자아 변경 <span style="color:#a898b8;font-weight:400;font-size:11px">(볼 전용 자아 변경권을 장착하면 그 자아의 스킬셋 · 능력치로 싸워요)</span></div>` + chars.map(k => `<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:11px"><span style="flex:none;white-space:nowrap;min-width:44px">${CHAR[k].name}</span><select data-ego="${k}" style="flex:1;min-width:0;font-size:11px;background:#1a1028;color:#e8e0f0;border:1px solid #4a3a6a;border-radius:6px;padding:2px"><option value="">기본</option>${Object.keys(EGO).filter(id => save.egoOwned[egoKey(id, k)] && egoKit(id, k)).map(id => `<option value="${id}"${save.egoSet[k] === id ? ' selected' : ''}>[${EGO[id].name}]</option>`).join('')}</select></div>`).join('');
 }
 setTimeout(() => { try { renderEgo(); } catch (e) {} }, 0);
 document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.ego; if (!k) return; if (e.target.value) save.egoSet[k] = e.target.value; else delete save.egoSet[k]; persist(); toast(e.target.value ? `🎭 ${CHAR[k].name} → [${EGO[e.target.value].name}]` : `🎭 ${CHAR[k].name} 자아 변경 해제`); try { build(); } catch (e2) {} });
