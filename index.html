@@ -7790,14 +7790,14 @@ function renderArtifacts() {
 // ---- 자아 변경 (인격): 같은 세계관의 다른 모습 · 볼마다 전용 자아 변경권 (예: 강주원 - 자아 변경권 [황제]) → 장착하면 그 볼의 [황제] 스킬셋 · 능력치로 바뀜 ----
 // kits: 세계관별로 각 볼의 자아 스킬셋 (CHAR 키) — 아직 정해지지 않은 볼은 비워 둠 (스펙을 받으면 추가)
 const EGO = {
-  emperor: { name: '황제', price: 50000, need: () => !!(save.awk || {}).wooju, needText: '강우주 - [황제] 보유 시 구매 가능', kits: { wooju: 'woojuA' } },
-  blanket: { name: '이불', price: 50000, need: () => !!(save.awk || {}).gunmin, needText: '이건민 - [이불] 보유 시 구매 가능', kits: { gunmin: 'gunminA' } },
-  past: { name: '과거', price: 50000, need: () => !!(save.awk || {}).sunwoo, needText: '정선우 - [전성기] 보유 시 구매 가능', kits: { sunwoo: 'sunwooA' } },
-  muhyup: { name: '무협[務俠]', price: 100000, need: () => !!(save.awk || {}).song, needText: '송재범 - [취수야객] 보유 시 구매 가능', kits: { song: 'songA' } },
+  emperor: { name: '황제', price: 50000, need: () => !!(save.awk || {}).wooju, needText: '강우주 - [황제] 보유 시 구매 가능', kits: {}, block: ['wooju'] },
+  blanket: { name: '이불', price: 50000, need: () => !!(save.awk || {}).gunmin, needText: '이건민 - [이불] 보유 시 구매 가능', kits: {}, block: ['gunmin'] },
+  past: { name: '과거', price: 50000, need: () => !!(save.awk || {}).sunwoo, needText: '정선우 - [전성기] 보유 시 구매 가능', kits: {}, block: ['sunwoo'] },
+  muhyup: { name: '무협[務俠]', price: 100000, need: () => !!(save.awk || {}).song, needText: '송재범 - [취수야객] 보유 시 구매 가능', kits: {}, block: ['song'] },
 };
 if (!save.egoOwned) save.egoOwned = {}; if (!save.egoSet) save.egoSet = {}; // egoOwned: { '세계관:볼': true } · egoSet: { 볼: 세계관 }
 const egoKey = (id, k) => id + ':' + k;
-const egoKit = (id, k) => (EGO[id] && EGO[id].kits[k]) || null;
+const egoKit = (id, k) => (EGO[id] && !(EGO[id].block || []).includes(k) && EGO[id].kits[k]) || null; // block: 그 세계관의 원래 주인 볼은 장착 불가 (강우주-황제, 이건민-이불, 정선우-과거, 송재범-무협)
 if (PERK) for (const id of Object.keys(EGO)) for (const k of Object.keys(EGO[id].kits)) save.egoOwned[egoKey(id, k)] = true; // 테스트 서버: 지금 있는 자아 변경권 모두 보유 (시험용)
 const egoOf = type => { const id = (save.egoSet || {})[type]; return id && (save.egoOwned || {})[egoKey(id, type)] && egoKit(id, type) ? id : null; };
 const egoKitOf = (id, type) => egoKit(id, type);
