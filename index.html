@@ -1787,7 +1787,7 @@ function updateSunwooStart() {
 function updateNoon() {
   updateSunwooStart();
   updateSunset();
-  for (const w of fighters) if (w.alive && !w.away && w.type === 'juwonT' && !w.gsGiven && fighters.some(a => a.alive && !a.away && a.type === 'woojuA')) { w.gsGiven = true; w.goldSkein = 1; markPops.push({ x: w.x, y: w.y - w.r - 20, life: 1.2, max: 1.2, img: goldSkeinImg }); floatText(w.x, w.y - w.r - 46, '황금 실타래', '#ffcc33', 18, { life: 1.3 }); log(`${nm(w)} 패시브 <b style="color:#ffcc33">황제</b>: 강우주 - 황제가 전투에 있음 → 황금 실타래 (방어 레벨 +3 · 처음 흐트러지면 턴 종료 시 해제)`, 'skill'); } // 패시브 황제
+  for (const w of fighters) if (w.alive && !w.away && w.type === 'juwonT' && !w.gsGiven) { const wj = fighters.find(a => a.alive && !a.away && a.type === 'woojuA' && a.team === w.team); if (wj) { w.gsGiven = true; if (!wj.goldSkein) { wj.goldSkein = 1; lightning(w.x, w.y, wj.x, wj.y, '#ffcc33', 4, 0.5); markPops.push({ x: wj.x, y: wj.y - wj.r - 20, life: 1.2, max: 1.2, img: goldSkeinImg }); floatText(wj.x, wj.y - wj.r - 46, '황금 실타래', '#ffcc33', 18, { life: 1.3 }); log(`${nm(w)} 패시브 <b style="color:#ffcc33">황제</b>: ${nm(wj)}에게 황금 실타래 부여 (방어 레벨 +3 · 처음 흐트러지면 턴 종료 시 해제)`, 'skill'); } } } // 패시브 황제: 강우주 - 황제에게 황금 실타래
   for (const w of fighters) if (w.alive && w.type === 'wooju' && !w.ohInit) { w.ohInit = true; gainOverheat(w); } // 첫 턴 시작
   if (!fighters.some(w => w.alive && w.type === 'wooju')) return;
   for (const j of fighters) {
@@ -2748,7 +2748,7 @@ function drawThreadFx(o) {
 }
 // ---- 강주원 - 타래둥지: 실 · 이어진 실 · 충전 횟수 ----
 const CHARGE_CNT_MAX = 20; // 충전 횟수 최대치 (타래둥지 효과 기준)
-const JT_THREAD = { red: { name: '욕망의 붉은 실', color: '#ff3a4a' }, gold: { name: '원망의 황금 실', color: '#ffcc33' }, blue: { name: '안락의 푸른 실', color: '#4a8aff' } };
+const JT_THREAD = { red: { name: '욕망의 붉은 실', short: '붉은 실', color: '#ff3a4a' }, gold: { name: '원망의 황금 실', short: '황금 실', color: '#ffcc33' }, blue: { name: '안락의 푸른 실', short: '푸른 실', color: '#4a8aff' } };
 const jtTurnKey = () => turnIdx() + '@' + turnBase;
 const jtLinked = a => a && a.threadBy && a.threadBy.alive && a.threadBy.team === a.team ? a.threadBy : null; // 이어진 실: 부여한 캐릭터 사망 시 소멸
 const jtHolders = f => fighters.filter(a => a.alive && !a.away && a.threadBy === f && f.alive);
@@ -2883,7 +2883,6 @@ function onUse(u) {
     if (hs.length && f.jnN < 2) { f.jnN++; const ch6 = (f.charge || 0) >= 6; for (const a of hs) { addBuff(a, 'powerUp', 2); a.stitch = Math.min(3, (a.stitch || 0) + 3); if (ch6) addBuff(a, 'dmgUp', 20); markPops.push({ x: a.x, y: a.y - a.r - 20, life: 0.9, max: 0.9, img: stitchImg }); } notes.push(`공격 위력 +2 · 스티치 3${ch6 ? ' · 피해량 증가 2' : ''}`); }
     const fb = Math.min(3, Math.floor((f.charge || 0) / 2)); if (fb) { u.finalBonus = (u.finalBonus || 0) + fb; notes.push(`충전 ${f.charge} → 최종 위력 +${fb}`); }
     const bp = u.tgt && u.tgt.bleed ? u.tgt.bleed.pot : 0, cp = Math.min(2, Math.floor(bp / 6)); if (cp) { u.coinPow += cp; notes.push(`대상 출혈 ${bp} → 코인 위력 +${cp}`); }
-    if (f.redBond) { u.pct += f.redBond * 30; notes.push(`붉은 결속 ${f.redBond} → 피해량 +${f.redBond * 30}%`); }
     if (notes.length) log(`${nm(f)} ${sk('jtNeedle')}: ${notes.join(' · ')}`);
   }
   if (f.welcomeClash) u.clashBonus += f.welcomeClash; // 환영하는 붕대: 합 위력 +1
@@ -5823,7 +5822,7 @@ function drawFighter(f) {
   if (f.type === 'wooju') icons.push([tongueImg, `${f.tongue}/30`, f.tongue >= 20 ? '#ff5a7a' : '#ffb0c0']);
   if (f.tears) icons.push([cryImg, `${f.tears}`, '#7aa8ff']);
   if (f.charge || f.chargeCnt) icons.push([chargeImg, f.chargeCnt ? `${f.charge || 0}/${f.chargeCnt}` : `${f.charge}`, '#7fe0ff']);
-  if (f.jtThread) icons.push([threadImgs[f.jtThread], JT_THREAD[f.jtThread].name.split(' ').pop(), JT_THREAD[f.jtThread].color]);
+  if (f.jtThread) icons.push([threadImgs[f.jtThread], JT_THREAD[f.jtThread].short, JT_THREAD[f.jtThread].color]);
   if (jtLinked(f)) icons.push([linkThreadImg, '실', '#ff4a5a']);
   if (f.stitch > 0) icons.push([stitchImg, `${f.stitch}/3`, '#ff6a6a']);
   if (f.goldSkein) icons.push([goldSkeinImg, f.gsUsed ? '사용' : '1', '#ffcc33']);
