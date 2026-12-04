@@ -3465,6 +3465,46 @@ function useGuard(f, why) {
   log(`${nm(f)} ${sk('guard')} [가드] (${why}) · 위력 ${p} (앞면 ${heads}/${S.coins}) → 보호막 ${p} · 공격 레벨 감소 6 · 방어 레벨 증가 9`, 'skill');
 }
 
+// ---- 회피 (합 불가 · 코인별 판정) ----
+function evadeRoll(u, q, ci) {
+  const EV = u.evadeBy;
+  if (!EV || q.counter || q.tgt !== EV.f || !EV.f.alive || EV.f.away || EV.f.stagger > 0) return false;
+  const ES = SKILLS[EV.sk], t = EV.f;
+  let p = EV.base + (EV.finalBonus || 0) + buffVal(t, 'powerUp');
+  const res = [];
+  for (let i = 0; i < EV.coins; i++) { const h = flip(t); res.push(h); p = Math.max(0, p + coinDelta(EV, h)); }
+  t.coinView = coinView(EV, EV.coins); t.coinView.res = res; t.coinView.pow = p; t.coinView.pt = simTime;
+  if (p >= q.pow) {
+    EV.evN++;
+    floatText(t.x, t.y - t.r - 46, `회피! ${p} ≥ ${q.pow}`, ES.color, 22, { life: 1.0 });
+    burst(t.x, t.y, ES.color, 16, 340, 7, 0.45, { kind: 'spark' });
+    t.x += rand(-14, 14); t.y += rand(-14, 14);
+    log(`💨 ${nm(t)} ${sk(EV.sk)} 회피 — 위력 ${p} ≥ ${nm(u.f)} ${sk(u.sk)} 위력 ${q.pow} → ${ci + 1}번째 코인 무효화`, 'skill');
+    return true;
+  }
+  EV.evFail++;
+  floatText(t.x, t.y - t.r - 46, `회피 실패 ${p} < ${q.pow}`, '#9aa4b8', 16, { life: 0.8 });
+  log(`${nm(t)} ${sk(EV.sk)} 회피 실패 — 위력 ${p} < ${q.pow}`);
+  return false;
+}
+function evadeEnd(u, q, e) {
+  const EV = u.evadeBy, W = EV.f; u.evadeBy = null;
+  W.coinView = null; if (W.alive && CHAR[W.type].ai && !W.ready && W.panic <= 0) nextReady(W);
+  if (EV.sk === 'swPredict' && EV.evFail > 0) changeSp(W, -5, '예상 회피 실패');
+  if (!EV.evN || !W.alive) return;
+  const ES = SKILLS[EV.sk];
+  ring(W.x, W.y, ES.color, W.r * 4, 0.6, 8);
+  log(`💨 ${nm(W)} ${sk(EV.sk)} 회피 성공 (코인 ${EV.evN}개 무효화)`, 'skill');
+  changeSp(W, W.type === 'jiho' && up('jiho', W) ? -10 : 10, '회피 성공');
+  if (EV.sk === 'evade') addStack(W, 'poise', 9, 0, '호흡', '#9fe8ff'); // 쉽다: 호흡 9
+  else if (EV.sk === 'juEvade') heal(W, W.maxHp * 0.15, '터헣 회피 성공'); // 체력 15% 회복
+  else if (EV.sk === 'swPredict') { // 예상: 회피 성공 → 호흡 3 (턴당 2회) · 정신력 2 (턴당 5회) · 모든 코인 회피 시 체르보로 일방 공격
+    const tk = turnIdx() + '@' + turnBase; if (W.swEvT !== tk) { W.swEvT = tk; W.swEvP = 0; W.swEvS = 0; }
+    if (W.swEvP < 2) { W.swEvP++; addStack(W, 'poise', 3, 0, '호흡', '#9fe8ff'); } if (W.swEvS < 5) { W.swEvS++; changeSp(W, 2, '예상 회피 성공'); }
+    if (!EV.evFail && u.f.alive && W.stagger <= 0) { const cu = makeUse(W, 'swCervo'); cu.tgt = u.f; onUse(cu); e.queue.push({ use: cu, tgt: u.f, coins: cu.coins, counter: true }); log(`${nm(W)} 예상: 모든 코인 회피 → ${sk('swCervo')}로 일방 공격`, 'skill'); }
+  }
+}
+
 // ---- 합 / 공격 진행 ----
 let engagements = [];
 function canRespond(t) { return t.alive && (CHAR[t.type].ai || CHAR[t.type].respond) && t.stagger <= 0 && (t.panic <= 0 || panicActs(t)) && !t.busy; }
@@ -3506,9 +3546,12 @@ function beginEngagement(f, key, t) {
       if (SKILLS[B.sk].evade) floatText(t.x, t.y - t.r - 46, `${SKILLS[B.sk].name}`, SKILLS[B.sk].color, 22, { life: 1.0 });
     }
   }
+  // 회피: 합을 하지 않음 — 상대가 공격 코인을 사용할 때마다 코인을 굴려, 최종 위력이 상대 스킬 위력 이상이면 그 코인을 무효화
+  let EV = null;
+  if (B && SKILLS[B.sk].evade) { EV = B; B = null; EV.evN = 0; EV.evFail = 0; A.evadeBy = EV; t.coinView = coinView(EV, EV.coins); }
   // 원호방어: 아군이 적에게 일방공격 당할 때, 수치가 가장 높은 아군이 1 소모해 대상을 자신으로 바꾸고 수호자 사용
   // (수비 스킬을 장착한 아군에게는 발동하지 않음)
-  if (!B && !S.noClash && !S.defense && t.team !== f.team && !(t.ready && SKILLS[t.ready] && SKILLS[t.ready].defense)) {
+  if (!B && !EV && !S.noClash && !S.defense && t.team !== f.team && !(t.ready && SKILLS[t.ready] && SKILLS[t.ready].defense)) {
     const cover = fighters.filter(a => a !== t && a !== f && a.team === t.team && (a.coverDef > 0 || (a.type === 'gunminT' && a.coverWj > 0 && t.type === 'woojuA' && a.gtPat !== 'hard')) && a.alive && !a.away && a.stagger <= 0 && !a.busy)
       .sort((a, b) => b.coverDef - a.coverDef)[0];
     if (cover) {
@@ -3742,7 +3785,8 @@ function stepEngagement(e) {
   // 코인별 연: 해당 코인을 던질 때 연결된 아군이 함께 공격
   if (S.coinLink && S.coinLink[ci] && !u.linked) { u.linkedDone = u.linkedDone || []; const types = S.coinLink[ci].filter(x => !u.linkedDone.includes(x)); if (types.length) { u.linkedDone.push(...types); linkAttack(u.f, { link: types }, q.tgt); } }
   { const al = targets.filter(x => x.alive); sweepCtx = al.length > 1 ? { list: al, done: false } : null; }
-  targets.forEach((tg, k) => { if (tg.alive) { hitSrc = u.f; curUse = u; let r; try { r = hitCoin(u, tg, q.pow, ci, heads, crit); } finally { hitSrc = null; curUse = null; } if (k === 0) again = r; } });
+  const evaded = evadeRoll(u, q, ci);
+  targets.forEach((tg, k) => { if (tg.alive && !(evaded && tg === u.evadeBy.f)) { hitSrc = u.f; curUse = u; let r; try { r = hitCoin(u, tg, q.pow, ci, heads, crit); } finally { hitSrc = null; curUse = null; } if (k === 0) again = r; } });
   sweepCtx = null;
   if (u.f.coinView) {
     if (again) { u.f.coinView.total++; u.f.coinView.alive++; }
@@ -3752,6 +3796,7 @@ function stepEngagement(e) {
   q.done++;
   if (q.i >= q.coins || q.done > 60) {
     e.queue.shift(); e.t = 0.45;
+    if (u.evadeBy && !q.counter) evadeEnd(u, q, e);
     // 찢어진 펜던트: 이 스킬로 아군이 사망하지 않았다면 이번 전투 동안 합 위력 -5
     if (u.pendant && u.pendant.alive && u.f.alive && !u.pendantDone) {
       u.pendantDone = true; u.f.pendantDebuff = (u.f.pendantDebuff || 0) + 5;
@@ -7793,6 +7838,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '22.1', date: '2026-12-04', items: ['💨 회피 규칙 변경: 이제 합을 하지 않아요. 상대가 공격 코인을 쓸 때마다 코인을 굴려, 최종 위력이 상대 스킬 위력 이상이면 그 코인을 무효화해요 (쉽다 · 터헣 · 예상)', '💨 회피 성공 효과는 코인을 1개 이상 무효화하면 발동 · 예상의 체르보 일방 공격은 모든 코인을 회피했을 때만', '🛡 가드: 맞기 직전 코인을 굴려 최종 위력만큼 보호막을 얻고 피해를 받아요', '↩ 반격: 공격을 받은 뒤 흐트러지지 않았다면 바로 일방 공격해요', '❓ 튜토리얼 ⑤에 가드 · 회피 · 반격 설명 추가'] },
   { v: '22.0', date: '2026-12-04', items: ['🛡 합 가능 가드 규칙 변경: 합에서 이기면 마지막 합 위력만큼 상대에게 흐트러짐 손상 · 지면 맞을 때 가드의 최종 위력만큼 상대 스킬 위력이 줄어든 채로 피해를 받아요', '↩ 강화 반격: 공격과 합을 진행하고, 이기면 공격을 가해요', '❓ 튜토리얼 ⑤에 합 가능 가드 · 강화 반격 설명 추가'] },
   { v: '21.9', date: '2026-12-04', items: ['🎵 일반 전투는 기존 배경음악으로 되돌림 (새 배경음악은 로비에서만 · 전투가 끝나면 다시 로비 음악)'] },
   { v: '21.8', date: '2026-12-04', items: ['🎵 로비 배경음악 변경'] },
@@ -8011,7 +8057,7 @@ const TUTORIAL = [
   { sel: '#autoTeam', t: '② 자동 편성 · 대기 편성', d: '· <b>🤖 자동 편성</b>: 보유 캐릭터 중 강한 순서로 레드 팀을 짜 줘요. (각성 · 강화 · 초월 · 아티팩트 · 함께 쓰면 좋은 조합 반영)<br>· <b>대기 편성</b>: 편성은 최대 <b>12명</b>. 위에서부터 <b>5명</b>이 먼저 싸우고, 쓰러지거나 이탈하면 <b>⏳ 대기</b> 인원이 순서대로 나와요.' },
   { sel: '#startBtn, #tbStart', t: '③ 전투 시작', d: '양 팀에 1명 이상 넣고 <b>▶ 전투 시작</b>(모바일은 전투 화면 아래 <b>▶ 시작</b>)을 누르면 싸움이 시작돼요. 한 팀이 전멸하면 끝나요.<br>오른쪽(모바일은 아래) <b>전투 로그</b>에서 무슨 일이 일어났는지 볼 수 있어요.' },
   { t: '④ 턴', d: '전투는 <b>5초 = 1턴</b>으로 흘러가요. 화면 위에 <b>⏱ 턴 N</b>과 진행 막대가 보이고, 턴이 넘어가면 <b>턴 N</b> 배너와 로그 구분선이 나와요.<br>버프 · 상태이상 · 쿨타임은 대부분 턴 단위로 돌아가요.' },
-  { t: '⑤ 전투 규칙 — 합과 코인', d: '· <b>합</b>: 두 캐릭터의 스킬이 부딪히면 코인을 던져 위력을 겨뤄요. 지면 코인이 하나씩 부서지고, 다 부서지면 패배해 일방적으로 맞아요.<br>· <b>코인</b>: 앞면이 나오면 코인 위력만큼 강해져요. <span style="color:#ff5050">붉은 코인</span>은 파괴불가라 합에서 져도 공격해요.<br>· <b>레벨</b>: 공격 레벨이 상대 방어 레벨보다 높을수록 피해가 커져요.<br>· 공격 · 합 중에는 볼 머리 위에 <b>스킬 이름</b>과 <b>⚔ 현재 위력</b>이 떠요. 코인을 던질 때마다 숫자가 바뀌어요.<br>· <b>합 가능 가드</b>: 공격과 합을 해서 이기면 마지막 합 위력만큼 상대에게 <b>흐트러짐 손상</b>을 줘요. 지면 맞을 때 가드의 최종 위력만큼 상대 스킬 위력이 줄어든 채로 맞아요.<br>· <b>강화 반격</b>: 공격과 합을 해서 이기면 그대로 반격해요.' },
+  { t: '⑤ 전투 규칙 — 합과 코인', d: '· <b>합</b>: 두 캐릭터의 스킬이 부딪히면 코인을 던져 위력을 겨뤄요. 지면 코인이 하나씩 부서지고, 다 부서지면 패배해 일방적으로 맞아요.<br>· <b>코인</b>: 앞면이 나오면 코인 위력만큼 강해져요. <span style="color:#ff5050">붉은 코인</span>은 파괴불가라 합에서 져도 공격해요.<br>· <b>레벨</b>: 공격 레벨이 상대 방어 레벨보다 높을수록 피해가 커져요.<br>· 공격 · 합 중에는 볼 머리 위에 <b>스킬 이름</b>과 <b>⚔ 현재 위력</b>이 떠요. 코인을 던질 때마다 숫자가 바뀌어요.<br>· <b>합 가능 가드</b>: 공격과 합을 해서 이기면 마지막 합 위력만큼 상대에게 <b>흐트러짐 손상</b>을 줘요. 지면 맞을 때 가드의 최종 위력만큼 상대 스킬 위력이 줄어든 채로 맞아요.<br>· <b>강화 반격</b>: 공격과 합을 해서 이기면 그대로 반격해요.<br>· <b>가드</b>: 맞기 직전 코인을 굴려 최종 위력만큼 <b>보호막</b>을 얻고 피해를 받아요.<br>· <b>회피</b>: 합을 하지 않아요. 상대가 공격 코인을 쓸 때마다 코인을 굴려, 최종 위력이 상대 스킬 위력 이상이면 그 코인을 <b>무효화</b>해요.<br>· <b>반격</b>: 공격을 받은 뒤 흐트러지지 않았다면 바로 코인을 굴려 <b>일방 공격</b>해요.' },
   { t: '⑥ 전투 규칙 — 정신력과 흐트러짐', d: '· <b>정신력</b>: 높으면 코인 앞면이 잘 나오고, 낮으면 뒷면이 잘 나와요. 합 승리·적 처치로 오르고, -45가 되면 <b>패닉</b>에 빠져요. (마이너스 코인 볼 — 강화한 윤지호 · 노윤 — 은 반대로 <b>+45</b>에서 패닉)<br>· <b>흐트러짐</b>: 체력바의 노란 눈금 아래로 내려가면 잠시 행동 불가가 되고 받는 피해가 2배가 돼요.<br>· <b>상태이상</b>: 출혈·화상·진동 같은 효과는 캐릭터 아래 아이콘으로 표시돼요.' },
   { sel: '#coinBar', t: '⑦ 코인 · 퀘스트 · 뽑기', d: '· <b>📋 퀘스트</b>: 출석 보상과 일일 퀘스트로 🪙 코인을 모아요.<br>· <b>🎰 뽑기</b>: 코인으로 캐릭터 <b>영혼석</b>을 뽑아요. 처음 뽑은 캐릭터는 바로 획득!<br>· <b>강화</b>: 영혼석 20개로 캐릭터를 강화해요. 강주원은 강화하면 <b>2페이즈</b>가 열려요.' },
   { sel: '#coinBar', t: '⑧ 강화 · 초월 · 각성', d: '· <b>강화</b>: 영혼석이 모이면 캐릭터를 강화해 새 효과를 얻어요.<br>· <b>✦ 초월</b>: 강화 후 뽑기에서 나오는 초월석 20개로 초월해요.<br>· <b>⚡ 각성</b>: 뽑기에서 아주 낮은 확률로 나오는 <b>각성 영혼석 10개</b>로 각성해요. (정선우 - 전성기 · 이건민 - 이불) 각성하면 편성에서 기본 · 각성 중 골라 쓸 수 있어요.' },
