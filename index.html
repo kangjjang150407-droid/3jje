@@ -4918,6 +4918,7 @@ function checkWin() {
   for (const t of [0, 1]) if (reserveQ[t] && reserveQ[t].length) teams.add(t); // 대기 인원이 남아 있으면 아직 패배가 아님
   if (teams.size <= 1 && !ended) {
     ended = true;
+    setTimeout(() => { try { if (ended && bgmOn && !bgm.paused) { bgmSelect(); bgmPlay(true); } } catch (e) {} }, 2500); // 전투가 끝나면 로비 배경음악으로
     const w = [...teams][0];
     const wasRaid = raidMode, wasDungeon = dungeonFloor, wasPvp = pvpOpp;
     // 레이드 실패 시 전투 팁
@@ -6848,7 +6849,7 @@ const BGM_VOL = 0.4;
 const BGM_BASE = (/\/(test|showcase)\/(index\.html)?$/.test(location.pathname) ? '../' : '') + 'assets/';
 const bgm = new Audio(BGM_BASE + 'bgm_window.mp3');
 // 전투별 배경음악: 봉이 아빠 · 흉탄의 사수 · 절망의 기사와 싸울 때는 전용 곡
-function bgmTrack() { return fighters.some(f => f.type === 'bongdad') ? 'bgm_bongdad.mp3' : fighters.some(f => f.type === 'marksman' || f.type === 'despair') ? 'bgm_warning2.mp3' : 'bgm_window.mp3'; }
+function bgmTrack() { if (!running || ended) return 'bgm_window.mp3'; return fighters.some(f => f.type === 'bongdad') ? 'bgm_bongdad.mp3' : fighters.some(f => f.type === 'marksman' || f.type === 'despair') ? 'bgm_warning2.mp3' : 'bgm.mp3'; } // 로비 = Window · 일반 전투 = 기존 음악
 function bgmSelect() { const want = BGM_BASE + bgmTrack(); if (!bgm.src.endsWith(want.replace(/^\.\.\//, ''))) { bgm.src = want; bgm.load(); } }
 bgm.loop = true; bgm.preload = 'auto'; bgm.setAttribute('playsinline', '');
 let bgmOn = true, bgmGain = null;
@@ -7782,7 +7783,8 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
-  { v: '21.8', date: '2026-12-04', items: ['🎵 기본 배경음악 변경 (로비 · 일반 전투)'] },
+  { v: '21.9', date: '2026-12-04', items: ['🎵 일반 전투는 기존 배경음악으로 되돌림 (새 배경음악은 로비에서만 · 전투가 끝나면 다시 로비 음악)'] },
+  { v: '21.8', date: '2026-12-04', items: ['🎵 로비 배경음악 변경'] },
   { v: '21.7', date: '2026-12-04', items: ['이건민 - 뒤틀린 맥동 VFX 변경: 붉은 촉수를 높이 치켜들었다가 대상에게 수직으로 내리쳐 박아요 (박힌 자리에 균열 · 충격파 · 먼지)'] },
   { v: '21.6', date: '2026-12-04', items: ['⚔ 공격 · 합 중에 볼 머리 위에 사용 중인 스킬 이름과 현재 위력이 보여요 (코인을 던질 때마다 갱신 · 파괴불가 코인은 붉은색 · 마이너스 코인은 파란색)'] },
   { v: '21.5', date: '2026-12-04', items: ['강우주 - 황제: 이건민 - 뒤틀린 맥동이 있으면 패시브 푸부아르 드 라 비(Pouvoirs de la vie) — 아군이 피해로 흐트러지면 그 아군에게 르 망카에트르(le manque-à-être) 사용 (턴당 1회 · 흐트러짐 해제 · 최종 위력만큼 회복 · 폭주 - [강우주] 1)', '강우주 - 황제가 매 턴 이건민 - 뒤틀린 맥동에게 원호방어를 줘요 (강우주 - 황제에게만 발동 · 우구야로 대신 막음)'] },
