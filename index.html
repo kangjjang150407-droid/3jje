@@ -2814,8 +2814,7 @@ function gtOnHit(t, src, srcName) { // 피격 시 효과 (공격으로 맞았을
 function gtStrikeFx(f, t, kind) { // 붉은 촉수 VFX
   if (kind === 'wrap') { for (let k = 0; k < 3; k++) threadFx.push({ kind: 'wrap', t, f, ph: k * 2.1, delay: k * 0.06, life: 0.8, max: 0.8 }); burst(t.x, t.y, '#c8102e', 10, 260, 6, 0.5, { kind: 'spark' }); return; }
   if (kind === 'guard') { threadFx.push({ kind: 'tguard', f, t, life: 0.7, max: 0.7 }); return; }
-  for (let k = 0; k < 2; k++) threadFx.push({ kind: 'tent', x1: f.x + rand(-20, 20), y1: f.y - f.r * 0.5, x2: t.x + rand(-t.r, t.r) * 0.4, y2: t.y + rand(-t.r, t.r) * 0.4, side: (k ? 1 : -1) * rand(0.7, 1.2), delay: k * 0.07, life: 0.55, max: 0.55 });
-  burst(t.x, t.y, '#ff2a4a', 8, 300, 6, 0.45, { kind: 'spark' });
+  for (let k = 0; k < 2; k++) threadFx.push({ kind: 'tent', x1: f.x + rand(-20, 20), y1: f.y - f.r * 0.5, x2: t.x + rand(-t.r, t.r) * 0.3, y2: t.y + rand(-t.r, t.r) * 0.3, side: (k ? 1 : -1) * rand(0.7, 1.2), seed: Math.random() * 6, delay: k * 0.09, life: 0.75, max: 0.75 });
 }
 function drawTentacle(pts, w0, alpha) { // 굵기가 점점 가늘어지는 붉은 촉수 + 빨판
   ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round';
@@ -2826,12 +2825,19 @@ function drawTentacle(pts, w0, alpha) { // 굵기가 점점 가늘어지는 붉�
 }
 function drawGtFx(o) {
   const el = o.max - o.life - (o.delay || 0); if (el < 0) return; const dur = o.max - (o.delay || 0), q = el / dur, fade = q > 0.7 ? 1 - (q - 0.7) / 0.3 : 1;
-  if (o.kind === 'tent') { // 위로 치켜들었다가 내리침
-    const sw = q < 0.35 ? q / 0.35 : 1, dx = o.x2 - o.x1, dy = o.y2 - o.y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy * o.side, ny = ux * o.side;
-    const lift = (1 - sw) * L * 0.9, N = 16, pts = [];
-    for (let i = 0; i <= N; i++) { const s = i / N, d = s * L * (0.5 + 0.5 * sw), bend = Math.sin(s * Math.PI) * (40 + lift) + Math.sin(s * 9 + el * 20) * 6 * s; pts.push([o.x1 + ux * d + nx * bend, o.y1 + uy * d + ny * bend - lift * s * s]); }
-    drawTentacle(pts, 18, fade);
-    if (sw >= 1 && !o.done) { o.done = true; ring(o.x2, o.y2, '#ff2a4a', 50, 0.35, 5); shake = Math.max(shake, 6); }
+  if (o.kind === 'tent') { // 높이 치켜들었다가 대상 위에서 수직으로 내리쳐 박음
+    const raise = Math.min(1, q / 0.32), slam = q < 0.32 ? 0 : Math.min(1, (q - 0.32) / 0.1), stuck = q >= 0.42;
+    const H0 = 330 + o.side * 30, tipX = o.x2 + o.side * 18 * (1 - slam), tipY = o.y2 - H0 * (1 - slam) * raise - (1 - raise) * 40;
+    const topX = o.x2 - o.side * 60, topY = Math.min(o.y1, o.y2) - H0 * 0.9 * raise; // 촉수가 지나가는 꼭대기
+    const N = 18, pts = [], jit = stuck && q < 0.6 ? Math.sin(el * 90) * 3 : 0;
+    for (let i = 0; i <= N; i++) { const s2 = i / N, a = 1 - s2; // 2차 베지어: 이건민 → 꼭대기 → 끝(대상)
+      pts.push([a * a * o.x1 + 2 * a * s2 * topX + s2 * s2 * tipX + jit * s2, a * a * o.y1 + 2 * a * s2 * topY + s2 * s2 * tipY]); }
+    drawTentacle(pts, 20, fade);
+    if (stuck) { // 박힌 자리: 균열 · 먼지
+      ctx.save(); ctx.globalAlpha = fade * 0.9; ctx.strokeStyle = '#ff3a4a'; ctx.lineWidth = 2;
+      for (let k = 0; k < 6; k++) { const a = (o.seed || 0) + k * 1.05; ctx.beginPath(); ctx.moveTo(o.x2, o.y2); ctx.lineTo(o.x2 + Math.cos(a) * 26, o.y2 + Math.sin(a) * 14); ctx.lineTo(o.x2 + Math.cos(a + 0.3) * 46, o.y2 + Math.sin(a + 0.3) * 24); ctx.stroke(); }
+      ctx.restore(); }
+    if (slam >= 1 && !o.done) { o.done = true; ring(o.x2, o.y2, '#ff2a4a', 90, 0.4, 9); ring(o.x2, o.y2, '#ffd0d8', 50, 0.25, 4); burst(o.x2, o.y2, '#7a1020', 18, 380, 7, 0.55, { kind: 'smoke', drag: 0.9, g: 200 }); burst(o.x2, o.y2, '#ff4a5a', 14, 520, 4, 0.4, { kind: 'spark' }); shake = Math.max(shake, 12); doFlash('#ff1a3a', 0.12); }
   } else if (o.kind === 'wrap') { // 대상을 휘감음
     const t = o.t, f = o.f, R = t.r * 1.15, turns = Math.min(1, q / 0.6) * 2.2, N = 26, pts = [];
     for (let i = 0; i <= 6; i++) { const s = i / 6; pts.push([f.x + (t.x - f.x) * s * 0.8 + Math.sin(s * 6 + o.ph) * 10, f.y + (t.y - f.y) * s * 0.8 + Math.cos(s * 6 + o.ph) * 10]); }
@@ -7776,6 +7782,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '21.7', date: '2026-12-04', items: ['이건민 - 뒤틀린 맥동 VFX 변경: 붉은 촉수를 높이 치켜들었다가 대상에게 수직으로 내리쳐 박아요 (박힌 자리에 균열 · 충격파 · 먼지)'] },
   { v: '21.6', date: '2026-12-04', items: ['⚔ 공격 · 합 중에 볼 머리 위에 사용 중인 스킬 이름과 현재 위력이 보여요 (코인을 던질 때마다 갱신 · 파괴불가 코인은 붉은색 · 마이너스 코인은 파란색)'] },
   { v: '21.5', date: '2026-12-04', items: ['강우주 - 황제: 이건민 - 뒤틀린 맥동이 있으면 패시브 푸부아르 드 라 비(Pouvoirs de la vie) — 아군이 피해로 흐트러지면 그 아군에게 르 망카에트르(le manque-à-être) 사용 (턴당 1회 · 흐트러짐 해제 · 최종 위력만큼 회복 · 폭주 - [강우주] 1)', '강우주 - 황제가 매 턴 이건민 - 뒤틀린 맥동에게 원호방어를 줘요 (강우주 - 황제에게만 발동 · 우구야로 대신 막음)'] },
   { v: '21.4', date: '2026-12-04', items: ['🎭 새 자아 변경권: 이건민 - 자아 변경권 [황제] (🛒 상점 🪙 50,000 · 강우주 - 황제 보유 시 구매) → 이건민 - 뒤틀린 맥동 — 그걸 못 맞춰? · 느금마 · 아니 진짜 · 우구야 (원호방어) · 단단해지기 / 패시브 그게 뭔데 (캡컷 패턴) · 단단해지기 (단단해지기 패턴) / 캡컷 · 단단해지기 · 믿음', '이건민 - 뒤틀린 맥동은 황제 자아 변경권 소속이라 강주원 - 타래둥지가 있으면 강우주 - 황제의 레 푸부아르 드 라 비 효과도 받아요'] },
