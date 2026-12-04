@@ -2773,6 +2773,13 @@ function progressCast(f, dt) {
 }
 
 // 스킬 1회 사용 정보 (코카콜라 등에 따라 바뀌는 수치 포함)
+// 흐트러짐 손상: 다음 흐트러짐 구간을 수치만큼 끌어올려 흐트러짐에 가까워지게 함
+function staggerDmg(t, v, why) {
+  if (!t || !t.alive || v <= 0 || !staggerable(t) || !t.staggerTh) return;
+  const idx = t.staggerTh.findIndex((th, i2) => !t.staggerHit[i2]); if (idx === -1) return;
+  t.staggerTh[idx] += v / t.maxHp; floatText(t.x + 24, t.y - t.r - 34, `흐트러짐 손상 ${Math.round(v)}`, '#ffe14d', 15, { life: 0.9 });
+  log(`${nm(t)} 흐트러짐 손상 ${Math.round(v)} <span style="color:#777">(${why})</span>`); checkStagger(t);
+}
 // ---- 강우주 - 황제 패시브 푸부아르 드 라 비 (이건민 - 뒤틀린 맥동이 있을 때) ----
 const gtAlly = f => fighters.some(a => a.alive && !a.away && a.type === 'gunminT' && a.team === f.team);
 function wjManqueCheck(a) { // 아군이 피해로 흐트러지면 그 아군에게 르 망카에트르 (턴당 1회)
@@ -3613,6 +3620,7 @@ function stepEngagement(e) {
         floatText(Wn.f.x, Wn.f.y - Wn.f.r - 60, '방어 성공!', SKILLS[Wn.sk].color, 26, { life: 1.2 });
         ring(Wn.f.x, Wn.f.y, SKILLS[Wn.sk].color, Wn.f.r * 4, 0.6, 8);
         log(`🛡 ${nm(Wn.f)} ${sk(Wn.sk)} 방어 성공`, 'skill');
+        { const wp = winA ? ra.p : rb.p; if (L.f.alive && wp > 0) staggerDmg(L.f, wp, `${SKILLS[Wn.sk].name} 방어 성공 — 마지막 합 위력 ${wp}`); } // 합 가능 가드 [합 승리]: 마지막 합 위력만큼 흐트러짐 손상
         if (Wn.sk === 'sGuard') addStack(Wn.f, 'poise', 0, 1, '호흡', '#9fe8ff'); // 수비 태세 [합 승리시] 호흡 횟수 1
         changeSp(Wn.f, Wn.f.type === 'jiho' && up('jiho', Wn.f) ? -10 : 10, '합 승리');
         e.mode = 'attack'; e.t = 0.4;
@@ -3636,6 +3644,7 @@ function stepEngagement(e) {
         e.mode = 'attack'; e.t = 0.4;
         return;
       }
+      if (SKILLS[L.sk] && SKILLS[L.sk].clashDefense) { const lp = winA ? rb.p : ra.p; if (lp > 0) { Wn.guardRed = { t: L.f, v: lp, sk: L.sk }; log(`🛡 ${nm(L.f)} ${sk(L.sk)} 합 패배 → 피격 시 ${nm(Wn.f)}의 스킬 위력 -${lp} (가드 최종 위력)`); } } // 합 가능 가드 [합 패배]
       floatText(Wn.f.x, Wn.f.y - Wn.f.r - 60, '합 승리!', '#fff27a', 26, { life: 1.1 });
       ring(Wn.f.x, Wn.f.y, '#fff27a', Wn.f.r * 4, 0.6, 8);
       log(`🏅 ${nm(Wn.f)} 합 승리 (${e.round}합)`, 'skill');
@@ -3810,6 +3819,7 @@ function stepEngagement(e) {
 // 코인 적중. 반환값 true = 이 코인 재사용
 function hitCoin(u, t, pow, i, heads, crit) {
   const f = u.f, S = SKILLS[u.sk];
+  if (u.guardRed && u.guardRed.t === t) { const p0 = pow; pow = Math.max(0, pow - u.guardRed.v); if (!u.grLog) { u.grLog = true; floatText(t.x, t.y - t.r - 50, `가드 · 위력 -${u.guardRed.v}`, SKILLS[u.guardRed.sk].color, 15, { life: 0.9 }); } u.notes && u.notes.push(`가드 -${p0 - pow}`); } // 합 가능 가드에 패배당한 쪽이 아닌, 가드를 이긴 공격: 가드 최종 위력만큼 스킬 위력 감소
   const ol = offLv(f, u.sk), dl = defLv(t), lm = levelMult(ol, dl);
   let pct = u.pct;
   if (u.sk === 'ang' && u.lost) pct -= 80; // [합 패배시] 피해량 -80%
@@ -7783,6 +7793,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '22.0', date: '2026-12-04', items: ['🛡 합 가능 가드 규칙 변경: 합에서 이기면 마지막 합 위력만큼 상대에게 흐트러짐 손상 · 지면 맞을 때 가드의 최종 위력만큼 상대 스킬 위력이 줄어든 채로 피해를 받아요', '↩ 강화 반격: 공격과 합을 진행하고, 이기면 공격을 가해요', '❓ 튜토리얼 ⑤에 합 가능 가드 · 강화 반격 설명 추가'] },
   { v: '21.9', date: '2026-12-04', items: ['🎵 일반 전투는 기존 배경음악으로 되돌림 (새 배경음악은 로비에서만 · 전투가 끝나면 다시 로비 음악)'] },
   { v: '21.8', date: '2026-12-04', items: ['🎵 로비 배경음악 변경'] },
   { v: '21.7', date: '2026-12-04', items: ['이건민 - 뒤틀린 맥동 VFX 변경: 붉은 촉수를 높이 치켜들었다가 대상에게 수직으로 내리쳐 박아요 (박힌 자리에 균열 · 충격파 · 먼지)'] },
@@ -8000,7 +8011,7 @@ const TUTORIAL = [
   { sel: '#autoTeam', t: '② 자동 편성 · 대기 편성', d: '· <b>🤖 자동 편성</b>: 보유 캐릭터 중 강한 순서로 레드 팀을 짜 줘요. (각성 · 강화 · 초월 · 아티팩트 · 함께 쓰면 좋은 조합 반영)<br>· <b>대기 편성</b>: 편성은 최대 <b>12명</b>. 위에서부터 <b>5명</b>이 먼저 싸우고, 쓰러지거나 이탈하면 <b>⏳ 대기</b> 인원이 순서대로 나와요.' },
   { sel: '#startBtn, #tbStart', t: '③ 전투 시작', d: '양 팀에 1명 이상 넣고 <b>▶ 전투 시작</b>(모바일은 전투 화면 아래 <b>▶ 시작</b>)을 누르면 싸움이 시작돼요. 한 팀이 전멸하면 끝나요.<br>오른쪽(모바일은 아래) <b>전투 로그</b>에서 무슨 일이 일어났는지 볼 수 있어요.' },
   { t: '④ 턴', d: '전투는 <b>5초 = 1턴</b>으로 흘러가요. 화면 위에 <b>⏱ 턴 N</b>과 진행 막대가 보이고, 턴이 넘어가면 <b>턴 N</b> 배너와 로그 구분선이 나와요.<br>버프 · 상태이상 · 쿨타임은 대부분 턴 단위로 돌아가요.' },
-  { t: '⑤ 전투 규칙 — 합과 코인', d: '· <b>합</b>: 두 캐릭터의 스킬이 부딪히면 코인을 던져 위력을 겨뤄요. 지면 코인이 하나씩 부서지고, 다 부서지면 패배해 일방적으로 맞아요.<br>· <b>코인</b>: 앞면이 나오면 코인 위력만큼 강해져요. <span style="color:#ff5050">붉은 코인</span>은 파괴불가라 합에서 져도 공격해요.<br>· <b>레벨</b>: 공격 레벨이 상대 방어 레벨보다 높을수록 피해가 커져요.<br>· 공격 · 합 중에는 볼 머리 위에 <b>스킬 이름</b>과 <b>⚔ 현재 위력</b>이 떠요. 코인을 던질 때마다 숫자가 바뀌어요.' },
+  { t: '⑤ 전투 규칙 — 합과 코인', d: '· <b>합</b>: 두 캐릭터의 스킬이 부딪히면 코인을 던져 위력을 겨뤄요. 지면 코인이 하나씩 부서지고, 다 부서지면 패배해 일방적으로 맞아요.<br>· <b>코인</b>: 앞면이 나오면 코인 위력만큼 강해져요. <span style="color:#ff5050">붉은 코인</span>은 파괴불가라 합에서 져도 공격해요.<br>· <b>레벨</b>: 공격 레벨이 상대 방어 레벨보다 높을수록 피해가 커져요.<br>· 공격 · 합 중에는 볼 머리 위에 <b>스킬 이름</b>과 <b>⚔ 현재 위력</b>이 떠요. 코인을 던질 때마다 숫자가 바뀌어요.<br>· <b>합 가능 가드</b>: 공격과 합을 해서 이기면 마지막 합 위력만큼 상대에게 <b>흐트러짐 손상</b>을 줘요. 지면 맞을 때 가드의 최종 위력만큼 상대 스킬 위력이 줄어든 채로 맞아요.<br>· <b>강화 반격</b>: 공격과 합을 해서 이기면 그대로 반격해요.' },
   { t: '⑥ 전투 규칙 — 정신력과 흐트러짐', d: '· <b>정신력</b>: 높으면 코인 앞면이 잘 나오고, 낮으면 뒷면이 잘 나와요. 합 승리·적 처치로 오르고, -45가 되면 <b>패닉</b>에 빠져요. (마이너스 코인 볼 — 강화한 윤지호 · 노윤 — 은 반대로 <b>+45</b>에서 패닉)<br>· <b>흐트러짐</b>: 체력바의 노란 눈금 아래로 내려가면 잠시 행동 불가가 되고 받는 피해가 2배가 돼요.<br>· <b>상태이상</b>: 출혈·화상·진동 같은 효과는 캐릭터 아래 아이콘으로 표시돼요.' },
   { sel: '#coinBar', t: '⑦ 코인 · 퀘스트 · 뽑기', d: '· <b>📋 퀘스트</b>: 출석 보상과 일일 퀘스트로 🪙 코인을 모아요.<br>· <b>🎰 뽑기</b>: 코인으로 캐릭터 <b>영혼석</b>을 뽑아요. 처음 뽑은 캐릭터는 바로 획득!<br>· <b>강화</b>: 영혼석 20개로 캐릭터를 강화해요. 강주원은 강화하면 <b>2페이즈</b>가 열려요.' },
   { sel: '#coinBar', t: '⑧ 강화 · 초월 · 각성', d: '· <b>강화</b>: 영혼석이 모이면 캐릭터를 강화해 새 효과를 얻어요.<br>· <b>✦ 초월</b>: 강화 후 뽑기에서 나오는 초월석 20개로 초월해요.<br>· <b>⚡ 각성</b>: 뽑기에서 아주 낮은 확률로 나오는 <b>각성 영혼석 10개</b>로 각성해요. (정선우 - 전성기 · 이건민 - 이불) 각성하면 편성에서 기본 · 각성 중 골라 쓸 수 있어요.' },
