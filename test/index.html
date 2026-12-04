@@ -4851,10 +4851,23 @@ function updateFighter(f, dt) {
   if (CHAR[f.type].ai) unitAI(f, dt);
 }
 
+const gtRooted = f => f.type === 'gunminT' && f.gtPat === 'hard' && f.alive; // 단단해지기: 촉수가 감싸 이동하지 않음
+const rooted = f => f.static || gtRooted(f);
+function drawGtCocoon(f) { // 단단해지기 패턴: 붉은 촉수들이 몸을 휘감음
+  const T = simTime, R = f.r;
+  for (let k = 0; k < 4; k++) {
+    const ph = k * TAU / 4 + T * 0.6 * (k % 2 ? -1 : 1), pts = [];
+    const bx = f.x + Math.cos(ph + 2.4) * R * 1.35, by = f.y + R * 0.9 + Math.sin(ph) * 6; // 바닥에서 솟아오름
+    pts.push([bx, by]);
+    for (let i = 0; i <= 22; i++) { const s2 = i / 22, a = ph + s2 * TAU * 1.25, rr = R * (1.12 - s2 * 0.12) + Math.sin(T * 4 + i * 0.7 + k) * 2;
+      pts.push([f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr * 0.8 + (0.5 - s2) * R * 1.1]); }
+    drawTentacle(pts, 8 - k, 0.85);
+  }
+}
 function physics(dt) {
   const live = fighters.filter(f => f.alive && !f.away);
   for (const f of live) {
-    if (f.static || f.busy || f.stagger > 0) continue;
+    if (rooted(f) || f.busy || f.stagger > 0) continue;
     f.x += f.vx * dt; f.y += f.vy * dt;
     let hit = false;
     if (f.x < f.r) { f.x = f.r; f.vx = Math.abs(f.vx); hit = true; }
@@ -4868,7 +4881,7 @@ function physics(dt) {
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
     if (d >= min || d === 0) continue;
     const nx = dx / d, ny = dy / d, ov = min - d;
-    const ia = (a.static || a.busy || a.stagger > 0) ? 0 : 1 / a.m, ib = (b.static || b.busy || b.stagger > 0) ? 0 : 1 / b.m, sum = ia + ib;
+    const ia = (rooted(a) || a.busy || a.stagger > 0) ? 0 : 1 / a.m, ib = (rooted(b) || b.busy || b.stagger > 0) ? 0 : 1 / b.m, sum = ia + ib;
     if (sum === 0) continue;
     a.x -= nx * ov * ia / sum; a.y -= ny * ov * ia / sum;
     b.x += nx * ov * ib / sum; b.y += ny * ov * ib / sum;
@@ -4888,7 +4901,7 @@ function physics(dt) {
     }
   }
   for (const f of live) {
-    if (f.static) { f.vx = f.vy = 0; continue; }
+    if (rooted(f)) { f.vx = f.vy = 0; continue; }
     let sp = Math.hypot(f.vx, f.vy);
     if (sp < 1) { const a = Math.random() * TAU; f.vx = Math.cos(a); f.vy = Math.sin(a); sp = 1; }
     const ns = sp + (f.baseSpeed * (f.bindUntil > simTime ? 1 - f.bind * 0.08 : 1) * (1 - Math.min(5, f.abject || 0) * 0.1) * (f.wjRage > 0 ? 1.25 : 1) * (1 + (f.hasteUntil > simTime ? f.haste * 0.05 : 0)) - sp) * Math.min(1, dt * 2); // 속박: 수치당 이동속도 -8%
@@ -6217,7 +6230,7 @@ function render() {
   drawTrails();
   for (const a of fighters) { const g = a.alive && !a.away ? jtLinked(a) : null; if (!g || g.away || g === a) continue; // 이어진 실: 타래둥지와 붉은 실로 연결
     const mx = (g.x + a.x) / 2, my = (g.y + a.y) / 2 + 30 + Math.sin(simTime * 2) * 12; ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.quadraticCurveTo(mx, my, a.x, a.y); ctx.strokeStyle = 'rgba(255,40,60,0.25)'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = 'rgba(255,60,80,0.9)'; ctx.lineWidth = 2; ctx.stroke(); }
-  for (const f of fighters) if (f.alive && !f.away) drawFighter(f);
+  for (const f of fighters) if (f.alive && !f.away) { drawFighter(f); if (gtRooted(f)) drawGtCocoon(f); }
   for (const f of fighters) if (f.alive && f.dormant) { // 묶여서 기다리는 묶인 왕: 흐릿한 모습 + 감긴 사슬
     ctx.save(); ctx.globalAlpha = 0.5; drawFighter(f); ctx.restore();
     ctx.save(); ctx.strokeStyle = 'rgba(232,200,160,0.75)'; ctx.lineWidth = 5; for (let k = 0; k < 4; k++) { const a = k * 0.8 + Math.sin(simTime + k) * 0.05; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(a) * f.r * 2.2, f.y + Math.sin(a) * f.r * 2.2); ctx.lineTo(f.x - Math.cos(a) * f.r * 2.2, f.y - Math.sin(a) * f.r * 2.2); ctx.stroke(); }
@@ -7839,6 +7852,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '22.2', date: '2026-12-04', items: ['🦑 이건민 - 뒤틀린 맥동: 단단해지기 상태일 때 붉은 촉수들이 몸을 휘감고, 그동안 이동하지 않아요'] },
   { v: '22.1', date: '2026-12-04', items: ['💨 회피 규칙 변경: 이제 합을 하지 않아요. 상대가 공격 코인을 쓸 때마다 코인을 굴려, 최종 위력이 상대 스킬 위력 이상이면 그 코인을 무효화해요 (쉽다 · 터헣 · 예상)', '💨 회피 성공 효과는 코인을 1개 이상 무효화하면 발동 · 예상의 체르보 일방 공격은 모든 코인을 회피했을 때만', '🛡 가드: 맞기 직전 코인을 굴려 최종 위력만큼 보호막을 얻고 피해를 받아요', '↩ 반격: 공격을 받은 뒤 흐트러지지 않았다면 바로 일방 공격해요', '❓ 튜토리얼 ⑤에 가드 · 회피 · 반격 설명 추가'] },
   { v: '22.0', date: '2026-12-04', items: ['🛡 합 가능 가드 규칙 변경: 합에서 이기면 마지막 합 위력만큼 상대에게 흐트러짐 손상 · 지면 맞을 때 가드의 최종 위력만큼 상대 스킬 위력이 줄어든 채로 피해를 받아요', '↩ 강화 반격: 공격과 합을 진행하고, 이기면 공격을 가해요', '❓ 튜토리얼 ⑤에 합 가능 가드 · 강화 반격 설명 추가'] },
   { v: '21.9', date: '2026-12-04', items: ['🎵 일반 전투는 기존 배경음악으로 되돌림 (새 배경음악은 로비에서만 · 전투가 끝나면 다시 로비 음악)'] },
