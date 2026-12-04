@@ -4852,16 +4852,26 @@ function updateFighter(f, dt) {
 
 const gtRooted = f => f.type === 'gunminT' && f.gtPat === 'hard' && f.alive; // 단단해지기: 촉수가 감싸 이동하지 않음
 const rooted = f => f.static || gtRooted(f);
-function drawGtCocoon(f) { // 단단해지기 패턴: 붉은 촉수들이 몸을 휘감음
-  const T = simTime, R = f.r;
-  for (let k = 0; k < 4; k++) {
-    const ph = k * TAU / 4 + T * 0.6 * (k % 2 ? -1 : 1), pts = [];
-    const bx = f.x + Math.cos(ph + 2.4) * R * 1.35, by = f.y + R * 0.9 + Math.sin(ph) * 6; // 바닥에서 솟아오름
-    pts.push([bx, by]);
-    for (let i = 0; i <= 22; i++) { const s2 = i / 22, a = ph + s2 * TAU * 1.25, rr = R * (1.12 - s2 * 0.12) + Math.sin(T * 4 + i * 0.7 + k) * 2;
-      pts.push([f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr * 0.8 + (0.5 - s2) * R * 1.1]); }
-    drawTentacle(pts, 8 - k, 0.85);
+function drawGtCocoon(f) { // 단단해지기 패턴: 붉은 촉수들이 몸을 완전히 휘감음 (가벼운 경로 몇 개로만 그림)
+  const T = simTime, R = f.r * 1.12;
+  ctx.save();
+  ctx.fillStyle = '#5a0410'; ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, TAU); ctx.fill(); // 촉수 덩어리 바탕 — 볼이 보이지 않음
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 5; k++) { // 몸을 가로지르는 촉수 띠
+    const a0 = k * 0.63 + Math.sin(T * 0.8 + k) * 0.08, c = Math.cos(a0), sn = Math.sin(a0), off = (k - 2) * R * 0.36;
+    const x1 = f.x - c * R * 0.98 - sn * off, y1 = f.y - sn * R * 0.98 + c * off, x2 = f.x + c * R * 0.98 - sn * off, y2 = f.y + sn * R * 0.98 + c * off;
+    const bulge = Math.sin(T * 3 + k * 1.7) * R * 0.12;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(f.x - sn * (off + bulge), f.y + c * (off + bulge), x2, y2);
+    ctx.strokeStyle = '#c8102e'; ctx.lineWidth = R * 0.42; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,140,150,0.45)'; ctx.lineWidth = R * 0.1; ctx.stroke();
   }
+  ctx.strokeStyle = '#3a0208'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, TAU); ctx.stroke();
+  ctx.fillStyle = '#ff9aa8'; // 빨판 몇 개
+  for (let k = 0; k < 7; k++) { const a = k * 0.9 + T * 0.3, rr = R * (0.3 + (k % 3) * 0.22); ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr, R * 0.06, 0, TAU); ctx.fill(); }
+  ctx.strokeStyle = '#c8102e'; ctx.lineWidth = R * 0.18; // 바닥에서 솟은 촉수 2가닥
+  for (let k = 0; k < 2; k++) { const sd = k ? 1 : -1, w = Math.sin(T * 2.4 + k * 2) * R * 0.15;
+    ctx.beginPath(); ctx.moveTo(f.x + sd * R * 1.25, f.y + R * 1.05); ctx.quadraticCurveTo(f.x + sd * (R * 1.45 + w), f.y, f.x + sd * R * 0.5, f.y - R * 0.95); ctx.stroke(); }
+  ctx.restore();
 }
 function physics(dt) {
   const live = fighters.filter(f => f.alive && !f.away);
@@ -7851,6 +7861,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '22.3', date: '2026-12-04', items: ['🦑 이건민 - 뒤틀린 맥동: 단단해지기 촉수가 몸을 완전히 감싸 보이지 않게 변경 · 촉수 그리기를 가볍게 바꿔 렉 감소'] },
   { v: '22.2', date: '2026-12-04', items: ['🦑 이건민 - 뒤틀린 맥동: 단단해지기 상태일 때 붉은 촉수들이 몸을 휘감고, 그동안 이동하지 않아요'] },
   { v: '22.1', date: '2026-12-04', items: ['💨 회피 규칙 변경: 이제 합을 하지 않아요. 상대가 공격 코인을 쓸 때마다 코인을 굴려, 최종 위력이 상대 스킬 위력 이상이면 그 코인을 무효화해요 (쉽다 · 터헣 · 예상)', '💨 회피 성공 효과는 코인을 1개 이상 무효화하면 발동 · 예상의 체르보 일방 공격은 모든 코인을 회피했을 때만', '🛡 가드: 맞기 직전 코인을 굴려 최종 위력만큼 보호막을 얻고 피해를 받아요', '↩ 반격: 공격을 받은 뒤 흐트러지지 않았다면 바로 일방 공격해요', '❓ 튜토리얼 ⑤에 가드 · 회피 · 반격 설명 추가'] },
   { v: '22.0', date: '2026-12-04', items: ['🛡 합 가능 가드 규칙 변경: 합에서 이기면 마지막 합 위력만큼 상대에게 흐트러짐 손상 · 지면 맞을 때 가드의 최종 위력만큼 상대 스킬 위력이 줄어든 채로 피해를 받아요', '↩ 강화 반격: 공격과 합을 진행하고, 이기면 공격을 가해요', '❓ 튜토리얼 ⑤에 합 가능 가드 · 강화 반격 설명 추가'] },
