@@ -3456,7 +3456,7 @@ function useGuard(f, why) {
 // ---- 합 / 공격 진행 ----
 let engagements = [];
 function canRespond(t) { return t.alive && (CHAR[t.type].ai || CHAR[t.type].respond) && t.stagger <= 0 && (t.panic <= 0 || panicActs(t)) && !t.busy; }
-function coinView(u, n) { return { total: n, alive: n, res: [], ub: u.ub, minus: u.minus }; }
+function coinView(u, n) { return { total: n, alive: n, res: [], ub: u.ub, minus: u.minus, sk: u.sk, pow: Math.max(0, u.base + (u.finalBonus || 0) + buffVal(u.f, 'powerUp')) }; } // pow: 머리 위에 보이는 현재 스킬 위력
 
 function beginEngagement(f, key, t) {
   // 이건민: 새벽불이 30이면 가래침 뱉기가 '새벽녘'으로 발동
@@ -3586,8 +3586,8 @@ function stepEngagement(e) {
       floatText(loser.f.x, loser.f.y + loser.f.r + 18, '코인 파괴', '#ff8080', 15, { life: 0.7 });
       burst(loser.f.x, loser.f.y - loser.f.r - 20, '#ffcc33', 14, 250, 8, 0.5, { kind: 'spark' });
     }
-    if (A.f.coinView) { A.f.coinView.res = ra.res; A.f.coinView.alive = e.ca; }
-    if (B.f.coinView) { B.f.coinView.res = rb.res; B.f.coinView.alive = e.cb; }
+    if (A.f.coinView) { A.f.coinView.res = ra.res; A.f.coinView.alive = e.ca; A.f.coinView.pow = ra.p; A.f.coinView.pt = simTime; }
+    if (B.f.coinView) { B.f.coinView.res = rb.res; B.f.coinView.alive = e.cb; B.f.coinView.pow = rb.p; B.f.coinView.pt = simTime; }
     if (e.ca <= 0 || e.cb <= 0 || e.round >= 40) {
       const winA = e.round >= 40 && e.ca > 0 && e.cb > 0 ? Math.random() < 0.5 : e.cb <= 0;
       const Wn = winA ? A : B, L = winA ? B : A;
@@ -3683,7 +3683,7 @@ function stepEngagement(e) {
   if (u.sk === 'pjSmoke' && e.mode === 'attack' && !e.b && !u.smokeOne) { u.smokeOne = true; addStack(u.f, 'poise', 15, 0, '호흡', '#9fe8ff'); } // [일방 공격 시] 호흡 5
   if (q.i === undefined) {
     q.i = q.start || 0; q.pow = u.base + (u.finalBonus || 0) + buffVal(u.f, 'powerUp') + (isWrath(u.f) ? 2 : 0); q.done = 0;
-    u.f.coinView = coinView(u, q.coins);
+    u.f.coinView = coinView(u, q.coins); u.f.coinView.pow = q.pow;
     if (q.i) u.f.coinView.alive = q.coins; 
     if (q.counter) {
       floatText(u.f.x, u.f.y - u.f.r - 60, `반격! ${S.name}`, S.color, 24, { life: 1.3 });
@@ -3711,6 +3711,7 @@ function stepEngagement(e) {
   if (u.f.bleed) { triggerBleed(u.f); if (!u.f.alive || !q.tgt.alive) { e.queue.shift(); e.t = 0.3; return; } }
   const heads = flip(u.f);
   q.pow = Math.max(0, q.pow + coinDelta(u, heads));
+  if (u.f.coinView) { u.f.coinView.pow = q.pow; u.f.coinView.pt = simTime; } // 코인을 던질 때마다 머리 위 위력 갱신
   const crit = (u.lost && (u.sk === 'swElef' || u.sk === 'swJudge')) ? false : rollCrit(u.f); // [합 패배] 크리티컬이 발동하지 않음
   const others = () => (u.sk === 'tearSword' && isDespairPanic(u.f) ? fighters.filter(x => x !== u.f && x.alive && !x.away && x.type !== 'clone') : enemies(u.f)).filter(x => x !== q.tgt); // 절망: 피아식별 불가
   let hySubs = null;
@@ -5856,6 +5857,14 @@ function drawFighter(f) {
   const shownHp = f.rewindUntil > simTime ? f.dispHp : f.hp; // 되감기 중에는 체력 숫자도 차오름
   const label = `LV.${f.level} ${f.label}  ${Number.isInteger(f.maxHp) ? Math.ceil(shownHp) : Math.ceil(shownHp * 10) / 10}/${f.maxHp}`;
   ctx.strokeText(label, x, by - 5); ctx.fillStyle = '#fff'; ctx.fillText(label, x, by - 5);
+  // 공격 · 합 중: 해당 스킬의 현재 위력을 머리 위에 표시
+  if (f.coinView && f.coinView.pow != null && SKILLS[f.coinView.sk]) {
+    const S2 = SKILLS[f.coinView.sk], pop = f.coinView.pt != null ? Math.max(0, 1 - (simTime - f.coinView.pt) / 0.25) : 0, py = by - 24;
+    ctx.save(); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.font = `700 11px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(S2.name, x, py - 20); ctx.fillStyle = S2.color; ctx.fillText(S2.name, x, py - 20);
+    ctx.font = `900 ${Math.round(22 * (1 + pop * 0.35))}px ${FONT}`; ctx.lineWidth = 5; const txt = `⚔ ${Math.round(f.coinView.pow)}`;
+    ctx.strokeText(txt, x, py); ctx.fillStyle = f.coinView.minus ? '#9ab8ff' : f.coinView.ub ? '#ff6a6a' : '#ffe14d'; ctx.fillText(txt, x, py); ctx.restore();
+  }
 
   // 시전바 & 쿨타임
   if (f.cast) {
@@ -7768,6 +7777,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '21.6', date: '2026-12-04', items: ['⚔ 공격 · 합 중에 볼 머리 위에 사용 중인 스킬 이름과 현재 위력이 보여요 (코인을 던질 때마다 갱신 · 파괴불가 코인은 붉은색 · 마이너스 코인은 파란색)'] },
   { v: '21.5', date: '2026-12-04', items: ['강우주 - 황제: 이건민 - 뒤틀린 맥동이 있으면 패시브 푸부아르 드 라 비(Pouvoirs de la vie) — 아군이 피해로 흐트러지면 그 아군에게 르 망카에트르(le manque-à-être) 사용 (턴당 1회 · 흐트러짐 해제 · 최종 위력만큼 회복 · 폭주 - [강우주] 1)', '강우주 - 황제가 매 턴 이건민 - 뒤틀린 맥동에게 원호방어를 줘요 (강우주 - 황제에게만 발동 · 우구야로 대신 막음)'] },
   { v: '21.4', date: '2026-12-04', items: ['🎭 새 자아 변경권: 이건민 - 자아 변경권 [황제] (🛒 상점 🪙 50,000 · 강우주 - 황제 보유 시 구매) → 이건민 - 뒤틀린 맥동 — 그걸 못 맞춰? · 느금마 · 아니 진짜 · 우구야 (원호방어) · 단단해지기 / 패시브 그게 뭔데 (캡컷 패턴) · 단단해지기 (단단해지기 패턴) / 캡컷 · 단단해지기 · 믿음', '이건민 - 뒤틀린 맥동은 황제 자아 변경권 소속이라 강주원 - 타래둥지가 있으면 강우주 - 황제의 레 푸부아르 드 라 비 효과도 받아요'] },
   { v: '21.3', date: '2026-12-03', items: ['🎰 뽑기 결과 카드가 핸드폰 화면 안에 모두 보이도록 수정 (화면 크기에 맞춰 카드 크기 조절 · 가로 화면 포함)'] },
@@ -7981,7 +7991,7 @@ const TUTORIAL = [
   { sel: '#autoTeam', t: '② 자동 편성 · 대기 편성', d: '· <b>🤖 자동 편성</b>: 보유 캐릭터 중 강한 순서로 레드 팀을 짜 줘요. (각성 · 강화 · 초월 · 아티팩트 · 함께 쓰면 좋은 조합 반영)<br>· <b>대기 편성</b>: 편성은 최대 <b>12명</b>. 위에서부터 <b>5명</b>이 먼저 싸우고, 쓰러지거나 이탈하면 <b>⏳ 대기</b> 인원이 순서대로 나와요.' },
   { sel: '#startBtn, #tbStart', t: '③ 전투 시작', d: '양 팀에 1명 이상 넣고 <b>▶ 전투 시작</b>(모바일은 전투 화면 아래 <b>▶ 시작</b>)을 누르면 싸움이 시작돼요. 한 팀이 전멸하면 끝나요.<br>오른쪽(모바일은 아래) <b>전투 로그</b>에서 무슨 일이 일어났는지 볼 수 있어요.' },
   { t: '④ 턴', d: '전투는 <b>5초 = 1턴</b>으로 흘러가요. 화면 위에 <b>⏱ 턴 N</b>과 진행 막대가 보이고, 턴이 넘어가면 <b>턴 N</b> 배너와 로그 구분선이 나와요.<br>버프 · 상태이상 · 쿨타임은 대부분 턴 단위로 돌아가요.' },
-  { t: '⑤ 전투 규칙 — 합과 코인', d: '· <b>합</b>: 두 캐릭터의 스킬이 부딪히면 코인을 던져 위력을 겨뤄요. 지면 코인이 하나씩 부서지고, 다 부서지면 패배해 일방적으로 맞아요.<br>· <b>코인</b>: 앞면이 나오면 코인 위력만큼 강해져요. <span style="color:#ff5050">붉은 코인</span>은 파괴불가라 합에서 져도 공격해요.<br>· <b>레벨</b>: 공격 레벨이 상대 방어 레벨보다 높을수록 피해가 커져요.' },
+  { t: '⑤ 전투 규칙 — 합과 코인', d: '· <b>합</b>: 두 캐릭터의 스킬이 부딪히면 코인을 던져 위력을 겨뤄요. 지면 코인이 하나씩 부서지고, 다 부서지면 패배해 일방적으로 맞아요.<br>· <b>코인</b>: 앞면이 나오면 코인 위력만큼 강해져요. <span style="color:#ff5050">붉은 코인</span>은 파괴불가라 합에서 져도 공격해요.<br>· <b>레벨</b>: 공격 레벨이 상대 방어 레벨보다 높을수록 피해가 커져요.<br>· 공격 · 합 중에는 볼 머리 위에 <b>스킬 이름</b>과 <b>⚔ 현재 위력</b>이 떠요. 코인을 던질 때마다 숫자가 바뀌어요.' },
   { t: '⑥ 전투 규칙 — 정신력과 흐트러짐', d: '· <b>정신력</b>: 높으면 코인 앞면이 잘 나오고, 낮으면 뒷면이 잘 나와요. 합 승리·적 처치로 오르고, -45가 되면 <b>패닉</b>에 빠져요. (마이너스 코인 볼 — 강화한 윤지호 · 노윤 — 은 반대로 <b>+45</b>에서 패닉)<br>· <b>흐트러짐</b>: 체력바의 노란 눈금 아래로 내려가면 잠시 행동 불가가 되고 받는 피해가 2배가 돼요.<br>· <b>상태이상</b>: 출혈·화상·진동 같은 효과는 캐릭터 아래 아이콘으로 표시돼요.' },
   { sel: '#coinBar', t: '⑦ 코인 · 퀘스트 · 뽑기', d: '· <b>📋 퀘스트</b>: 출석 보상과 일일 퀘스트로 🪙 코인을 모아요.<br>· <b>🎰 뽑기</b>: 코인으로 캐릭터 <b>영혼석</b>을 뽑아요. 처음 뽑은 캐릭터는 바로 획득!<br>· <b>강화</b>: 영혼석 20개로 캐릭터를 강화해요. 강주원은 강화하면 <b>2페이즈</b>가 열려요.' },
   { sel: '#coinBar', t: '⑧ 강화 · 초월 · 각성', d: '· <b>강화</b>: 영혼석이 모이면 캐릭터를 강화해 새 효과를 얻어요.<br>· <b>✦ 초월</b>: 강화 후 뽑기에서 나오는 초월석 20개로 초월해요.<br>· <b>⚡ 각성</b>: 뽑기에서 아주 낮은 확률로 나오는 <b>각성 영혼석 10개</b>로 각성해요. (정선우 - 전성기 · 이건민 - 이불) 각성하면 편성에서 기본 · 각성 중 골라 쓸 수 있어요.' },
