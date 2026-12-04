@@ -1536,7 +1536,7 @@ let winInfo = null, usagiPops = []; // { team, time, t }
 
 // ================== 캔버스 ==================
 const cv = document.getElementById('cv'); let ctx = cv.getContext('2d');
-let dpr = 1, scale = 1, offX = 0, offY = 0, cw = 0, ch = 0;
+let dpr = 1, scale = 1, offX = 0, offY = 0, cw = 0, ch = 0, prevRender = false; // prevRender: 스킨 미리 보기 팝업에 그리는 중
 function isPortraitStage() {
   const r = cv.parentElement.getBoundingClientRect();
   return r.height > r.width * 1.05;
@@ -6770,6 +6770,7 @@ function render() {
   drawPillars();
   drawBigText();
   drawBorder();
+  if (prevRender) return; // 스킨 미리 보기: 화면 UI(턴 · 비네트 · 안내 문구)는 그리지 않음
   // 비네트 & 플래시 (화면 좌표)
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (!vignetteCache) {
@@ -6799,7 +6800,7 @@ function render() {
     ctx.fillText(`턴 ${turnNo}`, cw / 2, y); ctx.restore();
   }
   if (winInfo) drawWin();
-  if (!running && !ended) {
+  if (!running && !ended && !prevRender) {
     ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, cw, ch);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `900 34px ${FONT}`;
     ctx.fillStyle = '#fff'; ctx.shadowColor = '#b06bff'; ctx.shadowBlur = 25;
@@ -7851,17 +7852,51 @@ document.getElementById('shopPanel').addEventListener('click', e => {
   } else if (b.dataset.skin) {
     const it = SHOP.find(x => x.id === b.dataset.skin); save.skinOn[it.type] = skinOn(it.id) ? null : it.id; persist();
   } else if (b.dataset.prev) {
-    const it = SHOP.find(x => x.id === b.dataset.prev), t = fighters.find(f => f.alive && f.type !== it.type) || fighters[0];
-    if (!t) return toast('전투 화면에 공이 있어야 미리 볼 수 있어요');
-    if (it.type === 'wooju') woojuThrustFx({ x: t.x - 220, y: t.y }, t, true, true);
-    else { slashes.push({ abyss: true, abImg: it.type === 'juwon' ? juwonAbyssSwordImg : null, x: t.x, y: t.y, tr: t.r, ang: Math.random() * TAU, dir: 1, r: t.r * 2.9 + 45, life: 0.9, max: 0.9, big: true, seed: Math.random() * 10 }); abyssBurst(t, 0, true); }
-    if (!running) { const loop = () => { if (!slashes.length) return; render(); requestAnimationFrame(loop); }; loop(); }
+    openSkinPreview(SHOP.find(x => x.id === b.dataset.prev));
   }
   renderShop();
 });
+// 스킨 미리 보기: 화면 가운데 팝업 (모바일 친화적) — 전투 화면에서 이펙트 주변을 잘라 크게 보여줌
+function skinPreviewPlay(it) {
+  const t = fighters.find(f => f.alive && !f.away && f.type !== it.type) || { x: W / 2, y: H / 2, r: 28, alive: true, team: 1, type: 'dummy' };
+  if (it.type === 'wooju') woojuThrustFx({ x: t.x - 220, y: t.y }, t, true, true);
+  else { slashes.push({ abyss: true, abImg: it.type === 'juwon' ? juwonAbyssSwordImg : null, x: t.x, y: t.y, tr: t.r, ang: Math.random() * TAU, dir: 1, r: t.r * 2.9 + 45, life: 0.9, max: 0.9, big: true, seed: Math.random() * 10 }); abyssBurst(t, 0, true); }
+  return t;
+}
+function openSkinPreview(it) {
+  if (!it) return;
+  let M = document.getElementById('skinPrevModal');
+  if (!M) {
+    M = document.createElement('div'); M.id = 'skinPrevModal';
+    M.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;touch-action:manipulation';
+    M.innerHTML = `<div style="width:min(520px,100%);background:#081418;border:1px solid #3a7a8a;border-radius:14px;padding:10px;box-sizing:border-box;box-shadow:0 10px 40px #000">
+      <div id="spTitle" style="font-weight:800;color:#9fe8f0;font-size:14px;margin-bottom:8px;text-align:center;word-break:keep-all"></div>
+      <canvas id="spCv" style="display:block;width:100%;aspect-ratio:4/3;max-height:58vh;border-radius:10px;background:#05080c;border:1px solid #1e3a44"></canvas>
+      <div style="display:flex;gap:8px;margin-top:10px"><button id="spAgain" style="flex:1;padding:12px;font-size:15px;font-weight:700">🔁 다시 보기</button><button id="spClose" style="flex:1;padding:12px;font-size:15px">닫기</button></div></div>`;
+    document.body.appendChild(M);
+    M.addEventListener('click', e => { if (e.target === M || e.target.id === 'spClose') { M.style.display = 'none'; M.it = null; } else if (e.target.id === 'spAgain' && M.it) M.t = skinPreviewPlay(M.it); });
+  }
+  M.style.display = 'flex'; M.it = it; M.querySelector('#spTitle').textContent = it.name;
+  M.t = skinPreviewPlay(it);
+  const pc = M.querySelector('#spCv');
+  const loop = () => { // 같은 그림 함수로, 이펙트 주변만 미리 보기 캔버스에 맞춰 크게 그림
+    if (M.style.display === 'none' || !M.it) return;
+    const r = pc.getBoundingClientRect(), pr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width * pr)), h = Math.max(1, Math.round(r.height * pr));
+    if (pc.width !== w || pc.height !== h) { pc.width = w; pc.height = h; }
+    const t = M.t, sw = 560, sh = sw * h / w, cx = t.x - (M.it.type === 'wooju' ? 90 : 0), cy = t.y;
+    const sv = [ctx, dpr, scale, offX, offY, cw, ch, shake];
+    try { ctx = pc.getContext('2d'); dpr = pr; cw = w / pr; ch = h / pr; scale = cw / sw; offX = -(cx - sw / 2) * scale; offY = -(cy - sh / 2) * scale; shake = 0; prevRender = true; render(); }
+    catch (e) {} finally { prevRender = false; [ctx, dpr, scale, offX, offY, cw, ch, shake] = sv; }
+    if (!running) render();
+    requestAnimationFrame(loop);
+  };
+  loop();
+}
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '22.6', date: '2026-12-04', items: ['📱 상점 스킨 미리 보기를 모바일 친화적으로: 화면 가운데 팝업에서 이펙트를 크게 보여줘요 (🔁 다시 보기 · 닫기 · 전투 화면에 공이 없어도 미리 보기 가능)'] },
   { v: '22.5', date: '2026-12-04', items: ['♥ 이건민 - 뒤틀린 맥동은 마이너스 코인 볼이라 호감도 1당 시작 정신력 -1 (최대 -35) · 35를 넘는 호감도는 첫 턴 위력 + 로 바뀌어요', '🌀 이건민 - 뒤틀린 맥동은 정신력 +45가 패닉 (마이너스 코인 볼 규칙)', '❓ 튜토리얼 ⑥ · ⑯ 마이너스 코인 볼 목록에 추가'] },
   { v: '22.4', date: '2026-12-04', items: ['♥ 자아 변경한 볼에도 호감도 적용: 강주원 - 타래둥지는 강주원, 이건민 - 뒤틀린 맥동은 이건민의 호감도만큼 전투 시작 정신력이 늘어나요', '❓ 튜토리얼 ⑯에 각성 · 자아 변경 호감도 설명 추가'] },
   { v: '22.3', date: '2026-12-04', items: ['🦑 이건민 - 뒤틀린 맥동: 단단해지기 촉수가 몸을 완전히 감싸 보이지 않게 변경 · 촉수 그리기를 가볍게 바꿔 렉 감소'] },
