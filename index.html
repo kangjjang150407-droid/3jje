@@ -1306,7 +1306,7 @@ const isTargetRace = f => !!f && (f.type === 'dummy' || f.type === 'dgdummy' || 
 const inyeonWith = (f, ...types) => f && f.type === 'noyun' && hasArt(f, 'inyeon') && fighters.some(a => a !== f && a.team === f.team && (types.includes(a.type) || types.includes(baseOf(a.type))));
 const nyMul = (f, key) => (key === 'sinking' && inyeonWith(f, 'kwak')) || (key === 'bleed' && inyeonWith(f, 'yuhwan')) ? 2 : 1;
 const hasArtUp = (f, id) => { try { const o = pvpOpp && f.team === 1 ? pvpOpp : save; return hasArt(f, id) && !!(o.artUpg || {})[id]; } catch (e) { return false; } };
-const hasArt = (f, id) => { try { const b = UP_KEY[f.type] || f.type; const o = pvpOpp && f.team === 1 ? pvpOpp : save; return !!(o.artifacts || {})[id] && (o.equip || {})[id] === b; } catch (e) { return false; } };
+const hasArt = (f, id) => { try { const b = UP_KEY[f.type] || f.egoFrom || f.type; const o = pvpOpp && f.team === 1 ? pvpOpp : save; return !!(o.artifacts || {})[id] && (o.equip || {})[id] === b; } catch (e) { return false; } }; // 자아 변경한 볼은 원래 볼에 장착한 아티팩트를 사용
 // 반격 스킬 (곽시율의 넌 나가라는 강화 시 해금)
 const counterOf = f => f.type === 'woojuA' ? (up('wooju', f) ? 'wjTrait' : null) : f.type === 'noyun' ? (up('noyun', f) ? 'nyLast' : null) : f.type === 'kwak' ? (up('kwak', f) ? 'getout' : null) : CHAR[f.type].counter;
 const bbSum = t => (t.bleed ? t.bleed.pot : 0) + burnPot(t); // 출혈 + 화상 위력 합
@@ -7997,6 +7997,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '24.1', date: '2026-12-05', items: ['✨ 아티팩트 자동 장착 개선: 레드 팀에 출전한 캐릭터를 우선으로, 아티팩트 효과와 캐릭터 특성(출혈 · 화상 · 진동 · 호흡/치명타 · 충전 · 속도 · 내성 · 강함)을 비교해 가장 잘 맞는 캐릭터에게 장착해요 (무작위 없음)', '✨ 팀 전체 효과 아티팩트는 출전 캐릭터에게 · 환영하는 붕대는 대기 인원에게 · 황제의 붉은 가면은 황제 소속에게 · 조건이 안 맞으면 안내', '🎭 자아 변경한 볼에도 원래 볼에 장착한 아티팩트가 적용돼요', '❓ 튜토리얼 ⑨ 자동 장착 설명 수정'] },
   { v: '24.0', date: '2026-12-05', items: ['💍 새 아티팩트: 황제의 붉은 가면 (🛒 상점 🪙 10,000 · 아군 팀 전체 효과)', '· 소속이 황제인 모든 아군 (강우주 - 황제 · 강주원 - 타래둥지 · 이건민 - 뒤틀린 맥동)의 공격 스킬 코인 위력 +1', '· 전투 시작 시 모든 적에게 출혈 5, 출혈 횟수 3', '· 아군에 황제 소속이 있으면 매 턴 모든 적의 출혈을 1회 발동시키고 출혈 횟수 1 감소'] },
   { v: '23.9', date: '2026-12-05', items: ['🌌 진-진진종참: 초록빛 칼날이 화면 전체를 X자로 두 번 베어 공간을 갈라요'] },
   { v: '23.8', date: '2026-12-05', items: ['🌌 진진종참: 초록빛 칼날이 화면 전체를 대각선으로 가로질러 공간을 베어 갈라요'] },
@@ -8239,7 +8240,7 @@ const TUTORIAL = [
   { t: '⑥ 전투 규칙 — 정신력과 흐트러짐', d: '· <b>정신력</b>: 높으면 코인 앞면이 잘 나오고, 낮으면 뒷면이 잘 나와요. 합 승리·적 처치로 오르고, -45가 되면 <b>패닉</b>에 빠져요. (마이너스 코인 볼 — 강화한 윤지호 · 노윤 · 이건민 - 뒤틀린 맥동 — 은 반대로 <b>+45</b>에서 패닉)<br>· <b>흐트러짐</b>: 체력바의 노란 눈금 아래로 내려가면 잠시 행동 불가가 되고 받는 피해가 2배가 돼요.<br>· <b>상태이상</b>: 출혈·화상·진동 같은 효과는 캐릭터 아래 아이콘으로 표시돼요.' },
   { sel: '#coinBar', t: '⑦ 코인 · 퀘스트 · 뽑기', d: '· <b>📋 퀘스트</b>: 출석 보상과 일일 퀘스트로 🪙 코인을 모아요.<br>· <b>🎰 뽑기</b>: 코인으로 캐릭터 <b>영혼석</b>을 뽑아요. 처음 뽑은 캐릭터는 바로 획득!<br>· <b>강화</b>: 영혼석 20개로 캐릭터를 강화해요. 강주원은 강화하면 <b>2페이즈</b>가 열려요.' },
   { sel: '#coinBar', t: '⑧ 강화 · 초월 · 각성', d: '· <b>강화</b>: 영혼석이 모이면 캐릭터를 강화해 새 효과를 얻어요.<br>· <b>✦ 초월</b>: 강화 후 뽑기에서 나오는 초월석 20개로 초월해요.<br>· <b>⚡ 각성</b>: 뽑기에서 아주 낮은 확률로 나오는 <b>각성 영혼석 10개</b>로 각성해요. (정선우 - 전성기 · 이건민 - 이불) 각성하면 편성에서 기본 · 각성 중 골라 쓸 수 있어요.' },
-  { sel: '#artBtn', t: '⑨ 아티팩트', d: '레이드 · 히든 보스 · 상점에서 얻는 장비예요. 아티팩트 하나는 캐릭터 한 명에게 장착해요. (각성 ⚡ 은 기본과 따로)<br><b>✨ 자동 장착</b>을 누르면 보유 캐릭터 중 효과가 잘 맞는 캐릭터에게 골고루 장착해 줘요.' },
+  { sel: '#artBtn', t: '⑨ 아티팩트', d: '레이드 · 히든 보스 · 상점에서 얻는 장비예요. 아티팩트 하나는 캐릭터 한 명에게 장착해요. (각성 ⚡ 은 기본과 따로)<br><b>✨ 자동 장착</b>을 누르면 <b>레드 팀에 출전한 캐릭터를 우선</b>으로, 아티팩트 효과와 캐릭터 특성(출혈 · 화상 · 진동 · 호흡 · 속도 · 내성 · 강함)이 가장 잘 맞는 캐릭터에게 장착해 줘요. 팀을 먼저 편성하고 누르세요.<br>· 자아 변경한 볼은 원래 볼에 장착한 아티팩트를 그대로 써요.' },
   { sel: '#shopBtn', t: '⑩ 자아 변경', d: '같은 세계관에서 온 <b>다른 모습의 볼</b>로 바꿔 싸우는 기능이에요.<br>· <b>🛒 상점</b>에서 볼 전용 <b>자아 변경권</b>을 사요. (지금은 [황제]: 강주원 - 자아 변경권 · 이건민 - 자아 변경권 · 각 🪙 50,000 · 강우주 - 황제 보유 시 구매)<br>· 사면 레드 팀 아래 <b>🎭 자아 변경</b> 칸이 생겨요. 볼마다 <b>기본</b> / <b>[황제]</b>를 골라 장착하면 그 자아의 스킬셋 · 능력치로 싸워요. (강주원 [황제] → <b>강주원 - 타래둥지</b> · 이건민 [황제] → <b>이건민 - 뒤틀린 맥동</b>)<br>· 강우주 - 황제와 같은 팀이면 황제 자아끼리 연계 패시브가 생겨요. (타래둥지: 레 푸부아르 드 라 비 · 뒤틀린 맥동: 푸부아르 드 라 비)<br>· 세계관의 원래 주인 볼은 그 세계관의 자아 변경권을 장착할 수 없어요. (강우주 - 황제 · 이건민 - 이불 · 정선우 - 전성기 · 송재범 - 취수야객)' },
   { sel: '#raidBtn', t: '⑪ 레이드', d: '레드 팀으로 보스에 도전해요. <b>1단계 과녁의 왕 → 2단계 파멸의 케로베로스 → 3단계 강우주 - 암흑진화 → 4단계 과거의 강주원 → 5단계 매워진 봉이 아빠 → 6단계 묶인 왕</b> 순서로 열려요.<br>· <b>난이도</b> 보통 · 하드 · 익스트림을 골라요. 어려울수록 코인과 보상이 커져요.<br>· 단계마다 클리어 아티팩트 · 칭호를 얻어요.' },
   { sel: '#srBtn', t: '⑫ 서버 레이드', d: '모든 플레이어가 <b>하나의 거대한 체력</b>을 함께 깎는 보스예요. 내가 준 피해가 서버에 기록되고, 보스를 쓰러뜨리면 피해를 준 모두가 보상을 받아요.' },
@@ -8414,34 +8415,48 @@ function autoTeam() {
   log(`🤖 자동 편성 (보유 캐릭터 중 ${pick.length}명): ${pick.map(k => CHAR[k].name).join(' · ')}`, 'skill');
 }
 document.getElementById('autoTeam').onclick = autoTeam;
-// ---- 아티팩트 자동 장착: 보유 중인 캐릭터 전체에서 효과가 잘 맞는 캐릭터 우선 · 골고루 분배 ----
-const ART_TAGS = { song: ['poise', 'crit'], jiho: ['bleed'], juwon: ['burn'], wooju: ['burn', 'charge'], gunmin: ['burn', 'tremor'], doyun: ['poise', 'tremor', 'crit'], sunwoo: ['poise', 'tremor', 'crit'],
-  sunwooA: ['burn', 'tremor', 'poise', 'crit'], kwak: ['burn', 'bleed'], yuhwan: ['tremor', 'poise', 'crit'], noyun: ['sinking', 'bleed'], gunminA: ['bleed'] };
-const ART_PREF = { rageblade: { only: ['juwon'] }, inyeon: { only: ['noyun'] }, ibul: { only: ['gunminA'] }, yejian: { only: ['sunwooA'] }, potential: { best: ['wooju'], tag: 'charge' }, chickLeg: { tag: 'burn' }, chickBreast: { tag: 'rupture' }, hwan: { tag: 'rupture' },
-  mirror: { tag: 'crit' }, hatred: { tag: 'charge' }, dirtyNeedle: { tag: 'bleed' }, tango: { speed: true }, ashstar: { weak: true } };
+// ---- 아티팩트 자동 장착: 레드 팀 출전 캐릭터 우선 · 아티팩트 효과와 캐릭터 특성(상태이상 · 호흡 · 속도 · 내성 · 강함)을 점수로 비교해 가장 잘 맞는 캐릭터에게 (무작위 없음) ----
+const ART_TAGS = { song: ['poise', 'crit'], songA: ['poise', 'crit', 'bleed'], jiho: ['bleed'], juwon: ['burn'], wooju: ['burn', 'charge', 'tremor'], woojuA: ['bleed', 'emperor'], gunmin: ['burn', 'tremor'], gunminA: ['bleed', 'tremor'],
+  doyun: ['poise', 'tremor', 'crit'], sunwoo: ['poise', 'tremor', 'crit'], sunwooA: ['burn', 'tremor', 'poise', 'crit'], kwak: ['burn', 'bleed'], yuhwan: ['tremor', 'poise', 'crit'], noyun: ['sinking', 'bleed'] };
+const ART_PREF = { // only: 전용 · best: 특히 잘 맞음 · tag: 맞는 특성 · dmg: 피해량 아티팩트 (강한 공격수) · team: 팀 전체 효과 (출전만 하면 됨) · reserve: 대기 인원용
+  rageblade: { only: ['juwon'] }, inyeon: { only: ['noyun'] }, ibul: { only: ['gunminA'] }, yejian: { only: ['sunwooA'] },
+  potential: { best: ['wooju'], tag: 'charge' }, hatred: { tag: 'charge' }, chickLeg: { tag: 'burn' }, chickBreast: { tag: 'rupture' }, hwan: { tag: 'rupture', dmg: true },
+  mirror: { tag: 'crit', dmg: true }, dirtyNeedle: { tag: 'bleed' }, needle: { dmg: true }, soulstone: { dmg: true }, crown: { dmg: true }, tango: { speed: true }, ashstar: { weak: true },
+  vial: { team: true, tag: 'tremor' }, yeonseong: { team: true, tag: 'tremor' }, redMask: { team: true, tag: 'emperor' }, welcomeBand: { reserve: true }, pendant: { dmg: true } };
 function autoEquip() {
   const ownedKeys = GACHA.filter(k => save.owned[k]).flatMap(k => [k].concat(AWAKEN[k] && (save.awk || {})[k] ? [AWAKEN[k].type] : []));
-  const cand = ownedKeys; // 보유 중인 캐릭터 전체 기준
-  if (!cand.length) return toast('장착할 캐릭터가 없어요');
-  const arts = Object.keys(ARTIFACTS).filter(id => save.artifacts[id]).sort((a, b) => (ART_PREF[b] ? 1 : 0) - (ART_PREF[a] ? 1 : 0)); // 전용 · 특화 아티팩트 먼저
-  const cnt = {}, eq = {};
+  if (!ownedKeys.length) return toast('장착할 캐릭터가 없어요');
+  const red = roster.filter(r => r.team === 0 && ownedKeys.includes(r.type)).map(r => r.type); // 출전 순서 (앞 5명 먼저 · 나머지 대기)
+  const kitOf = k => { const eg = egoOf(k); return eg ? egoKit(eg, k) : k; }; // 자아 변경 중이면 그 자아로 판단
+  const tagsOf = k => { const kt = kitOf(k); return (ART_TAGS[kt] || ART_TAGS[k] || []).concat(kt !== k && EGO.emperor.kits[k] === kt ? ['emperor'] : []); };
+  const power = k => { const C = CHAR[kitOf(k)]; return C.level + Math.log(C.maxHp) * 8; };
+  const arts = Object.keys(ARTIFACTS).filter(id => save.artifacts[id]).sort((a, b) => ((ART_PREF[b] || {}).only ? 2 : ART_PREF[b] ? 1 : 0) - ((ART_PREF[a] || {}).only ? 2 : ART_PREF[a] ? 1 : 0)); // 전용 → 특화 → 나머지
+  const cnt = {}, eq = {}, why = {};
+  const teamTagN = tag => red.slice(0, 5).filter(k => tagsOf(k).includes(tag)).length;
   for (const id of arts) {
     const P = ART_PREF[id] || {};
     let best = null, bs = -1e9;
-    for (const k of cand) {
+    for (const k of ownedKeys) {
       if (P.only && !P.only.includes(k)) continue;
-      const C = CHAR[k]; let sc = (P.only || (P.best || []).includes(k)) ? 100 : 0;
-      if (P.tag && (ART_TAGS[k] || []).includes(P.tag)) sc += 20;
-      if (P.speed) sc += C.speed / 10;
-      if (P.weak) sc += Object.values(C.resist).filter(v => v > 1).reduce((a, v) => a + v * 5, 0);
-      sc -= (cnt[k] || 0) * 8 - Math.random() * 0.1; // 골고루 분배
+      const ri = red.indexOf(k), C = CHAR[kitOf(k)], tg = tagsOf(k);
+      let sc = ri < 0 ? 0 : P.reserve ? (ri >= 5 ? 80 : 30) : (ri < 5 ? 80 : 40); // 출전 중인 캐릭터 우선 (대기용은 대기 인원 우선)
+      if (P.only || (P.best || []).includes(k)) sc += 100;
+      if (P.tag && tg.includes(P.tag)) sc += 40;
+      if (P.dmg || !Object.keys(P).length) sc += power(k) / 4; // 피해량 · 일반 아티팩트는 강한 캐릭터에게
+      if (P.speed) sc += C.speed / 8;
+      if (P.weak) sc += Object.values(C.resist).filter(v => v > 1).reduce((a, v) => a + (v - 1) * 30, 0);
+      if (P.team) sc -= power(k) / 10; // 팀 효과는 누가 껴도 같으니 강한 캐릭터의 자리를 비워 둠
+      sc -= (cnt[k] || 0) * 25; // 한 캐릭터에 몰리지 않게
       if (sc > bs) { bs = sc; best = k; }
     }
     if (best) { eq[id] = best; cnt[best] = (cnt[best] || 0) + 1; }
   }
   save.equip = eq; persist(); renderArtifacts();
-  toast(`✨ 아티팩트 ${Object.keys(eq).length}개 자동 장착`);
-  log(`✨ 아티팩트 자동 장착: ${Object.entries(eq).map(([id, k]) => `${ARTIFACTS[id].name} → ${CHAR[k].name}`).join(' · ') || '없음'}`);
+  const warn = [];
+  if (eq.redMask && !red.slice(0, 5).some(k => tagsOf(k).includes('emperor'))) warn.push('황제의 붉은 가면은 황제 소속 아군이 있어야 매 턴 효과가 나요');
+  if (eq.yeonseong && teamTagN('tremor') < 5) warn.push(`연성진동은 진동 볼 5명 이상 출전해야 발동해요 (지금 ${teamTagN('tremor')}명)`);
+  toast(`✨ 아티팩트 ${Object.keys(eq).length}개 자동 장착${red.length ? ' (레드 팀 출전 캐릭터 우선)' : ''}` + (warn.length ? ' · ' + warn[0] : ''));
+  log(`✨ 아티팩트 자동 장착 (레드 팀 출전 우선 · 효과와 특성이 맞는 캐릭터): ${Object.entries(eq).map(([id, k]) => `${ARTIFACTS[id].name} → ${CHAR[k].name}`).join(' · ') || '없음'}` + (warn.length ? ` · ⚠ ${warn.join(' · ')}` : ''));
 }
 document.getElementById('artPanel').addEventListener('click', e => { if (e.target.id === 'artAuto') autoEquip(); });
 document.getElementById('artBtn').onclick = () => { document.getElementById('artPanel').classList.toggle('on'); renderArtifacts(); };
