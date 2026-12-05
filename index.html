@@ -428,7 +428,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
   <div id="dgBox" style="width:min(620px,96vw);max-height:94vh;overflow:auto;border-radius:16px;border:2px solid #7a5cff;background:linear-gradient(180deg,#16102e,#0a0818);box-shadow:0 0 40px #7a5cff55;color:#e8e8f0;font-size:12px">
     <div style="position:sticky;top:0;z-index:2;padding:12px 14px 8px;background:linear-gradient(180deg,#2a1a5a,#16102e);border-bottom:2px solid #3ad0c0">
       <div style="display:flex;align-items:center;gap:8px"><b style="font-size:20px;flex:1;letter-spacing:2px;color:#d8d0ff;text-shadow:0 0 10px #7a5cff">🏰 던전</b><button id="dgClose" style="padding:3px 10px">✕</button></div>
-      <div id="dgTabs" style="display:flex;gap:6px;margin-top:8px"><button data-dgtab="floor" style="flex:1;padding:6px;font-weight:700;border-radius:8px">🗺 층 선택</button><button data-dgtab="ach" style="flex:1;padding:6px;font-weight:700;border-radius:8px">🏆 업적 <span id="dgAchBadge"></span></button></div>
+      <div id="dgTabs" style="display:flex;gap:6px;margin-top:8px"><button data-dgtab="floor" style="flex:1;padding:6px;font-weight:700;border-radius:8px">🗺 층 선택</button><button data-dgtab="ach" style="flex:1;padding:6px;font-weight:700;border-radius:8px">🏆 업적 <span id="dgAchBadge"></span></button><button data-dgtab="shop" style="flex:1;padding:6px;font-weight:700;border-radius:8px">🛒 던전 상점</button></div>
     </div>
     <div id="dgTabFloor" style="padding:10px 12px">
       <div style="padding:5px 8px;border-radius:8px;background:linear-gradient(90deg,#3a1414,#140808);border:1px solid #ff6a5a;font-size:12px">💀 <b style="color:#ff9a8a">던전의 적이 강해졌어요</b><br><span style="color:#a8b8c8;font-size:11px">층이 높을수록 적의 체력 · 공격 레벨 · 방어 레벨이 더 크게 올라요 · 5층마다 과녁의 왕 · 10층마다 보스 층</span></div>
@@ -442,6 +442,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
       <div style="color:#77759a;font-size:10px;margin-top:4px">팀 전투력이 권장 전투력 이상이면 전투 없이 바로 클리어해요 (보상 · 층 해금 · 클리어 횟수 인정 · 히든 보스는 등장하지 않아요)</div>
     </div>
     <div id="dgTabAch" style="display:none;padding:10px 12px"></div>
+    <div id="dgTabShop" style="display:none;padding:10px 12px"></div>
     <div id="dgBattle" style="display:none;padding:8px 10px">
       <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><b id="dgBTitle" style="flex:1;font-size:15px;color:#d8d0ff"></b><button id="dgBPause" style="padding:5px 10px">⏸</button><button id="dgBSpeed" style="padding:5px 10px">1x</button></div>
       <div id="dgStageBox" style="position:relative;width:100%;height:min(64vh,720px);border-radius:10px;overflow:hidden;background:#05040c;border:1px solid #33335a"></div>
@@ -1337,6 +1338,10 @@ const ARTIFACTS = {
   tango: { name: '탱고 닭양념장', color: '#ff3a1a', how: '레이드 5단계 - 매워진 봉이 아빠 익스트림 클리어 시 50% 확률로 획득', desc: '대상보다 이동속도가 높다면 합 위력 +(속도 / 3) (최대 3)' },
   dirtyNeedle: { name: '오염된 실과 바늘', color: '#8aff6a', how: '레이드 5단계 - 매워진 봉이 아빠 익스트림 클리어 시 50% 확률로 획득', desc: '매 턴 처음으로 적에게 피해를 입힌 스킬의 (피해량 / 3)만큼 출혈 위력 부여' },
   vial: { name: '생체 맹독 바이알', color: '#7aff5a', how: '🛒 상점에서 구매 (🪙 10,000)', desc: '진동을 보유한 적이 사망하면, 그 적이 가진 (진동 위력 + 진동 횟수) × 1.25만큼 다음 턴 시작에 무작위 적 하나에게 물리 피해 (장착한 볼의 팀 전체에 적용 · 모든 진동 종류 포함)' },
+  dgTorch: { name: '던전 탐험가의 횃불', color: '#ffb04a', how: '🏰 던전 상점에서 구매 (🪙 8,000 · 던전 전용)', desc: '<b>던전 전용</b> (던전에서만 발동): 공격 레벨 +10 · 방어 레벨 +10', shop: 8000 },
+  dgBoots: { name: '심층 탐사 장화', color: '#7ac8ff', how: '🏰 던전 상점에서 구매 (🪙 10,000 · 던전 전용)', desc: '<b>던전 전용</b> (던전에서만 발동): 공격 스킬 합 위력 +2', shop: 10000 },
+  dgHourglass: { name: '층계참의 모래시계', color: '#e8d08a', how: '🏰 던전 상점에서 구매 (🪙 12,000 · 던전 전용)', desc: '<b>던전 전용</b> (던전에서만 발동): 턴 종료 시 최대 체력의 6% 회복', shop: 12000 },
+  dgSeal: { name: '보스 사냥꾼의 인장', color: '#ff6a8a', how: '🏰 던전 상점에서 구매 (🪙 15,000 · 던전 전용)', desc: '<b>던전 전용</b> (던전에서만 발동): 과녁의 왕 · 레이드 보스에게 가하는 피해량 +40%', shop: 15000 },
   dgAvocado: { name: '황제에게 올리지 못한 아보카도', color: '#9ad040', how: '던전에서 과녁 [황제의 하인] 처음 처치 시 획득 (던전 전용)', desc: '<b>던전 전용</b> (던전에서만 발동): 적에게 가한 피해량의 15%만큼 체력 회복 (스킬당 최대 60) · 체력 50% 미만이면 가하는 피해량 +20%' },
   dgLantern: { name: '심연의 등불', color: '#8a7aff', how: '던전 40층 클리어 시 획득 (던전 전용)', desc: '<b>던전 전용</b> (던전에서만 발동): 가하는 피해량 +20% · 받는 피해량 -20%' },
   redMask: { name: '황제의 붉은 가면', color: '#ff2a3a', how: '🛒 상점에서 구매 (🪙 10,000)', desc: '장착한 볼의 팀 전체에 적용 · 소속이 황제인 모든 아군 (강우주 - 황제 · 황제 자아 변경권 볼)의 공격 스킬 코인 위력 +1 · 전투 시작 시 모든 적에게 출혈 5, 출혈 횟수 3 · 아군에 황제 소속이 있으면 매 턴 모든 적의 출혈을 1회 발동시키고 출혈 횟수 1 감소' },
@@ -2230,6 +2235,7 @@ function forceTurnEnd(by) {
 function onTurnEnd() {
   try { yjTurnCheck(false); } catch (e) { console.error(e); }
   try { redMaskTurn(); } catch (e) { console.error(e); } // 황제의 붉은 가면
+  if (dungeonFloor) for (const a of fighters) if (a.alive && a.team === 0 && hasArt(a, 'dgHourglass')) svHeal(a, a.maxHp * 0.06); // 층계참의 모래시계 (던전 전용): 턴 종료 시 최대 체력 6% 회복
   for (const q of vialQ.splice(0)) { if (!q.h.alive) continue; const es = fighters.filter(e => e.alive && !e.away && e.team !== q.h.team && e.type !== 'clone'); const e = es[(Math.random() * es.length) | 0]; if (!e) continue;
     lightning(q.h.x, q.h.y, e.x, e.y, '#7aff5a', 6, 0.5); burst(e.x, e.y, '#7aff5a', 30, 420, 9, 0.7, { kind: 'spark' }); ring(e.x, e.y, '#5ad83a', e.r * 3.5, 0.5, 8);
     dealDamage(q.h, e, q.amt, 'physical', '생체 맹독 바이알', `${q.from.label}의 진동 (위력 + 횟수) × 1.25 → `); }
@@ -3060,6 +3066,7 @@ function onUse(u) {
     if (SKILLS[u.sk].type === 'physical') w.tearP = (w.tearP || 0) + 1; else w.tearM = (w.tearM || 0) + 1;
     if ((w.tearP || 0) >= 3 && (w.tearM || 0) >= 7 && !w.tearNext) { w.tearP = w.tearM = 0; w.tearNext = true; floatText(w.x, w.y - w.r - 50, '다음 턴 눈물로 벼려낸 검', '#6a9aff', 15, { life: 1.3 }); log(`💍 ${nm(w)} 잿빛 별자리의 가호: 아군이 물리 3번 · 마법 7번 사용 → 다음 턴에 <b style="color:#6a9aff">눈물로 벼려낸 검</b>`); }
   }
+  if (dungeonFloor && f.team === 0 && hasArt(f, 'dgBoots') && SKILLS[u.sk].type) u.clashBonus = (u.clashBonus || 0) + 2; // 심층 탐사 장화 (던전 전용): 합 위력 +2
   if (f.type === 'servant') { // 과녁 [황제의 하인]
     u.svLow = f.hp < f.maxHp * 0.5;
     if (u.sk === 'svStamp') svGain(f, u, 4);
@@ -3977,6 +3984,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
   if (f.type === 'scorchDummy' && t.stagger > 0) pct += 10; // 아래턱 부수기: 흐트러진 적에게 피해량 +10%
   if (f.type === 'servant') { pct += Math.min(10, f.charge || 0) + Math.floor(Math.max(0, 1 - f.hp / f.maxHp) * 100); if (u.sk === 'svDone' && u.lost) pct -= 80; } // 패시브 황제에게 올려야하는 아보카도: 충전 위력 1당 +1% (최대 10%) · 잃은 체력 1%당 +1% · 완성 [합 패배] -80%
   if (dungeonFloor && f.team === 0 && hasArt(f, 'dgLantern')) pct += 20; // 심연의 등불 (던전 전용): 가하는 피해량 +20%
+  if (dungeonFloor && f.team === 0 && hasArt(f, 'dgSeal') && (t.type === 'targetking' || isDgRaidBoss(t))) pct += 40; // 보스 사냥꾼의 인장 (던전 전용): 과녁의 왕 · 레이드 보스에게 피해량 +40%
   if (dungeonFloor && f.team === 0 && hasArt(f, 'dgAvocado') && f.hp < f.maxHp * 0.5) pct += 20; // 황제에게 올리지 못한 아보카도 (던전 전용): 체력 50% 미만이면 피해량 +20%
   if (u.sk === 'saEnd' || u.sk === 'saTrue') { pct += Math.min(100, t.bleed ? t.bleed.pot + t.bleed.cnt : 0) + Math.min(50, (t.bloodPour || 0) * 10); if (u.sk === 'saEnd' && u.lost) pct -= 80; } // 진진종참 · 진-진진종참
   if (u.lost) { if (u.sk === 'wjCastr') pct -= 95; else if (u.sk === 'wjJouis') pct += 100; else if (u.sk === 'wjTrait') pct -= 80; } // 강우주 - 황제 [합 패배]
@@ -7522,6 +7530,7 @@ function reserveCheck() {
     floatText(f.x, f.y - f.r - 46, '대기 인원 투입!', TEAM[team].color, 20, { life: 1.4 });
     if (r.raidScale) raidScale(f);
     if (dungeonFloor && team === 1) dgBuff(f); // 던전: 대기 중인 적도 강화
+    if (dungeonFloor && team === 0) dgAllyBuff(f); // 던전: 대기 중인 아군도 레벨 증가
     if (hasArt(f, 'welcomeBand')) { f.allMinus = true; f.welcomeClash = 1; changeSp(f, -5, '환영하는 붕대'); floatText(f.x, f.y - f.r - 64, '환영하는 붕대 — 합 위력 +1 · 마이너스 코인', '#e8c8a0', 15, { life: 1.6 }); log(`🩹 ${nm(f)} <b style="color:#e8c8a0">환영하는 붕대</b>: 대기 해제 → 합 위력 +1 · 정신력 -5 · 모든 코인 마이너스 코인`, 'skill'); }
     if (f.type === 'boundKing') { // 패시브 연회의 불청객
       showBig('연회의 불청객 — 묶인 왕', '#ff6a3a', 2.4); doFlash('#ff4a2a', 0.6); shake = Math.max(shake, 26); darkenT = 1.4;
@@ -7829,7 +7838,13 @@ const dgBuffOf = fl => fl <= 15 ? { hp: 1.4 + fl * 0.04, lv: 4 + fl, def: 3 + Ma
 function dgBuff(f) { if (!f || f.team !== 1 || f.type === 'clone' || f.dgBuffed) return; const d = dgBuffOf(dungeonFloor); f.dgBuffed = true;
   if (!isDgRaidBoss(f)) f.hpBase = Math.floor((f.hpBase || f.maxHp) * d.hp); f.level += d.lv; f.defPerm = (f.defPerm || 0) + d.def; lvHp(f, true); // 레이드 보스는 체력 배수 없이 레벨 · 방어만
   if (f.shield) { f.shield.v = Math.round(f.shield.v * d.hp); f.shield.max = f.shield.v; } }
+// ---- 던전: 유저 볼 강화 — 도전하는 층 × 5만큼 레벨 증가 (1층 +5 · 10층 +50 · 50층 +250) · 던전 상점 아티팩트 ----
+const DG_ALLY_LV = 5, dgAllyLv = fl => DG_ALLY_LV * fl;
+function dgAllyBuff(f) { if (!f || f.team !== 0 || f.type === 'clone' || f.dgAllyBuffed || !dungeonFloor) return; f.dgAllyBuffed = true;
+  f.level += dgAllyLv(dungeonFloor); if (hasArt(f, 'dgTorch')) { f.offPerm = (f.offPerm || 0) + 10; f.defPerm = (f.defPerm || 0) + 10; } lvHp(f, true); }
 function dgBuffApply() {
+  for (const f of fighters) if (f.alive) dgAllyBuff(f);
+  log(`⬆ <b style="color:#7fe0ff">던전 ${dungeonFloor}층 유저 볼 강화</b>: 모든 아군 볼 LV +${dgAllyLv(dungeonFloor)}`, 'kill');
   const d = dgBuffOf(dungeonFloor); for (const f of fighters) if (f.alive) dgBuff(f);
   log(`💀 <b style="color:#ff9a8a">던전 ${dungeonFloor}층의 적 강화</b>: 체력 ×${d.hp.toFixed(2)} · 공격 레벨 +${d.lv} · 방어 레벨 +${d.def}`, 'kill');
 }
@@ -7847,9 +7862,9 @@ function renderDungeon(sel) {
   const bd = dgBuffOf(fl), wkOn = document.getElementById('dgWeek').checked && save.weekBonus !== weekStr(), hid = { 2: '봉이 아빠 (35%)', 3: '절망의 기사 (30%)', 4: '절망의 기사 (30%)', 5: '절망의 기사 (30%)', 11: '흉탄의 사수 (10%)' }[fl];
   document.getElementById('dgInfo').innerHTML = `<div style="display:flex;align-items:center;gap:8px"><b style="font-size:16px;color:${fl % 10 === 0 ? '#ffcc33' : '#d8d0ff'}">${fl % 10 === 0 ? '👑 ' : ''}${fl}층</b>${fl % 10 === 0 ? '<span style="color:#ffcc33">보스 층</span>' : ''}<span style="flex:1"></span><span>최고 클리어 <b style="color:#3ad0c0">${save.dungeon || 0} / ${DUNGEON_MAX}층</b></span></div>`
     + `${DG_RAID[fl] ? `<div style="color:#ff6a8a;font-weight:700">☠ 레이드 보스: ${DG_RAID[fl].map(k => k === 'bongdad' ? '매워진 봉이 아빠' : CHAR[k].name).join(' · ')} <span style="color:#9a98b8;font-weight:400">(체력은 레이드 그대로 · 레벨 · 방어만 던전 강화)</span></div>` : ''}<div>적: ${DUNGEON[fl].map(k => k === 'bongdad' && DG_RAID[fl] ? '매워진 봉이 아빠' : CHAR[k].name).reduce((a, n) => { const f = a.find(x => x[0] === n); if (f) f[1]++; else a.push([n, 1]); return a; }, []).map(x => x[0] + (x[1] > 1 ? ' ×' + x[1] : '')).join(', ')}${hid ? ` <span style="color:#ff8a8a">· 히든 보스 ${hid}</span>` : ''}</div>`
-    + `<div style="color:#ff9a8a">💀 적 강화: 체력 ×${bd.hp.toFixed(2)} · 공격 레벨 +${bd.lv} · 방어 레벨 +${bd.def}</div>`
+    + `<div style="color:#ff9a8a">💀 적 강화: 체력 ×${bd.hp.toFixed(2)} · 공격 레벨 +${bd.lv} · 방어 레벨 +${bd.def}</div><div style="color:#7fe0ff">⬆ 유저 볼 강화: 모든 아군 LV +${dgAllyLv(fl)}</div>`
     + `<div>보상 🪙 ${(fl * 100).toLocaleString()}${wkOn ? ` → <b style="color:#ffcc33">${(fl * 200).toLocaleString()}</b>` : ''}</div>`;
-  { const tp = teamPower(), rc = dgRec(fl), ok = tp >= rc, sb = document.getElementById('dgSkipBtn');
+  { const tp = teamPower(fl), rc = dgRec(fl), ok = tp >= rc, sb = document.getElementById('dgSkipBtn');
     document.getElementById('dgInfo').innerHTML += `<div style="margin-top:4px;padding-top:4px;border-top:1px solid #2a2850">⚔ 내 전투력 <b style="color:${ok ? '#5ae8a0' : '#ff8a8a'}">${tp.toLocaleString()}</b> / 권장 <b style="color:#ffd860">${rc.toLocaleString()}</b> ${ok ? '<span style="color:#5ae8a0">· 전투 스킵 가능</span>' : `<span style="color:#9a98b8">· 스킵하려면 ${(rc - tp).toLocaleString()} 더 필요</span>`}</div>`;
     if (sb) { sb.disabled = !ok; sb.style.opacity = ok ? 1 : 0.45; sb.innerHTML = ok ? '⏩ 전투 스킵 (바로 클리어)' : '⏩ 전투 스킵 (권장 전투력 미달)'; } }
   dgGridRender(); dgMiniRender();
@@ -7891,22 +7906,23 @@ function ballPower(type) {
   let eg = null; try { eg = egoOf(type); } catch (e) {}
   return Math.round(f.level * 10 + Math.sqrt(Math.max(1, f.maxHp)) * 20 + (up(type) ? 100 : 0) + arts * 200 + (eg ? 200 : 0) + affOf(type) * 5);
 }
-function teamPower() {
-  const L = roster.filter(r => r.team === 0 && r.type !== 'dummy').map(r => ballPower(r.type)).sort((a, b) => b - a);
+function teamPower(fl = 0) { // fl: 던전 층 (층 × 5 레벨 보너스 반영 · 레벨 1 = 전투력 10)
+  const L = roster.filter(r => r.team === 0 && r.type !== 'dummy').map(r => ballPower(r.type) + (fl ? dgAllyLv(fl) * 10 + (hasDgArtFor(r.type, 'dgTorch') ? 150 : 0) : 0)).sort((a, b) => b - a);
   return Math.round(L.reduce((a, v, i) => a + v * (i < FIELD_N ? 1 : 0.5), 0));
 }
+const hasDgArtFor = (type, id) => (save.equip || {})[id] === type && !!(save.artifacts || {})[id];
 const dgRecCache = {};
 function dgRec(fl) {
   if (dgRecCache[fl]) return dgRecCache[fl];
   const keep = dungeonFloor; dungeonFloor = fl; const d = dgBuffOf(fl); let sum = 0;
   try { for (const t of DUNGEON[fl]) { const f = new Fighter(t, 1, 0, 0); sum += ((f.level + d.lv) * 10 + Math.sqrt(f.maxHp * (DG_RAID_TYPES.includes(t) || (t === 'bongdad' && DG_RAID[fl]) ? 1 : d.hp)) * 20) * (t === 'servant' ? 2 : DG_RAID_TYPES.includes(t) ? 5 : (t === 'bongdad' && DG_RAID[fl]) ? 6 : 1); } } finally { dungeonFloor = keep; } // 황제의 하인은 2배로 계산 (회복 · 파괴불가 · 재사용)
-  return (dgRecCache[fl] = Math.round(sum * 0.6 * (1 + Math.max(0, fl - 15) * 0.03) / 10) * 10); // 16층부터 층당 +3% (50층 ×2.05)
+  return (dgRecCache[fl] = Math.round((sum * 0.6 * (1 + Math.max(0, fl - 15) * 0.03) + dgAllyLv(fl) * 10 * FIELD_N) / 10) * 10); // 아군 층 보너스 (5명분)도 권장에 포함 // 16층부터 층당 +3% (50층 ×2.05)
 }
 function dgSkip() {
   const fl = clamp(+document.getElementById('dgFloor').value || 1, 1, Math.min(DUNGEON_MAX, (save.dungeon || 0) + 1));
   if (running) return toast('전투 중에는 스킵할 수 없어요');
   if (!roster.some(r => r.team === 0 && r.type !== 'dummy')) return toast('레드 팀에 던전에 도전할 캐릭터를 넣어주세요.');
-  const tp = teamPower(), rc = dgRec(fl); if (tp < rc) return toast(`전투력이 부족해요 (내 전투력 ${tp.toLocaleString()} · 권장 ${rc.toLocaleString()})`);
+  const tp = teamPower(fl), rc = dgRec(fl); if (tp < rc) return toast(`전투력이 부족해요 (내 전투력 ${tp.toLocaleString()} · 권장 ${rc.toLocaleString()})`);
   if (fl > (save.dungeon || 0)) save.dungeon = fl;
   const wk = document.getElementById('dgWeek').checked && save.weekBonus !== weekStr(); if (wk) save.weekBonus = weekStr();
   const rw = fl * 100 * (wk ? 2 : 1);
@@ -7964,9 +7980,19 @@ function dgBattleExit() {
   document.getElementById('dgBattle').style.display = 'none'; document.getElementById('dgTabs').style.display = 'flex';
   dgTab(); resize();
 }
-function dgTab() { const f = dgUi.tab === 'floor'; document.getElementById('dgTabFloor').style.display = f ? 'block' : 'none'; document.getElementById('dgTabAch').style.display = f ? 'none' : 'block';
+function dgTab() { const f = dgUi.tab === 'floor'; document.getElementById('dgTabFloor').style.display = f ? 'block' : 'none'; document.getElementById('dgTabAch').style.display = dgUi.tab === 'ach' ? 'block' : 'none'; document.getElementById('dgTabShop').style.display = dgUi.tab === 'shop' ? 'block' : 'none'; if (dgUi.tab === 'shop') dgShopRender();
   document.querySelectorAll('#dgModal [data-dgtab]').forEach(b => { const on = b.dataset.dgtab === dgUi.tab; b.style.background = on ? 'linear-gradient(90deg,#7a5cff,#3ad0c0)' : '#1a1838'; b.style.color = on ? '#0a0620' : '#c8c8e0'; b.style.border = on ? 'none' : '1px solid #33335a'; });
-  if (!f) dgAchRender(); }
+  if (dgUi.tab === 'ach') dgAchRender(); }
+const DG_SHOP = ['dgTorch', 'dgBoots', 'dgHourglass', 'dgSeal'];
+function dgShopRender() { // 던전 상점: 던전에서만 효과가 나는 아티팩트
+  const el = document.getElementById('dgTabShop'); if (!el) return;
+  el.innerHTML = `<div style="margin-bottom:8px;color:#c8c0ff">던전에서만 효과가 나는 <b style="color:#ffd860">던전 전용 아티팩트</b>를 팔아요 · 보유 <b style="color:#ffd860">🪙 ${(save.coins || 0).toLocaleString()}</b><br><span style="color:#9a98b8;font-size:11px">산 아티팩트는 💍 아티팩트 화면에서 볼에게 장착해요 · 황제에게 올리지 못한 아보카도 · 심연의 등불은 던전에서 얻어요</span></div>`
+    + DG_SHOP.map(id => { const A = ARTIFACTS[id], own = !!(save.artifacts || {})[id], who = Object.keys(save.equip || {}).includes(id) ? CHAR[save.equip[id]] : null;
+      return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;border-radius:10px;background:#12102a;border:1px solid ${own ? '#2a6a5a' : A.color + '88'}">
+        <div style="width:10px;height:38px;border-radius:5px;background:${A.color};flex:none"></div>
+        <div style="flex:1"><b style="color:${A.color}">${A.name}</b>${who ? ` <span style="color:#7fe0ff;font-size:11px">· ${who.name} 장착 중</span>` : ''}<br><span style="color:#c8c8e0">${A.desc}</span></div>
+        ${own ? '<span style="color:#5ad8b0;font-weight:700">✔ 보유</span>' : `<button data-dgbuy="${id}" style="padding:7px 10px;font-weight:800;border-radius:8px;border:none;background:linear-gradient(90deg,#ffcc33,#ff7a3a);color:#2a0a00">🪙 ${A.shop.toLocaleString()}</button>`}</div>`; }).join('');
+}
 document.getElementById('dgOpenBtn').onclick = () => dgOpen();
 document.getElementById('dgClose').onclick = dgClose;
 document.getElementById('dgSkipBtn').onclick = dgSkip;
@@ -7980,6 +8006,7 @@ document.getElementById('dgModal').addEventListener('click', e => {
   if (e.target.id === 'dgModal') return dgClose();
   const t = e.target.closest('[data-dgtab]'); if (t) { dgUi.tab = t.dataset.dgtab; return dgTab(); }
   const f = e.target.closest('[data-dgf]'); if (f && !f.disabled) { document.getElementById('dgFloor').value = f.dataset.dgf; return renderDungeon(+f.dataset.dgf); }
+  const by = e.target.closest('[data-dgbuy]'); if (by) { const id = by.dataset.dgbuy, A = ARTIFACTS[id]; if (!A || (save.artifacts || {})[id]) return; if ((save.coins || 0) < A.shop) return toast(`코인이 부족해요 (필요 ${A.shop.toLocaleString()}, 보유 ${(save.coins || 0).toLocaleString()})`); save.coins -= A.shop; save.artifacts[id] = true; persist(); try { renderStones(); renderArtifacts(); } catch (e2) {} toast(`💍 던전 전용 아티팩트 ${A.name} 구매! 💍 아티팩트에서 장착하세요`); return dgShopRender(); }
   const a = e.target.closest('[data-dgach]'); if (a) { const A = DG_ACH.find(x => x.id === a.dataset.dgach); if (!A || !A.ok() || (save.dgAch || {})[A.id]) return; (save.dgAch || (save.dgAch = {}))[A.id] = Date.now(); addCoins(A.coin, `🏆 던전 업적 · ${A.name}`); persist(); toast(`🏆 ${A.name} — 🪙 ${A.coin.toLocaleString()} 받았어요!${A.id === 'fl50' ? ' · 🎖 칭호 심연의 정복자' : ''}`); try { renderStones(); } catch (e2) {} dgAchRender(); dgMiniRender(); }
 });
 document.getElementById('dgWeek').onchange = () => renderDungeon();
@@ -8290,6 +8317,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '25.6', date: '2026-12-05', items: ['⬆ 던전에서 유저 볼도 강해져요: 도전하는 층마다 모든 아군 볼 LV +5 (1층 +5 · 10층 +50 · 50층 +250 · 대기 인원 포함 · 전투력 · 권장 전투력에도 반영)', '🛒 던전 상점 추가 (던전 창 탭): 던전 전용 아티팩트 4종 — 던전 탐험가의 횃불 (🪙 8,000 · 공격 · 방어 레벨 +10) · 심층 탐사 장화 (🪙 10,000 · 합 위력 +2) · 층계참의 모래시계 (🪙 12,000 · 턴 종료 시 체력 6% 회복) · 보스 사냥꾼의 인장 (🪙 15,000 · 과녁의 왕 · 레이드 보스에게 피해량 +40%) — 던전에서만 발동'] },
   { v: '25.5', date: '2026-12-05', items: ['🔥 작열 과녁 VFX: 붉고 주황빛의 총알이 발사돼요 (총구 섬광 · 예광탄 꼬리 · 착탄 불꽃 · 추진 베기는 더 크게)', '✂ 과녁 [황제의 하인] VFX: 붉은 수선가위가 벌어졌다가 싹둑 잘라내요 (붉은 절단선 · 실밥 · 완성 - [아보카도]는 더 크게)'] },
   { v: '25.4', date: '2026-12-05', items: ['☠ 던전 보스 층에 레이드 보스 등장: 25층 파멸의 케로베로스 · 30층 강우주 - 암흑진화 · 35층 과거의 강주원 · 40층 매워진 봉이 아빠 · 45층 묶인 왕 · 50층 묶인 왕 + 과거의 강주원 + 강우주 - 암흑진화 (체력은 레이드 그대로 · 레벨 · 방어만 던전 강화 · 황제의 하인 · 던전 과녁 호위)', '🏰 던전 전투가 던전 창 안에서 진행돼요: 전투 화면 · 일시정지 · 배속 · 최근 로그 · 끝나면 ▶ 다음 층 · 🔁 다시 도전 · 🗺 층 선택'] },
   { v: '25.3', date: '2026-12-05', items: ['🥑 던전 잡몹 추가: 과녁 [황제의 하인] (20층부터 1마리 · 28 · 36 · 44층마다 +1 · LV.60 · 체력 421 · 방어 레벨 70 · 내성 전부 0.5배 · 흐트러짐 70%) — 스탬핑 · 아보카도 흠질 · 완성 - [아보카도] · 패시브 황제에게 올려야하는 아보카도', '💍 던전 전용 아티팩트 2종 (던전에서만 발동): 황제에게 올리지 못한 아보카도 (황제의 하인 첫 처치 · 피해량 15% 회복 · 체력 50% 미만 피해량 +20%) · 심연의 등불 (던전 40층 클리어 · 가하는 피해량 +20% · 받는 피해량 -20%)'] },
@@ -8551,7 +8579,7 @@ const TUTORIAL = [
   { sel: '#shopBtn', t: '⑩ 자아 변경', d: '같은 세계관에서 온 <b>다른 모습의 볼</b>로 바꿔 싸우는 기능이에요.<br>· <b>🛒 상점</b>에서 볼 전용 <b>자아 변경권</b>을 사요. (지금은 [황제]: 강주원 - 자아 변경권 · 이건민 - 자아 변경권 · 각 🪙 50,000 · 강우주 - 황제 보유 시 구매)<br>· 사면 레드 팀 아래 <b>🎭 자아 변경</b> 칸이 생겨요. 볼마다 <b>기본</b> / <b>[황제]</b>를 골라 장착하면 그 자아의 스킬셋 · 능력치로 싸워요. (강주원 [황제] → <b>강주원 - 타래둥지</b> · 이건민 [황제] → <b>이건민 - 뒤틀린 맥동</b>)<br>· 강우주 - 황제와 같은 팀이면 황제 자아끼리 연계 패시브가 생겨요. (타래둥지: 레 푸부아르 드 라 비 · 뒤틀린 맥동: 푸부아르 드 라 비)<br>· 세계관의 원래 주인 볼은 그 세계관의 자아 변경권을 장착할 수 없어요. (강우주 - 황제 · 이건민 - 이불 · 정선우 - 전성기 · 송재범 - 취수야객)' },
   { sel: '#raidBtn', t: '⑪ 레이드', d: '레드 팀으로 보스에 도전해요. <b>1단계 과녁의 왕 → 2단계 파멸의 케로베로스 → 3단계 강우주 - 암흑진화 → 4단계 과거의 강주원 → 5단계 매워진 봉이 아빠 → 6단계 묶인 왕</b> 순서로 열려요.<br>· <b>난이도</b> 보통 · 하드 · 익스트림을 골라요. 어려울수록 코인과 보상이 커져요.<br>· 단계마다 클리어 아티팩트 · 칭호를 얻어요.' },
   { sel: '#srBtn', t: '⑫ 서버 레이드', d: '모든 플레이어가 <b>하나의 거대한 체력</b>을 함께 깎는 보스예요. 내가 준 피해가 서버에 기록되고, 보스를 쓰러뜨리면 피해를 준 모두가 보상을 받아요.' },
-  { sel: '#dgOpenBtn', t: '⑬ 던전 · 업적', d: '<b>🏰 던전 · 업적</b>을 누르면 던전 창이 열려요. <b>1~50층</b>을 차례로 올라가요 (5층마다 과녁의 왕 · 10층마다 보스 층 · 25층부터 5층마다 ☠ 레이드 보스). 전투는 던전 창 안에서 진행되고, 끝나면 다음 층 · 다시 도전을 바로 고를 수 있어요. 층을 고르고 <b>🏰 던전 입장</b>을 누르면 레드 팀이 도전해요.<br>· 팀 <b>전투력</b>이 층의 <b>권장 전투력</b> 이상이면 <b>⏩ 전투 스킵</b>으로 바로 클리어할 수 있어요.<br>· <b>🏆 업적</b> 탭: 층 돌파 · 클리어 횟수 · 히든 보스 등 조건을 채우면 코인을 받아요.<br>· 클리어하면 <b>층 × 100 코인</b>을 받아요.<br>· <b>주간 추가 보상</b>을 체크하면 주 1회 보상이 2배가 돼요.' },
+  { sel: '#dgOpenBtn', t: '⑬ 던전 · 업적', d: '<b>🏰 던전 · 업적</b>을 누르면 던전 창이 열려요. <b>1~50층</b>을 차례로 올라가요 (5층마다 과녁의 왕 · 10층마다 보스 층 · 25층부터 5층마다 ☠ 레이드 보스). 전투는 던전 창 안에서 진행되고, 끝나면 다음 층 · 다시 도전을 바로 고를 수 있어요. 층을 고르고 <b>🏰 던전 입장</b>을 누르면 레드 팀이 도전해요.<br>· 팀 <b>전투력</b>이 층의 <b>권장 전투력</b> 이상이면 <b>⏩ 전투 스킵</b>으로 바로 클리어할 수 있어요.<br>· 던전에서는 <b>도전하는 층 × 5</b>만큼 모든 아군 볼의 <b>레벨</b>이 올라가요.<br>· <b>🛒 던전 상점</b> 탭: 던전에서만 효과가 나는 던전 전용 아티팩트를 사요.<br>· <b>🏆 업적</b> 탭: 층 돌파 · 클리어 횟수 · 히든 보스 등 조건을 채우면 코인을 받아요.<br>· 클리어하면 <b>층 × 100 코인</b>을 받아요.<br>· <b>주간 추가 보상</b>을 체크하면 주 1회 보상이 2배가 돼요.' },
   { sel: '#pvpBtn', t: '⑭ PVP', d: '· 내 레드 팀을 <b>방어 팀</b>으로 등록하면 다른 사람이 그 팀과 싸울 수 있어요.<br>· 다른 사람의 방어 팀에 도전해 이기면 <b>PVP 점수</b>가 오르고, 점수에 따라 <b>티어</b>와 시즌 보상이 달라져요.' },
   { sel: '#friendBtn', t: '⑮ 친구 · 채팅 · 우편함', d: '· <b>👥 친구</b>: 친구 코드로 추가하고, 하루 1번 코인 선물을 보내요. 친구가 <b>● 온라인</b>인지도 보여요.<br>· <b>💬 채팅</b>: 모두와 대화해요.<br>· <b>📬 우편함</b>: 이벤트 · 시즌 보상이 도착해요.<br>· <b>👤 프로필</b>: 닉네임 · 칭호 · 사진을 바꿔요.' },
   { sel: '#sushiBtn', t: '⑯ 상점 · 식당 김치스시', d: '· <b>🛒 상점</b>: 이펙트 스킨 · 아티팩트 · 자아 변경권을 사요.<br>· <b>🍣 김치스시</b>: 음식을 사서 볼과 함께 먹으면 (ASMR) <b>호감도</b>가 올라요. 호감도만큼 <b>전투 시작 정신력</b>이 늘어나요. (최대 45 · 마이너스 코인 볼(강화한 윤지호 · 노윤 · 이건민 - 뒤틀린 맥동)은 반대로 내려가요)<br>· 각성 · 자아 변경한 볼도 원래 볼과 같은 호감도가 적용돼요.<br>· <b>🧹 아르바이트</b>: 김치스시 창고에 떨어지는 물건 상자를 빈틈없이 쌓아 한 줄을 채우면 정리돼요. <b>100점당 🪙 1,000</b> (아래 버튼 ◀ ⟳ ▶ ⤓ 또는 화면 탭 = 회전 · 좌우로 끌기 = 이동 · 아래로 끌기 = 내리기 · 아래로 휙 = 바로 내리기 · PC는 방향키 · 스페이스)' },
@@ -8729,7 +8757,7 @@ const ART_PREF = { // only: 전용 · best: 특히 잘 맞음 · tag: 맞는 특
   rageblade: { only: ['juwon'] }, inyeon: { only: ['noyun'] }, ibul: { only: ['gunminA'] }, yejian: { only: ['sunwooA'] },
   potential: { best: ['wooju'], tag: 'charge' }, hatred: { tag: 'charge' }, chickLeg: { tag: 'burn' }, chickBreast: { tag: 'rupture' }, hwan: { tag: 'rupture', dmg: true },
   mirror: { tag: 'crit', dmg: true }, dirtyNeedle: { tag: 'bleed' }, needle: { dmg: true }, soulstone: { dmg: true }, crown: { dmg: true }, tango: { speed: true }, ashstar: { weak: true },
-  vial: { team: true, tag: 'tremor' }, yeonseong: { team: true, tag: 'tremor' }, redMask: { team: true, tag: 'emperor' }, welcomeBand: { reserve: true }, pendant: { dmg: true }, dgAvocado: { dmg: true }, dgLantern: { dmg: true } };
+  vial: { team: true, tag: 'tremor' }, yeonseong: { team: true, tag: 'tremor' }, redMask: { team: true, tag: 'emperor' }, welcomeBand: { reserve: true }, pendant: { dmg: true }, dgAvocado: { dmg: true }, dgLantern: { dmg: true }, dgTorch: { dmg: true }, dgBoots: { dmg: true }, dgHourglass: { weak: true }, dgSeal: { dmg: true } };
 function autoEquip() {
   const ownedKeys = GACHA.filter(k => save.owned[k]).flatMap(k => [k].concat(AWAKEN[k] && (save.awk || {})[k] ? [AWAKEN[k].type] : []));
   if (!ownedKeys.length) return toast('장착할 캐릭터가 없어요');
