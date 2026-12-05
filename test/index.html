@@ -5018,7 +5018,7 @@ function checkWin() {
   for (const t of [0, 1]) if (reserveQ[t] && reserveQ[t].length) teams.add(t); // 대기 인원이 남아 있으면 아직 패배가 아님
   if (teams.size <= 1 && !ended) {
     ended = true;
-    setTimeout(() => { try { if (ended && bgmOn && !bgm.paused) { bgmSelect(); bgmPlay(true); } } catch (e) {} }, 2500); // 전투가 끝나면 로비 배경음악으로
+    setTimeout(() => { try { if (ended && bgmOn && !bgm.paused) bgmSync(true); } catch (e) {} }, 2500); // 전투가 끝나면 로비 배경음악으로
     const w = [...teams][0];
     const wasRaid = raidMode, wasDungeon = dungeonFloor, wasPvp = pvpOpp;
     // 레이드 실패 시 전투 팁
@@ -7003,7 +7003,7 @@ function audioUnlock() {
   if (!actx) return; if (actx.state !== 'running') actx.resume().catch(() => {});
   if (!audioUnlock.done) { try { const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0); audioUnlock.done = true; } catch (e) {} } // iOS: 무음 한 조각을 재생해 소리 잠금 해제
 }
-['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => { try { if (!actx) initAudio(); audioUnlock(); if (!audioUnlock.bgm && bgmOn && bgm.paused && !(document.getElementById('sushiShop') || {}).offsetParent) { audioUnlock.bgm = true; bgmPlay(false); } } catch (e) {} }, { passive: true })); // 첫 터치에 로비 배경음악 시작
+['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => { try { if (!actx) initAudio(); audioUnlock(); if (!audioUnlock.bgm && bgmOn) { audioUnlock.bgm = true; setTimeout(() => { try { bgmSync(false); } catch (e) {} }, 0); } } catch (e) {} }, { passive: true })); // 첫 터치에 로비 배경음악 시작
 document.addEventListener('visibilitychange', () => { if (!document.hidden && actx && actx.state !== 'running') actx.resume().catch(() => {}); });
 function initAudio() {
   if (actx) { if (actx.state !== 'running') actx.resume().catch(() => {}); return; }
@@ -7045,6 +7045,16 @@ function bgmPlay(restart) {
   const pr = bgm.play(); if (pr && pr.catch) pr.catch(() => {});
 }
 function bgmPause() { bgm.pause(); }
+// 배경음악 정리: 지금 상태에 맞는 음악 하나만 재생 (식당 → 아르바이트 → 로비/전투 순) · 끄기 · 음소거 · 일시정지 반영
+const bgmOpen = id => { const el = document.getElementById(id); return !!el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none'; };
+function bgmSync(restart) {
+  const side = [[typeof sushiBgm !== 'undefined' ? sushiBgm : null, 'sushiShop'], [typeof jobBgm !== 'undefined' ? jobBgm : null, 'jobModal']];
+  let sideOn = null;
+  for (const [a, id] of side) { if (!a) continue; const want = !sideOn && bgmOpen(id); if (want) sideOn = a; if (want && bgmOn && !muted) { if (a.paused) { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } } else if (!a.paused) a.pause(); }
+  if (sideOn || !bgmOn) return bgmPause();
+  if (simTime > 0 && !running && !ended) return bgmPause(); // 전투 일시정지 중
+  bgmSelect(); bgmPlay(restart);
+}
 
 const liveSfx = new Set();
 function playSfx(name) {
@@ -7409,13 +7419,14 @@ function build() {
     fighters.push(f); placeFighter(f);
   }
   updatePauseBtn();
+  try { if (!build.fromStart && !bgm.paused && !bgm.src.endsWith(bgmTrack())) bgmSync(false); } catch (e) {} // 전투 도중 초기화 · 편성 변경으로 전투가 멈추면 로비 음악으로
 }
 
 function start() {
   initAudio();
   if (!roster.some(r => r.team === 0) || !roster.some(r => r.team === 1)) { toast('양 팀에 최소 1명씩 넣어주세요.'); return; }
   if (rec && rec.auto) stopRec(true);
-  build();
+  build.fromStart = true; try { build(); } finally { build.fromStart = false; }
   running = true;
   bgmSelect(); bgmPlay(true);
   if (document.getElementById('autoRec').checked && !rec) startRec(true);
@@ -7667,12 +7678,13 @@ try { renderEgo(); } catch (e) {}
 document.getElementById('tbStart').onclick = start;
 document.getElementById('tbBgm').onclick = () => {
   bgmOn = !bgmOn; document.getElementById('tbBgm').classList.toggle('on', bgmOn);
-  if (bgmOn) bgmPlay(false); else bgmPause();
+  bgmSync(false);
 };
 document.getElementById('tbMute').onclick = () => {
   muted = !muted; document.getElementById('tbMute').textContent = muted ? '🔇' : '🔊';
   if (sfxGain) sfxGain.gain.value = muted ? 0 : 1;
   if (!bgmGain) bgm.volume = muted ? 0 : BGM_VOL;
+  bgmSync(false); // 식당 · 아르바이트 음악도 음소거
 };
 document.getElementById('tbPause').onclick = () => document.getElementById('pauseBtn').click();
 // 이번 주(월요일 시작) 날짜 키
@@ -7722,7 +7734,7 @@ document.getElementById('resetBtn').onclick = () => { pvpOpp = null; dedupeRoste
 document.getElementById('pauseBtn').onclick = () => {
   if (simTime === 0 && !running) { start(); return; }
   running = !running; updatePauseBtn();
-  if (running) bgmPlay(false); else bgmPause();
+  bgmSync(false);
   if (actx) { if (running) actx.resume().catch(() => {}); else actx.suspend().catch(() => {}); }
 };
 ['dummyHp', 'dummyLv', 'dummyMove', 'dummyImmortal'].forEach(id => document.getElementById(id).addEventListener('change', () => { if (!running) build(); else readSettings(); }));
@@ -7998,6 +8010,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '24.2', date: '2026-12-05', items: ['🎵 배경음악 버그 수정: 음소거 · 배경음악 끄기가 김치스시 · 아르바이트 음악에도 적용돼요', '🎵 김치스시 · 아르바이트 화면에서 배경음악을 켜도 로비 음악이 겹쳐 나오지 않아요', '🎵 전투 도중 초기화 · 편성 변경으로 전투가 멈추면 전투 음악 대신 로비 음악으로 바뀌어요', '🎵 일시정지 중에 김치스시 · 아르바이트를 닫아도 음악이 다시 나오지 않아요 (전투를 이어가면 재생)'] },
   { v: '24.1', date: '2026-12-05', items: ['✨ 아티팩트 자동 장착 개선: 레드 팀에 출전한 캐릭터를 우선으로, 아티팩트 효과와 캐릭터 특성(출혈 · 화상 · 진동 · 호흡/치명타 · 충전 · 속도 · 내성 · 강함)을 비교해 가장 잘 맞는 캐릭터에게 장착해요 (무작위 없음)', '✨ 팀 전체 효과 아티팩트는 출전 캐릭터에게 · 환영하는 붕대는 대기 인원에게 · 황제의 붉은 가면은 황제 소속에게 · 조건이 안 맞으면 안내', '🎭 자아 변경한 볼에도 원래 볼에 장착한 아티팩트가 적용돼요', '❓ 튜토리얼 ⑨ 자동 장착 설명 수정'] },
   { v: '24.0', date: '2026-12-05', items: ['💍 새 아티팩트: 황제의 붉은 가면 (🛒 상점 🪙 10,000 · 아군 팀 전체 효과)', '· 소속이 황제인 모든 아군 (강우주 - 황제 · 강주원 - 타래둥지 · 이건민 - 뒤틀린 맥동)의 공격 스킬 코인 위력 +1', '· 전투 시작 시 모든 적에게 출혈 5, 출혈 횟수 3', '· 아군에 황제 소속이 있으면 매 턴 모든 적의 출혈을 1회 발동시키고 출혈 횟수 1 감소'] },
   { v: '23.9', date: '2026-12-05', items: ['🌌 진-진진종참: 초록빛 칼날이 화면 전체를 X자로 두 번 베어 공간을 갈라요'] },
@@ -9466,7 +9479,7 @@ function sushiOpen() {
 function sushiClose() {
   const el = document.getElementById('sushiShop'); if (el) el.style.display = 'none';
   sushiBgm.pause(); cancelAnimationFrame(sushi.raf); sushi.eating = null;
-  if (bgmOn) bgmPlay(false); // 식당에서 나오면 다시 배경음악
+  bgmSync(false); // 식당에서 나오면 다시 배경음악 (일시정지 중이면 그대로)
 }
 function sushiRender() {
   const el = document.getElementById('sushiShop'); if (!el) return;
@@ -9570,7 +9583,7 @@ const JOB_PIECES = [ // 모양 · 상자에 든 물건 · 상자 색
 ];
 let job = null;
 const jobBgm = new Audio(BGM_BASE + 'bgm_job.mp3'); jobBgm.loop = true; jobBgm.preload = 'none'; jobBgm.setAttribute('playsinline', ''); // 아르바이트 배경음악 (김치김치 스시스시 뱃노래 버전)
-function jobClose() { const M = document.getElementById('jobModal'); if (M) M.style.display = 'none'; jobBgm.pause(); if (bgmOn) bgmPlay(false); } // 창고에서 나오면 다시 로비 음악
+function jobClose() { const M = document.getElementById('jobModal'); if (M) M.style.display = 'none'; jobBgm.pause(); bgmSync(false); } // 창고에서 나오면 다시 로비 음악
 const jobTiles = {};
 function jobTile(k, cs) { // 물건 상자 한 칸 그림을 미리 만들어 둠 (렉 방지): 골판지 상자 · 테이프 · 물건 라벨 · 입체 음영
   const key = k + '@' + cs; if (jobTiles[key]) return jobTiles[key];
