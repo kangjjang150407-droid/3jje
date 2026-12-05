@@ -8015,6 +8015,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '24.9', date: '2026-12-05', items: ['🧹 아르바이트 조작 버튼 다시 추가: ◀ 왼쪽 · ⟳ 회전 · ▶ 오른쪽 · ⤓ 바로 내리기 (한 칸씩 아래로 가는 버튼은 빼고) · 화면 터치 조작은 그대로', '❓ 튜토리얼 ⑯ 아르바이트 조작 설명 수정'] },
   { v: '24.8', date: '2026-12-05', items: ['🌶 마라탕 토핑 이름 변경: 스팸(런천미트) → 수팸'] },
   { v: '24.7', date: '2026-12-05', items: ['🔥 마라탕 맵기 단계 선택: 0 · 1 · 2 · 3 · 4 · 5 · 💀100단계 (1단계마다 🪙 +10,000 · 100단계 +1,000,000)', '🍲 맵기에 따라 국물 색이 달라져요: 0단계 뽀얀 백탕 → 단계마다 새빨갛게 · 고추 · 고춧가루 증가 · 100단계는 펄펄 끓는 지옥 국물'] },
   { v: '24.6', date: '2026-12-05', items: ['🌶 중식 메뉴에 마라탕 추가: 토핑을 직접 골라 담아요 (면·떡 · 두부 · 채소 · 버섯 · 어묵·완자 · 고기·해산물 84종)', '🪙 기본 100,000 + 토핑 하나당 10,000 · 토핑 5개마다 호감도 +1 · 고른 토핑이 그릇에 그대로 담겨요 · 지난번 고른 토핑 기억'] },
@@ -8272,7 +8273,7 @@ const TUTORIAL = [
   { sel: '#dungeonBtn', t: '⑬ 던전', d: '<b>1~15층</b>을 차례로 올라가요. 층을 고르고 <b>🏰 던전 입장</b>을 누르면 레드 팀이 도전해요.<br>· 클리어하면 <b>층 × 100 코인</b>을 받아요.<br>· <b>주간 추가 보상</b>을 체크하면 주 1회 보상이 2배가 돼요.' },
   { sel: '#pvpBtn', t: '⑭ PVP', d: '· 내 레드 팀을 <b>방어 팀</b>으로 등록하면 다른 사람이 그 팀과 싸울 수 있어요.<br>· 다른 사람의 방어 팀에 도전해 이기면 <b>PVP 점수</b>가 오르고, 점수에 따라 <b>티어</b>와 시즌 보상이 달라져요.' },
   { sel: '#friendBtn', t: '⑮ 친구 · 채팅 · 우편함', d: '· <b>👥 친구</b>: 친구 코드로 추가하고, 하루 1번 코인 선물을 보내요. 친구가 <b>● 온라인</b>인지도 보여요.<br>· <b>💬 채팅</b>: 모두와 대화해요.<br>· <b>📬 우편함</b>: 이벤트 · 시즌 보상이 도착해요.<br>· <b>👤 프로필</b>: 닉네임 · 칭호 · 사진을 바꿔요.' },
-  { sel: '#sushiBtn', t: '⑯ 상점 · 식당 김치스시', d: '· <b>🛒 상점</b>: 이펙트 스킨 · 아티팩트 · 자아 변경권을 사요.<br>· <b>🍣 김치스시</b>: 음식을 사서 볼과 함께 먹으면 (ASMR) <b>호감도</b>가 올라요. 호감도만큼 <b>전투 시작 정신력</b>이 늘어나요. (최대 45 · 마이너스 코인 볼(강화한 윤지호 · 노윤 · 이건민 - 뒤틀린 맥동)은 반대로 내려가요)<br>· 각성 · 자아 변경한 볼도 원래 볼과 같은 호감도가 적용돼요.<br>· <b>🧹 아르바이트</b>: 김치스시 창고에 떨어지는 물건 상자를 빈틈없이 쌓아 한 줄을 채우면 정리돼요. <b>100점당 🪙 1,000</b> (화면 탭 = 회전 · 좌우로 끌기 = 이동 · 아래로 끌기 = 내리기 · 아래로 휙 = 바로 내리기 · PC는 방향키 · 스페이스)' },
+  { sel: '#sushiBtn', t: '⑯ 상점 · 식당 김치스시', d: '· <b>🛒 상점</b>: 이펙트 스킨 · 아티팩트 · 자아 변경권을 사요.<br>· <b>🍣 김치스시</b>: 음식을 사서 볼과 함께 먹으면 (ASMR) <b>호감도</b>가 올라요. 호감도만큼 <b>전투 시작 정신력</b>이 늘어나요. (최대 45 · 마이너스 코인 볼(강화한 윤지호 · 노윤 · 이건민 - 뒤틀린 맥동)은 반대로 내려가요)<br>· 각성 · 자아 변경한 볼도 원래 볼과 같은 호감도가 적용돼요.<br>· <b>🧹 아르바이트</b>: 김치스시 창고에 떨어지는 물건 상자를 빈틈없이 쌓아 한 줄을 채우면 정리돼요. <b>100점당 🪙 1,000</b> (아래 버튼 ◀ ⟳ ▶ ⤓ 또는 화면 탭 = 회전 · 좌우로 끌기 = 이동 · 아래로 끌기 = 내리기 · 아래로 휙 = 바로 내리기 · PC는 방향키 · 스페이스)' },
   { t: '⑰ 그 밖의 기능', d: '· <b>배속</b>: 0.5x ~ 32x로 전투 속도를 바꿔요.<br>· <b>⏺ 녹화</b>: 전투를 영상으로 저장해요.<br>· <b>⚙ 그래픽 설정</b>: 렉이 걸리면 품질·해상도를 낮춰 보세요.<br>· <b>🧪 테스트 모드</b>: 체력·상태이상을 직접 바꾸고 스킬을 바로 써볼 수 있어요.<br>· 맨 아래 <b>캐릭터 정보</b>에서 모든 스킬과 효과 설명을 볼 수 있어요.' },
   { sel: '#tutBtn', t: '준비 끝!', d: '이제 팀을 짜고 <b>▶ 전투 시작</b>을 눌러 보세요.<br>이 튜토리얼은 <b>❓ 튜토리얼</b> 버튼으로 언제든 다시 볼 수 있고, 새로 바뀐 내용은 <b>📋 패치 노트</b>에서 확인할 수 있어요.' },
 ];
@@ -9865,7 +9866,8 @@ function jobOpen() {
         <div style="width:96px;font-size:11px;line-height:1.55;color:#d8c0a0"><div style="color:#aa9;margin-bottom:2px">다음 상자</div><canvas id="jobNext" width="72" height="44" style="background:#2a1a0e;border-radius:6px;border:1px solid #5a3a1a"></canvas><div id="jobHud" style="margin-top:6px"></div>
           <div style="color:#776;margin-top:6px;font-size:10px">상자를 빈틈없이 쌓아 한 줄을 채우면 정리돼요. 100점당 🪙 1,000<br>PC: 방향키 · ↑ 회전 · 스페이스 바로 내리기</div></div>
       </div>
-      <div style="color:#a08a6a;font-size:11px;text-align:center;margin-top:6px">탭 = 회전 · 좌우로 끌기 = 이동 · 아래로 끌기 = 내리기 · 아래로 휙 = 바로 내리기</div></div>`;
+      <div style="display:flex;gap:6px;margin-top:8px">${[['left', '◀', '왼쪽'], ['rot', '⟳', '회전'], ['right', '▶', '오른쪽'], ['drop', '⤓', '바로 내리기']].map(([id, t, l]) => `<button data-j="${id}" aria-label="${l}" style="flex:1;padding:12px 0;font-size:22px;font-weight:800;border-radius:12px;border:2px solid #8a5a2a;background:linear-gradient(180deg,#5a3a1a,#2e1c0c);color:#ffe0b0;box-shadow:0 3px 0 #1a0e04;touch-action:none">${t}</button>`).join('')}</div>
+      <div style="color:#a08a6a;font-size:10px;text-align:center;margin-top:5px">버튼 또는 화면 터치 (탭 = 회전 · 좌우로 끌기 = 이동 · 아래로 끌기 = 내리기 · 아래로 휙 = 바로 내리기)</div></div>`;
     document.body.appendChild(M);
     let rep = null; const stopRep = () => { if (rep) { clearTimeout(rep.t); clearInterval(rep.i); rep = null; } };
     const act = a => { if (!job || job.over) return; if (a === 'left') jobMove(-1, 0); else if (a === 'right') jobMove(1, 0); else if (a === 'down') { if (!jobMove(0, 1)) jobLock(); else job.t = 0; } else if (a === 'rot') jobRotate(); else if (a === 'drop') jobDrop(); jobHud(); };
@@ -9873,7 +9875,7 @@ function jobOpen() {
       if (a === 'quit') { if (job && !job.over) jobOver(); return; }
       if (a === 'close') { jobClose(); return; }
       if (a === 'again') { jobStart(); return; }
-      act(a); stopRep(); if (a === 'left' || a === 'right' || a === 'down') rep = { t: setTimeout(() => { rep && (rep.i = setInterval(() => act(a), 60)); }, 220) }; });
+      act(a); stopRep(); if (a === 'left' || a === 'right') rep = { t: setTimeout(() => { rep && (rep.i = setInterval(() => act(a), 60)); }, 220) }; });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) M.addEventListener(ev, stopRep);
     // 화면 터치: 탭 = 회전 · 좌우로 끌기 = 이동 · 아래로 빠르게 쓸기 = 바로 내리기
     const cvE = M.querySelector('#jobCv'); let tp = null;
@@ -9884,7 +9886,7 @@ function jobOpen() {
   }
   M.style.display = 'flex';
   bgmPause(); if (bgmOn && !muted) { try { jobBgm.currentTime = 0; } catch (e) {} const pr = jobBgm.play(); if (pr && pr.catch) pr.catch(() => {}); }
-  const cs = Math.max(14, Math.min(30, Math.floor(Math.min((window.innerWidth - 150) / JOB_W, (window.innerHeight - 130) / JOB_H))));
+  const cs = Math.max(14, Math.min(30, Math.floor(Math.min((window.innerWidth - 150) / JOB_W, (window.innerHeight - 200) / JOB_H))));
   const cvE = M.querySelector('#jobCv'), pr = Math.min(2, window.devicePixelRatio || 1); cvE.width = JOB_W * cs * pr; cvE.height = JOB_H * cs * pr; cvE.style.width = JOB_W * cs + 'px'; cvE.style.height = JOB_H * cs + 'px';
   if (!job || job.over) { job = job || {}; job.cs = cs; jobStart(); } else job.cs = cs;
   job.pr = pr; job.last = performance.now();
