@@ -7920,8 +7920,9 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '23.2', date: '2026-12-05', items: ['🧹 아르바이트: 아래 조작 버튼 제거 → 화면 터치로 조작 (탭 회전 · 좌우로 끌기 이동 · 아래로 끌기 내리기 · 아래로 휙 바로 내리기) · 그만큼 창고 화면이 커졌어요', '❓ 튜토리얼 ⑯ 아르바이트 조작 설명 수정'] },
   { v: '23.1', date: '2026-12-05', items: ['🎵 아르바이트 전용 배경음악 추가 (창고 정리 중에만 재생 · 나오면 다시 로비 음악)', '🧹 아르바이트 창에 ✕ 버튼 추가 (닫으면 일시정지 · 다시 열면 이어서)'] },
-  { v: '23.0', date: '2026-12-05', items: ['🧹 아르바이트 추가: 김치스시 창고 정리 — 떨어지는 물건 상자(🥢 🍱 🍣 🍤 🐟 🌶 🍙)를 쌓아 한 줄을 채우면 정리돼요', '💰 100점당 🪙 1,000 · 한 번에 1줄 10점 · 2줄 30점 · 3줄 50점 · 4줄 80점 (단계가 오를수록 점수 배수 · 속도 증가) · 퇴근하거나 상자가 꽉 차면 시급을 받아요', '📱 모바일 버튼 (◀ ⟳ ▶ ▼ ⤓) · 화면 탭 회전 · 끌어서 이동 · 아래로 쓸어 바로 내리기 · PC는 방향키 · 스페이스', '❓ 튜토리얼 ⑯에 아르바이트 설명 추가'] },
+  { v: '23.0', date: '2026-12-05', items: ['🧹 아르바이트 추가: 김치스시 창고 정리 — 떨어지는 물건 상자(🥢 🍱 🍣 🍤 🐟 🌶 🍙)를 쌓아 한 줄을 채우면 정리돼요', '💰 100점당 🪙 1,000 · 한 번에 1줄 10점 · 2줄 30점 · 3줄 50점 · 4줄 80점 (단계가 오를수록 점수 배수 · 속도 증가) · 퇴근하거나 상자가 꽉 차면 시급을 받아요', '📱 화면 탭 회전 · 끌어서 이동 · 아래로 쓸어 바로 내리기 · PC는 방향키 · 스페이스', '❓ 튜토리얼 ⑯에 아르바이트 설명 추가'] },
   { v: '22.9', date: '2026-12-05', items: ['🛒 곽시율 스킨 사슬의 묶인 주먹: 사슬 색을 노란색으로 변경'] },
   { v: '22.8', date: '2026-12-05', items: ['🛒 새 스킨: 곽시율 이펙트 스킨 — 사슬의 묶인 주먹 (🪙 2,000) · 보라색 주먹을 쇠사슬이 감아 묶고 손목 쇠고랑에서 사슬이 끌려와요'] },
   { v: '22.7', date: '2026-12-05', items: ['🎞 스킨 미리 보기에서 이펙트 애니메이션이 움직여요 (전투 시작 전에도 재생 · 팝업이 열려 있는 동안 자동 반복)'] },
@@ -8160,7 +8161,7 @@ const TUTORIAL = [
   { sel: '#dungeonBtn', t: '⑬ 던전', d: '<b>1~15층</b>을 차례로 올라가요. 층을 고르고 <b>🏰 던전 입장</b>을 누르면 레드 팀이 도전해요.<br>· 클리어하면 <b>층 × 100 코인</b>을 받아요.<br>· <b>주간 추가 보상</b>을 체크하면 주 1회 보상이 2배가 돼요.' },
   { sel: '#pvpBtn', t: '⑭ PVP', d: '· 내 레드 팀을 <b>방어 팀</b>으로 등록하면 다른 사람이 그 팀과 싸울 수 있어요.<br>· 다른 사람의 방어 팀에 도전해 이기면 <b>PVP 점수</b>가 오르고, 점수에 따라 <b>티어</b>와 시즌 보상이 달라져요.' },
   { sel: '#friendBtn', t: '⑮ 친구 · 채팅 · 우편함', d: '· <b>👥 친구</b>: 친구 코드로 추가하고, 하루 1번 코인 선물을 보내요. 친구가 <b>● 온라인</b>인지도 보여요.<br>· <b>💬 채팅</b>: 모두와 대화해요.<br>· <b>📬 우편함</b>: 이벤트 · 시즌 보상이 도착해요.<br>· <b>👤 프로필</b>: 닉네임 · 칭호 · 사진을 바꿔요.' },
-  { sel: '#sushiBtn', t: '⑯ 상점 · 식당 김치스시', d: '· <b>🛒 상점</b>: 이펙트 스킨 · 아티팩트 · 자아 변경권을 사요.<br>· <b>🍣 김치스시</b>: 음식을 사서 볼과 함께 먹으면 (ASMR) <b>호감도</b>가 올라요. 호감도만큼 <b>전투 시작 정신력</b>이 늘어나요. (최대 45 · 마이너스 코인 볼(강화한 윤지호 · 노윤 · 이건민 - 뒤틀린 맥동)은 반대로 내려가요)<br>· 각성 · 자아 변경한 볼도 원래 볼과 같은 호감도가 적용돼요.<br>· <b>🧹 아르바이트</b>: 김치스시 창고에 떨어지는 물건 상자를 빈틈없이 쌓아 한 줄을 채우면 정리돼요. <b>100점당 🪙 1,000</b> (◀ ▶ 이동 · ⟳ 회전 · ▼ 내리기 · ⤓ 바로 내리기 · 화면 탭 = 회전 · 좌우로 끌기 = 이동)' },
+  { sel: '#sushiBtn', t: '⑯ 상점 · 식당 김치스시', d: '· <b>🛒 상점</b>: 이펙트 스킨 · 아티팩트 · 자아 변경권을 사요.<br>· <b>🍣 김치스시</b>: 음식을 사서 볼과 함께 먹으면 (ASMR) <b>호감도</b>가 올라요. 호감도만큼 <b>전투 시작 정신력</b>이 늘어나요. (최대 45 · 마이너스 코인 볼(강화한 윤지호 · 노윤 · 이건민 - 뒤틀린 맥동)은 반대로 내려가요)<br>· 각성 · 자아 변경한 볼도 원래 볼과 같은 호감도가 적용돼요.<br>· <b>🧹 아르바이트</b>: 김치스시 창고에 떨어지는 물건 상자를 빈틈없이 쌓아 한 줄을 채우면 정리돼요. <b>100점당 🪙 1,000</b> (화면 탭 = 회전 · 좌우로 끌기 = 이동 · 아래로 끌기 = 내리기 · 아래로 휙 = 바로 내리기 · PC는 방향키 · 스페이스)' },
   { t: '⑰ 그 밖의 기능', d: '· <b>배속</b>: 0.5x ~ 32x로 전투 속도를 바꿔요.<br>· <b>⏺ 녹화</b>: 전투를 영상으로 저장해요.<br>· <b>⚙ 그래픽 설정</b>: 렉이 걸리면 품질·해상도를 낮춰 보세요.<br>· <b>🧪 테스트 모드</b>: 체력·상태이상을 직접 바꾸고 스킬을 바로 써볼 수 있어요.<br>· 맨 아래 <b>캐릭터 정보</b>에서 모든 스킬과 효과 설명을 볼 수 있어요.' },
   { sel: '#tutBtn', t: '준비 끝!', d: '이제 팀을 짜고 <b>▶ 전투 시작</b>을 눌러 보세요.<br>이 튜토리얼은 <b>❓ 튜토리얼</b> 버튼으로 언제든 다시 볼 수 있고, 새로 바뀐 내용은 <b>📋 패치 노트</b>에서 확인할 수 있어요.' },
 ];
@@ -9519,16 +9520,15 @@ function jobOpen() {
   if (!M) {
     M = document.createElement('div'); M.id = 'jobModal';
     M.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(8,4,2,.82);display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none';
-    const B = (id, t) => `<button data-j="${id}" style="flex:1;padding:12px 0;font-size:20px;font-weight:800;border-radius:10px;touch-action:none">${t}</button>`;
     M.innerHTML = `<div style="background:#1a0f08;border:1px solid #8a5a2a;border-radius:14px;padding:10px;box-sizing:border-box;max-width:100%;box-shadow:0 10px 40px #000">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="color:#ffc890;font-size:14px;flex:1">🧹 김치스시 창고 정리 아르바이트</b><button data-j="quit" style="padding:5px 10px;font-size:12px">퇴근하기</button><button data-j="close" style="padding:5px 10px;font-size:12px">✕</button></div>
       <div style="display:flex;gap:8px;align-items:flex-start">
         <div style="position:relative"><canvas id="jobCv" style="display:block;border-radius:6px;border:2px solid #5a3a1a;background:#2a1a0e"></canvas>
           <div id="jobOver" style="position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.72);border-radius:6px;padding:10px;text-align:center"><div style="color:#ffe0a0;font-weight:800;font-size:14px;line-height:1.5"></div><button data-j="again" style="padding:10px 16px;font-size:14px;font-weight:800">🔁 다시 출근</button><button data-j="close" style="padding:8px 16px;font-size:13px">닫기</button></div></div>
         <div style="width:96px;font-size:11px;line-height:1.55;color:#d8c0a0"><div style="color:#aa9;margin-bottom:2px">다음 상자</div><canvas id="jobNext" width="72" height="44" style="background:#2a1a0e;border-radius:6px;border:1px solid #5a3a1a"></canvas><div id="jobHud" style="margin-top:6px"></div>
-          <div style="color:#776;margin-top:6px;font-size:10px">상자를 빈틈없이 쌓아 한 줄을 채우면 정리돼요. 100점당 🪙 1,000</div></div>
+          <div style="color:#776;margin-top:6px;font-size:10px">상자를 빈틈없이 쌓아 한 줄을 채우면 정리돼요. 100점당 🪙 1,000<br>PC: 방향키 · ↑ 회전 · 스페이스 바로 내리기</div></div>
       </div>
-      <div style="display:flex;gap:6px;margin-top:8px">${B('left', '◀')}${B('rot', '⟳')}${B('right', '▶')}${B('down', '▼')}${B('drop', '⤓')}</div></div>`;
+      <div style="color:#a08a6a;font-size:11px;text-align:center;margin-top:6px">탭 = 회전 · 좌우로 끌기 = 이동 · 아래로 끌기 = 내리기 · 아래로 휙 = 바로 내리기</div></div>`;
     document.body.appendChild(M);
     let rep = null; const stopRep = () => { if (rep) { clearTimeout(rep.t); clearInterval(rep.i); rep = null; } };
     const act = a => { if (!job || job.over) return; if (a === 'left') jobMove(-1, 0); else if (a === 'right') jobMove(1, 0); else if (a === 'down') { if (!jobMove(0, 1)) jobLock(); else job.t = 0; } else if (a === 'rot') jobRotate(); else if (a === 'drop') jobDrop(); jobHud(); };
@@ -9540,14 +9540,14 @@ function jobOpen() {
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) M.addEventListener(ev, stopRep);
     // 화면 터치: 탭 = 회전 · 좌우로 끌기 = 이동 · 아래로 빠르게 쓸기 = 바로 내리기
     const cvE = M.querySelector('#jobCv'); let tp = null;
-    cvE.addEventListener('pointerdown', e => { tp = { x: e.clientX, y: e.clientY, mx: 0, t: performance.now(), moved: false }; });
-    cvE.addEventListener('pointermove', e => { if (!tp || !job) return; const dx = e.clientX - tp.x - tp.mx * job.cs; if (Math.abs(dx) >= job.cs * 0.8) { const s2 = Math.sign(dx); act(s2 > 0 ? 'right' : 'left'); tp.mx += s2; tp.moved = true; } });
-    cvE.addEventListener('pointerup', e => { if (!tp) return; const dy = e.clientY - tp.y, dt2 = performance.now() - tp.t; if (dy > job.cs * 2 && dt2 < 350) act('drop'); else if (!tp.moved && Math.abs(dy) < 10) act('rot'); tp = null; });
+    cvE.addEventListener('pointerdown', e => { e.preventDefault(); try { cvE.setPointerCapture(e.pointerId); } catch (e2) {} tp = { x: e.clientX, y: e.clientY, mx: 0, my: 0, t: performance.now(), moved: false }; });
+    cvE.addEventListener('pointermove', e => { if (!tp || !job) return; const dx = e.clientX - tp.x - tp.mx * job.cs; if (Math.abs(dx) >= job.cs * 0.8) { const s2 = Math.sign(dx); act(s2 > 0 ? 'right' : 'left'); tp.mx += s2; tp.moved = true; } const dy = e.clientY - tp.y - tp.my * job.cs; if (dy >= job.cs && performance.now() - tp.t > 160) { act('down'); tp.my++; tp.moved = true; } });
+    cvE.addEventListener('pointerup', e => { if (!tp) return; const dy = e.clientY - tp.y, dt2 = performance.now() - tp.t; if (dy > job.cs * 2 && dt2 < 300) act('drop'); else if (!tp.moved && Math.abs(dy) < 10) act('rot'); tp = null; });
     window.addEventListener('keydown', e => { if (M.style.display === 'none' || !job) return; const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'rot', KeyX: 'rot', KeyZ: 'rot', Space: 'drop' }[e.code]; if (!k) return; e.preventDefault(); e.stopPropagation(); act(k); }, true);
   }
   M.style.display = 'flex';
   bgmPause(); if (bgmOn && !muted) { try { jobBgm.currentTime = 0; } catch (e) {} const pr = jobBgm.play(); if (pr && pr.catch) pr.catch(() => {}); }
-  const cs = Math.max(14, Math.min(30, Math.floor(Math.min((window.innerWidth - 150) / JOB_W, (window.innerHeight - 190) / JOB_H))));
+  const cs = Math.max(14, Math.min(30, Math.floor(Math.min((window.innerWidth - 150) / JOB_W, (window.innerHeight - 130) / JOB_H))));
   const cvE = M.querySelector('#jobCv'), pr = Math.min(2, window.devicePixelRatio || 1); cvE.width = JOB_W * cs * pr; cvE.height = JOB_H * cs * pr; cvE.style.width = JOB_W * cs + 'px'; cvE.style.height = JOB_H * cs + 'px';
   if (!job || job.over) { job = job || {}; job.cs = cs; jobStart(); } else job.cs = cs;
   job.pr = pr; job.last = performance.now();
