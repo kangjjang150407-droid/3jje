@@ -8016,6 +8016,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '24.8', date: '2026-12-05', items: ['🌶 마라탕 토핑 이름 변경: 스팸(런천미트) → 수팸'] },
   { v: '24.7', date: '2026-12-05', items: ['🔥 마라탕 맵기 단계 선택: 0 · 1 · 2 · 3 · 4 · 5 · 💀100단계 (1단계마다 🪙 +10,000 · 100단계 +1,000,000)', '🍲 맵기에 따라 국물 색이 달라져요: 0단계 뽀얀 백탕 → 단계마다 새빨갛게 · 고추 · 고춧가루 증가 · 100단계는 펄펄 끓는 지옥 국물'] },
   { v: '24.6', date: '2026-12-05', items: ['🌶 중식 메뉴에 마라탕 추가: 토핑을 직접 골라 담아요 (면·떡 · 두부 · 채소 · 버섯 · 어묵·완자 · 고기·해산물 84종)', '🪙 기본 100,000 + 토핑 하나당 10,000 · 토핑 5개마다 호감도 +1 · 고른 토핑이 그릇에 그대로 담겨요 · 지난번 고른 토핑 기억'] },
   { v: '24.5', date: '2026-12-05', items: ['🍣 김치스시 메뉴에 수팸구이 추가 (🪙 300,000 · 호감도 +5 · 노릇하게 구운 햄 4장 · 철판 지글지글 ASMR)'] },
@@ -9062,7 +9063,7 @@ const MALA_TOPS = [ // [이름, 모양, 색, 보조색]
   { cat: '두부·콩류', icon: '🧈', items: [['푸주', 'fuju', '#e8c070'], ['건두부(포두부)', 'sheet', '#f4e4b8'], ['두부피', 'sheet', '#f0d898'], ['유부', 'cube', '#e0a040'], ['유부주머니', 'pouch', '#d89838'], ['얼린두부', 'cubeH', '#f4ecd8'], ['순두부', 'soft', '#fbf6ea'], ['두부면', 'noodle', '#f8f0dc', 4]] },
   { cat: '채소류', icon: '🥬', items: [['청경채', 'leaf', '#4aa83a', '#d8f0c0'], ['알배추', 'leaf', '#e8f0b0', '#fbfbe8'], ['숙주', 'sprout', '#f8f8e8'], ['콩나물', 'sprout', '#f8f8e8', '#f8e040'], ['연근', 'lotus', '#f4ead8'], ['감자', 'disc', '#f0d890'], ['고구마', 'disc', '#f8d070', '#a04060'], ['단호박', 'wedge', '#ffa830', '#3a7a2a'], ['옥수수', 'corn', '#ffd030'], ['시금치', 'leaf', '#2a8a2a', '#a0d080'], ['쑥갓', 'frill', '#3a9a3a'], ['케일', 'frill', '#2a6a3a'], ['비타민', 'leaf', '#2a7a2a', '#9ad07a'], ['고수', 'frill', '#5ac04a'], ['죽순', 'bamboo', '#f0e0a8'], ['브로콜리', 'broc', '#3a8a2a'], ['양배추', 'leaf', '#c8e8a0', '#f0f8e0'], ['파', 'scallion', '#4ab83a'], ['양파', 'ring', '#f4e8f0'], ['다시마', 'sheet', '#2a3a1a']] },
   { cat: '버섯류', icon: '🍄', items: [['목이버섯', 'woodear', '#2a1a14'], ['백목이버섯(은이버섯)', 'woodear', '#f8f0e0'], ['팽이버섯', 'enoki', '#f8f4e8'], ['새송이버섯', 'king', '#f0e4c8'], ['느타리버섯', 'oyster', '#b0a090'], ['표고버섯', 'shiitake', '#7a4a2a'], ['만가닥버섯', 'shimeji', '#d8c0a0']] },
-  { cat: '어묵·완자·가공육', icon: '🍢', items: [['치즈 피쉬볼', 'ball', '#f4ecdc', '#ffd23a'], ['크랩 피쉬볼', 'ball', '#f4ecdc', '#ff6a4a'], ['성게알 피쉬볼', 'ball', '#f4ecdc', '#ffa020'], ['오징어 피쉬볼', 'ball', '#ece4dc', '#6a4a6a'], ['문어 피쉬볼', 'ball', '#f0dcd8', '#a03a5a'], ['고기 피쉬볼', 'ball', '#c89878', '#8a5a3a'], ['새우완자', 'ball', '#ffb898', '#ff7a5a'], ['소고기완자', 'ball', '#8a5a3a'], ['어묵', 'fishcake', '#e8b878'], ['유부어묵', 'fishcake', '#c8803a'], ['게맛살', 'crab', '#ff4a3a'], ['비엔나소시지', 'sausage', '#c8603a'], ['스팸(런천미트)', 'spam', '#f0a0a0'], ['베이컨', 'bacon', '#d06050'], ['물만두', 'dumpling', '#f8f4ec'], ['군만두', 'dumpling', '#e8b060', '#a0601a']] },
+  { cat: '어묵·완자·가공육', icon: '🍢', items: [['치즈 피쉬볼', 'ball', '#f4ecdc', '#ffd23a'], ['크랩 피쉬볼', 'ball', '#f4ecdc', '#ff6a4a'], ['성게알 피쉬볼', 'ball', '#f4ecdc', '#ffa020'], ['오징어 피쉬볼', 'ball', '#ece4dc', '#6a4a6a'], ['문어 피쉬볼', 'ball', '#f0dcd8', '#a03a5a'], ['고기 피쉬볼', 'ball', '#c89878', '#8a5a3a'], ['새우완자', 'ball', '#ffb898', '#ff7a5a'], ['소고기완자', 'ball', '#8a5a3a'], ['어묵', 'fishcake', '#e8b878'], ['유부어묵', 'fishcake', '#c8803a'], ['게맛살', 'crab', '#ff4a3a'], ['비엔나소시지', 'sausage', '#c8603a'], ['수팸', 'spam', '#f0a0a0'], ['베이컨', 'bacon', '#d06050'], ['물만두', 'dumpling', '#f8f4ec'], ['군만두', 'dumpling', '#e8b060', '#a0601a']] },
   { cat: '고기·해산물', icon: '🥩', items: [['우삼겹', 'meat', '#c83a3a', '#fbe0e0'], ['소고기 목심', 'meat', '#a8302a', '#e8b0a8'], ['양고기', 'meat', '#b04a3a', '#f8e8d8'], ['돼지고기', 'meat', '#e8a090', '#fbf0e8'], ['닭고기', 'chicken', '#f4dcc0'], ['새우', 'shrimp', '#ff7a4a'], ['오징어', 'squid', '#fbf4ea'], ['주꾸미', 'octo', '#c85a6a'], ['홍합', 'mussel', '#1a1a2a', '#ffa060'], ['바지락', 'clam', '#c8b8a0', '#f8e0c0'], ['솔방울오징어', 'pinecone', '#fbe8dc'], ['천엽', 'tripe', '#8a8478']] },
 ];
 const MALA_BY = {}; MALA_TOPS.forEach(g => g.items.forEach(it => { MALA_BY[it[0]] = it; }));
@@ -9707,7 +9708,7 @@ function sushiClick(e) {
   if (x === 'buy') {
     const m = SUSHI_MENU.find(v => v.id === b.dataset.m), k = sushi.sel; if (!m || sushi.eating) return;
     if (save.coins < m.price) return toast(`코인이 부족해요 (필요 ${m.price.toLocaleString()}, 보유 ${save.coins.toLocaleString()})`);
-    if (m.mala) { sushi.malaPick = new Set((save.malaLast || []).filter(n => MALA_BY[n])); sushi.malaSpice = MALA_SPICE.includes(save.malaSpice) ? save.malaSpice : 1; sushi.choose = null; sushiRender(); return malaPreview(); } // 마라탕: 토핑 고르기 창
+    if (m.mala) { sushi.malaPick = new Set((save.malaLast || []).map(n => n === '스팸(런천미트)' ? '수팸' : n).filter(n => MALA_BY[n])); sushi.malaSpice = MALA_SPICE.includes(save.malaSpice) ? save.malaSpice : 1; sushi.choose = null; sushiRender(); return malaPreview(); } // 마라탕: 토핑 고르기 창 (예전 이름 '스팸(런천미트)'으로 저장된 토핑은 수팸으로 이어서)
     if (m.id === 'tangsuyuk' && !b.dataset.v) { sushi.choose = m.id; return sushiRender(); } // 탕수육: 부먹 · 찍먹 고르기
     save.coins -= m.price; persist(); try { renderStones(); } catch (e2) {}
     sushi.choose = null;
