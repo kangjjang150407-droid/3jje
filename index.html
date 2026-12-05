@@ -4035,6 +4035,15 @@ function hitCoin(u, t, pow, i, heads, crit) {
     slashes.push({ bite: true, x: t.x, y: t.y, tr: t.r, ang, big, life: 0.8, max: 0.8 });
     for (let k = 0; k < Math.round(10 * QUALITY) + 3; k++) { const a = ang + rand(-1.3, 1.3), sp = rand(200, 620); particles.push({ x: t.x, y: t.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: rand(0.35, 0.7), max: 0.7, size: rand(3, 8), color: Math.random() < 0.7 ? '#c8001a' : '#ff4a5a', drag: 0.93, g: 520, kind: 'glow', rot: 0 }); }
     shake = Math.max(shake, big ? 18 : 12); if (big) doFlash('#c8001a', 0.25);
+  } else if (f.type === 'scorchDummy') {
+    // 작열 과녁: 붉고 주황빛의 총알이 발사돼 꽂힘 (총구 섬광 · 예광탄 꼬리 · 착탄 불꽃)
+    const ang = Math.atan2(t.y - f.y, t.x - f.x), big = u.sk === 'sdThrust';
+    slashes.push({ scBullet: true, fx: f.x + Math.cos(ang) * f.r, fy: f.y + Math.sin(ang) * f.r, x: t.x, y: t.y, tr: t.r, ang: ang + rand(-0.04, 0.04), big, life: big ? 0.55 : 0.42, max: big ? 0.55 : 0.42 });
+    shake = Math.max(shake, big ? 12 : 6);
+  } else if (f.type === 'servant') {
+    // 황제의 하인: 붉은 수선가위가 벌어졌다가 싹둑 잘라냄
+    const ang = Math.atan2(t.y - f.y, t.x - f.x) + rand(-0.6, 0.6) + Math.PI / 2, big = u.sk === 'svDone';
+    slashes.push({ svScissor: true, x: t.x, y: t.y, tr: t.r, ang, big, life: big ? 0.75 : 0.55, max: big ? 0.75 : 0.55, seed: Math.random() });
   } else if (f.type === 'targetking') {
     // 과녁의 왕: 금빛 조준선이 대상을 잡고 → 과녁 모양 충격
     slashes.push({ reticle: true, x: t.x, y: t.y, fx: f.x, fy: f.y, tr: t.r, life: 0.8, max: 0.8, seed: Math.random() });
@@ -6467,6 +6476,48 @@ function render() {
       }
       ctx.restore(); continue;
     }
+    if (sl.scBullet) {
+      // 작열 과녁 총알: 0~35% 총구 섬광 + 예광탄이 날아감 → 착탄 섬광 · 불꽃 · 그을음
+      const FLY = 0.35, k = Math.min(1, p / FLY), dx = Math.cos(sl.ang), dy = Math.sin(sl.ang), dist = Math.hypot(sl.x - sl.fx, sl.y - sl.fy) - sl.tr * 0.6, hx = sl.fx + dx * dist * k, hy = sl.fy + dy * dist * k, W2 = sl.big ? 1.6 : 1;
+      ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+      if (p < 0.2) { const a = 1 - p / 0.2; ctx.globalAlpha = a; ctx.drawImage(glow('#ff8a2a'), sl.fx - 30 * W2, sl.fy - 30 * W2, 60 * W2, 60 * W2); ctx.fillStyle = '#fff2b0'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 * W2 : 22 * W2 * a + 6, aa = sl.ang + i * Math.PI / 5; ctx.lineTo(sl.fx + Math.cos(aa) * r, sl.fy + Math.sin(aa) * r); } ctx.closePath(); ctx.fill(); } // 총구 섬광
+      if (p < FLY + 0.12) { const fade = p < FLY ? 1 : 1 - (p - FLY) / 0.12, tail = Math.min(dist * k, 160 * W2), tx = hx - dx * tail, ty = hy - dy * tail;
+        const g = ctx.createLinearGradient(tx, ty, hx, hy); g.addColorStop(0, 'rgba(160,20,0,0)'); g.addColorStop(0.6, 'rgba(255,90,20,0.75)'); g.addColorStop(1, 'rgba(255,230,150,1)');
+        ctx.globalAlpha = fade; ctx.strokeStyle = g; ctx.lineWidth = 7 * W2; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke(); ctx.lineWidth = 2.5 * W2; ctx.strokeStyle = '#fff4d0'; ctx.beginPath(); ctx.moveTo(hx - dx * tail * 0.35, hy - dy * tail * 0.35); ctx.lineTo(hx, hy); ctx.stroke(); // 예광탄 꼬리
+        if (p < FLY) { ctx.drawImage(glow('#ff6a1a'), hx - 18 * W2, hy - 18 * W2, 36 * W2, 36 * W2); ctx.save(); ctx.translate(hx, hy); ctx.rotate(sl.ang); ctx.fillStyle = '#ffd890'; ctx.beginPath(); ctx.ellipse(0, 0, 9 * W2, 3.2 * W2, 0, 0, TAU); ctx.fill(); ctx.restore(); } } // 탄두
+      if (p >= FLY) { const q = (p - FLY) / (1 - FLY), ix = sl.x - dx * sl.tr * 0.6, iy = sl.y - dy * sl.tr * 0.6;
+        if (!sl.hitFx) { sl.hitFx = true; for (let i = 0; i < Math.round((sl.big ? 26 : 14) * QUALITY) + 5; i++) { const aa = sl.ang + Math.PI + rand(-1.2, 1.2), sp = rand(220, 620); particles.push({ x: ix, y: iy, vx: Math.cos(aa) * sp, vy: Math.sin(aa) * sp, life: rand(0.2, 0.5), max: 0.5, size: rand(2, 4.5), color: Math.random() < 0.5 ? '#ffb040' : '#ff4a1a', drag: 0.9, g: 300 }); } if (sl.big) doFlash('#ff6a1a', 0.18); }
+        ctx.globalAlpha = Math.max(0, 1 - q * 1.6); ctx.drawImage(glow('#ff7a1a'), ix - sl.tr * 1.8 * W2, iy - sl.tr * 1.8 * W2, sl.tr * 3.6 * W2, sl.tr * 3.6 * W2);
+        ctx.globalAlpha = 1 - q; ctx.strokeStyle = '#ff9a3a'; ctx.lineWidth = 4 * (1 - q) + 0.5; ctx.beginPath(); ctx.arc(ix, iy, sl.tr * (0.3 + q * 1.4) * W2, 0, TAU); ctx.stroke();
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = (1 - q) * 0.6; ctx.fillStyle = '#2a0a00'; ctx.beginPath(); ctx.arc(ix, iy, 6 * W2, 0, TAU); ctx.fill(); } // 착탄 · 그을음
+      ctx.restore(); continue;
+    }
+    if (sl.svScissor) {
+      // 황제의 하인 수선가위: 0~45% 날이 벌어지며 다가옴 → 싹둑 닫힘 → 붉은 절단선 · 실밥이 흩날림
+      const SNAP = 0.45, op = p < SNAP ? 0.62 * (1 - Math.pow(p / SNAP, 3)) : 0, q = p < SNAP ? 0 : (p - SNAP) / (1 - SNAP), S2 = (sl.big ? 1.9 : 1.4) * Math.max(0.8, sl.tr / 34), L = 64 * S2;
+      const cx = sl.x - Math.cos(sl.ang) * L * 0.25 * (1 - Math.min(1, p / SNAP)), cy = sl.y - Math.sin(sl.ang) * L * 0.25 * (1 - Math.min(1, p / SNAP));
+      ctx.save();
+      if (p >= SNAP && !sl.snapFx) { sl.snapFx = true; shake = Math.max(shake, sl.big ? 16 : 9); if (sl.big) doFlash('#ff1a2a', 0.2);
+        for (let i = 0; i < Math.round((sl.big ? 22 : 12) * QUALITY) + 4; i++) { const aa = sl.ang + (Math.random() < 0.5 ? 0 : Math.PI) + rand(-0.5, 0.5), sp = rand(150, 480); particles.push({ x: sl.x, y: sl.y, vx: Math.cos(aa) * sp, vy: Math.sin(aa) * sp, life: rand(0.3, 0.6), max: 0.6, size: rand(1.5, 3.5), color: Math.random() < 0.6 ? '#ff2a3a' : '#ffd0d0', drag: 0.9, g: 260 }); } }
+      if (q > 0) { // 절단선
+        const len = sl.tr * 2.8 * S2 * Math.min(1, q * 3), a = 1 - q; ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+        const ex = Math.cos(sl.ang), ey = Math.sin(sl.ang);
+        ctx.globalAlpha = a * 0.7; ctx.strokeStyle = '#ff1a2a'; ctx.lineWidth = 10 * a + 1; ctx.beginPath(); ctx.moveTo(sl.x - ex * len / 2, sl.y - ey * len / 2); ctx.lineTo(sl.x + ex * len / 2, sl.y + ey * len / 2); ctx.stroke();
+        ctx.globalAlpha = a; ctx.strokeStyle = '#fff0f0'; ctx.lineWidth = 2.5 * a + 0.5; ctx.stroke();
+        ctx.globalAlpha = a * 0.8; ctx.drawImage(glow('#ff2a3a'), sl.x - sl.tr * 1.6, sl.y - sl.tr * 1.6, sl.tr * 3.2, sl.tr * 3.2);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      const al = p < SNAP ? Math.min(1, p / 0.12) : Math.max(0, 1 - q * 1.8);
+      if (al > 0) { ctx.globalAlpha = al; ctx.translate(cx, cy); ctx.rotate(sl.ang);
+        for (const sg of [-1, 1]) { ctx.save(); ctx.rotate(sg * op / 2); // 날 하나 (붉은 강철 · 하이라이트) + 손잡이 고리
+          const gb = ctx.createLinearGradient(0, -4 * S2, 0, 4 * S2); gb.addColorStop(0, '#ff8a8a'); gb.addColorStop(0.5, '#e0101e'); gb.addColorStop(1, '#6a0008');
+          ctx.fillStyle = gb; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, sg * -1.5 * S2); ctx.quadraticCurveTo(L * 0.55, sg * 6 * S2, 0, sg * 5 * S2); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,230,230,0.8)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(2 * S2, sg * 0.6 * S2); ctx.lineTo(L * 0.95, sg * -1.2 * S2); ctx.stroke();
+          ctx.strokeStyle = '#a00814'; ctx.lineWidth = 4 * S2; ctx.beginPath(); ctx.ellipse(-16 * S2, sg * 6 * S2, 9 * S2, 6 * S2, sg * 0.3, 0, TAU); ctx.stroke();
+          ctx.restore(); }
+        ctx.fillStyle = '#ffd860'; ctx.beginPath(); ctx.arc(0, 0, 3.2 * S2, 0, TAU); ctx.fill(); ctx.fillStyle = '#7a4a00'; ctx.beginPath(); ctx.arc(0, 0, 1.4 * S2, 0, TAU); ctx.fill(); } // 금빛 나사
+      ctx.restore(); continue;
+    }
     if (sl.reticle) {
       // 과녁의 왕: 레이저 조준(0~38%) → 금빛 화살 섬광 → 과녁 각인 + 왕관 충격파
       const AIM = 0.38, aim = Math.min(1, p / AIM), e = 1 - Math.pow(1 - aim, 3), hit = p < AIM ? 0 : (p - AIM) / (1 - AIM), rot = p * 5 + sl.seed * 6;
@@ -8239,6 +8290,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '25.5', date: '2026-12-05', items: ['🔥 작열 과녁 VFX: 붉고 주황빛의 총알이 발사돼요 (총구 섬광 · 예광탄 꼬리 · 착탄 불꽃 · 추진 베기는 더 크게)', '✂ 과녁 [황제의 하인] VFX: 붉은 수선가위가 벌어졌다가 싹둑 잘라내요 (붉은 절단선 · 실밥 · 완성 - [아보카도]는 더 크게)'] },
   { v: '25.4', date: '2026-12-05', items: ['☠ 던전 보스 층에 레이드 보스 등장: 25층 파멸의 케로베로스 · 30층 강우주 - 암흑진화 · 35층 과거의 강주원 · 40층 매워진 봉이 아빠 · 45층 묶인 왕 · 50층 묶인 왕 + 과거의 강주원 + 강우주 - 암흑진화 (체력은 레이드 그대로 · 레벨 · 방어만 던전 강화 · 황제의 하인 · 던전 과녁 호위)', '🏰 던전 전투가 던전 창 안에서 진행돼요: 전투 화면 · 일시정지 · 배속 · 최근 로그 · 끝나면 ▶ 다음 층 · 🔁 다시 도전 · 🗺 층 선택'] },
   { v: '25.3', date: '2026-12-05', items: ['🥑 던전 잡몹 추가: 과녁 [황제의 하인] (20층부터 1마리 · 28 · 36 · 44층마다 +1 · LV.60 · 체력 421 · 방어 레벨 70 · 내성 전부 0.5배 · 흐트러짐 70%) — 스탬핑 · 아보카도 흠질 · 완성 - [아보카도] · 패시브 황제에게 올려야하는 아보카도', '💍 던전 전용 아티팩트 2종 (던전에서만 발동): 황제에게 올리지 못한 아보카도 (황제의 하인 첫 처치 · 피해량 15% 회복 · 체력 50% 미만 피해량 +20%) · 심연의 등불 (던전 40층 클리어 · 가하는 피해량 +20% · 받는 피해량 -20%)'] },
   { v: '25.2', date: '2026-12-05', items: ['⚔ 전투력 추가: 볼마다 레벨 · 체력 · 강화 · 장착 아티팩트 · 자아 변경 · 호감도로 계산 (팀 전투력 = 앞의 5명 100% + 대기 인원 50%)', '🏰 던전 층마다 권장 전투력 표시 · 내 팀 전투력이 권장 이상이면 ⏩ 전투 스킵으로 바로 클리어 (보상 · 층 해금 · 클리어 횟수 · 주간 보상 인정 · 무피해 · 혼자 클리어 · 히든 보스 업적은 직접 싸워야 해요)'] },
