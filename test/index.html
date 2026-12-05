@@ -4013,7 +4013,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
     const gsl = { fire: true, pal: ['#0a3a14', '#2ad85a', '#a0ffb8', '#f0fff4'], img: saBranchImg, x: t.x, y: t.y, ang, dir: Math.random() < 0.5 ? 1 : -1, r: R, life: 0.7, max: 0.7, big, seed: Math.random() * 10 };
     if (sw && !sw.skip) Object.assign(gsl, { x: sw.x, y: sw.y, ang: sw.ang, r: sw.r, sweep: sw.sweep, life: 0.85, max: 0.85 });
     if (!big && (!sw || !sw.skip)) slashes.push(gsl);
-    if (u.sk === 'saEnd') spaceRiftFx(t, ang + rand(-0.6, 0.6), R, 'green'); // 진진종참: 공간이 갈라짐
+    if (u.sk === 'saEnd') { const dg = Math.atan2(H, W) * (Math.random() < 0.5 ? 1 : -1) + rand(-0.08, 0.08); spaceRiftFx(t, dg + (dg < 0 ? Math.PI : 0), R * 1.4, 'green', 1.0, true, Math.hypot(W, H) * 1.3); } // 진진종참: 화면을 대각선으로 가로질러 공간이 베이며 갈라짐
     if (u.sk === 'saTrue') { const a0 = ang + rand(-0.4, 0.4); spaceRiftFx(t, a0, R * 1.15, 'green', 1.05); spaceRiftFx(t, a0 + Math.PI / 2 + rand(-0.2, 0.2), R * 0.95, 'green', 1.05); } // 진-진진종참: 공간이 열십자로 갈라짐
     for (let k = 0; k < Math.round((big ? 18 : 9) * QUALITY) + 3; k++) { const a2 = ang + rand(-1.1, 1.1), v = rand(160, 460); particles.push({ x: t.x, y: t.y, vx: Math.cos(a2) * v, vy: Math.sin(a2) * v - 120, life: rand(0.5, 0.9), max: 0.9, size: rand(2.5, 5), color: Math.random() < 0.6 ? '#3ae8d0' : '#9affef', drag: 0.95, g: 520, kind: 'glow' }); } // 청록 술방울
     ring(t.x, t.y, '#2ad85a', t.r * (big ? 4 : 2.6), 0.45, big ? 10 : 6); shake = Math.max(shake, big ? 16 : 9);
@@ -6247,7 +6247,7 @@ function drawRiftBlade(sl, p, C) { // 공간참: 칼날 궤적이 금을 따라 
   const L = sl.L;
   if (p < 0.2) { // 칼날 궤적: 앞쪽 끝이 빠르게 지나가며 흰 섬광, 뒤로 붉은 잔광
     const q = Math.min(1, p / 0.12), hx = (q - 0.5) * L, tail = L * 0.45, a = 1 - Math.max(0, (p - 0.12) / 0.08);
-    const g = ctx.createLinearGradient(hx - tail, 0, hx, 0); g.addColorStop(0, 'rgba(255,40,70,0)'); g.addColorStop(0.7, C.edge); g.addColorStop(1, '#ffffff');
+    const g = ctx.createLinearGradient(hx - tail, 0, hx, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.7, C.edge); g.addColorStop(1, '#ffffff');
     ctx.globalAlpha = a; ctx.strokeStyle = g; ctx.lineWidth = Math.max(14, L / 70); ctx.beginPath(); ctx.moveTo(Math.max(-L / 2, hx - tail), 0); ctx.lineTo(hx, 0); ctx.stroke();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
     const gs = Math.max(1, L / 400); ctx.drawImage(glow('#ffffff'), hx - 30 * gs, -30 * gs, 60 * gs, 60 * gs); ctx.drawImage(glow(C.glow), hx - 60 * gs, -40 * gs, 90 * gs, 80 * gs);
@@ -7977,6 +7977,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '23.8', date: '2026-12-05', items: ['🌌 진진종참: 초록빛 칼날이 화면 전체를 대각선으로 가로질러 공간을 베어 갈라요'] },
   { v: '23.7', date: '2026-12-05', items: ['🌌 공간참 [기동돓]: 공간을 베는 칼날이 화면 전체를 대각선으로 가로질러 갈라요'] },
   { v: '23.6', date: '2026-12-05', items: ['🌌 공간참 [기동돓] VFX 수정: 칼날이 거의 수직으로 공간을 길게 베어 내리고, 베인 선 양쪽 공간이 어긋나 미끄러지며 갈라져요'] },
   { v: '23.5', date: '2026-12-05', items: ['🌌 송재범 - 취수야객 진진종참 · 진-진진종참 VFX 변경: 초록빛으로 공간이 갈라져 허공이 드러나요 (진-진진종참은 열십자로 두 번 갈라짐)'] },
