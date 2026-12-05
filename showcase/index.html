@@ -1295,6 +1295,7 @@ const ARTIFACTS = {
   tango: { name: '탱고 닭양념장', color: '#ff3a1a', how: '레이드 5단계 - 매워진 봉이 아빠 익스트림 클리어 시 50% 확률로 획득', desc: '대상보다 이동속도가 높다면 합 위력 +(속도 / 3) (최대 3)' },
   dirtyNeedle: { name: '오염된 실과 바늘', color: '#8aff6a', how: '레이드 5단계 - 매워진 봉이 아빠 익스트림 클리어 시 50% 확률로 획득', desc: '매 턴 처음으로 적에게 피해를 입힌 스킬의 (피해량 / 3)만큼 출혈 위력 부여' },
   vial: { name: '생체 맹독 바이알', color: '#7aff5a', how: '🛒 상점에서 구매 (🪙 10,000)', desc: '진동을 보유한 적이 사망하면, 그 적이 가진 (진동 위력 + 진동 횟수) × 1.25만큼 다음 턴 시작에 무작위 적 하나에게 물리 피해 (장착한 볼의 팀 전체에 적용 · 모든 진동 종류 포함)' },
+  redMask: { name: '황제의 붉은 가면', color: '#ff2a3a', how: '🛒 상점에서 구매 (🪙 10,000)', desc: '장착한 볼의 팀 전체에 적용 · 소속이 황제인 모든 아군 (강우주 - 황제 · 황제 자아 변경권 볼)의 공격 스킬 코인 위력 +1 · 전투 시작 시 모든 적에게 출혈 5, 출혈 횟수 3 · 아군에 황제 소속이 있으면 매 턴 모든 적의 출혈을 1회 발동시키고 출혈 횟수 1 감소' },
   yeonseong: { name: '연성진동', color: '#ffcf5a', how: '🛒 상점에서 구매 (🪙 80,000)', desc: '장착한 볼의 팀 전체에 적용 · 턴 시작 시 (전투 시작 포함), 진동 · 특수 진동을 부여하는 공격 스킬을 가진 볼이 아군 출전 인원 중 5명 이상이면 이번 전투 동안 발동 (대기 인원 제외) · 첫 턴 시작 시 적 전체에 진동 5, 횟수 5 · 진동폭발이 일어난 적에게 이번 턴 · 다음 턴 진동 위력 5, 취약 2 (공격 스킬당 1회) · 한 턴에 같은 적에게 진동폭발 3회 시 다음 턴 시작에 흐트러뜨리고 현재 체력 66% · 33%에 흐트러짐 구간 추가 (전투당 1회) · 진폭 변환 시 취약 1 (턴당 3회)' },
   yejian: { name: '예지안', color: '#ffb040', how: '🛒 상점에서 구매 (🪙 100,000)', desc: '<b>정선우 - 전성기 전용</b>: 합 진행 시 코인 위력 +1 · 합 승리 시 대상의 진동을 진동 - 작열로 진폭 변환 후 진동폭발 1회 · 대상의 진동 + 화상 10당 기본 위력 +1 · 대상의 진동 10당 수비 스킬 위력 +3 · 화상 부여량 ×2' },
   ibul: { name: '이불', color: '#d84a5a', how: '🛒 상점에서 구매 (🪙 10,000)', desc: '<b>이건민 - 이불 전용</b>: 출혈 부여량 ×20 · 공격 적중 시 대상의 출혈만큼 진동 부여 · 대상의 진동이 99 이상이면 적중 시 진동 - 과다출혈로 진폭 변환 · 이불 획득량 ×2 · 대상의 출혈 5당 합 위력 +1' },
@@ -2104,6 +2105,23 @@ function convertScorch(t) {
   t.tremorBase = null;
   floatText(t.x, t.y - t.r - 30, '진폭변환 → 진동-작열', '#ff9a3a', 16, { life: 1.0 }); scorchPops.push({ x: t.x, y: t.y, life: 0.7, max: 0.7 });
 }
+// ---- 황제의 붉은 가면 (상점 아티팩트 · 팀 전체) ----
+const isEmperorBall = f => !!f && (f.type === 'woojuA' || f.ego === 'emperor'); // 소속: 황제 (강우주 - 황제 · 황제 자아 변경권 볼)
+const redMaskTeam = team => fighters.some(f => f.team === team && f.alive && hasArt(f, 'redMask'));
+function redMaskStart() { // 전투 시작 시 모든 적에게 출혈 5 · 횟수 3
+  for (const team of [0, 1]) if (redMaskTeam(team)) {
+    log(`🎭 <b style="color:#ff2a3a">황제의 붉은 가면</b>: 모든 적에게 출혈 5 · 출혈 횟수 3`, 'skill');
+    for (const e of fighters) if (e.alive && !e.away && e.team !== team && e.type !== 'clone' && e.type !== 'dummy') { const had = e.bleed && e.bleed.cnt > 0; addStack(e, 'bleed', 5, had ? 3 : 2, '출혈', '#ff4060'); } // 출혈이 없던 대상은 위력 부여 시 횟수 1이 자동으로 붙으므로 2만 더함 → 5 / 3
+  }
+}
+function redMaskTurn() { // 매 턴: 황제 소속 아군이 있으면 모든 적의 출혈 1회 발동 → 출혈 횟수 1 감소
+  for (const team of [0, 1]) {
+    if (!redMaskTeam(team) || !fighters.some(f => f.team === team && f.alive && !f.away && isEmperorBall(f))) continue;
+    const es = fighters.filter(e => e.alive && !e.away && e.team !== team && e.bleed); if (!es.length) continue;
+    log(`🎭 <b style="color:#ff2a3a">황제의 붉은 가면</b>: 모든 적의 출혈 발동 · 출혈 횟수 -1`, 'skill');
+    for (const e of es) { triggerBleed(e, '황제의 붉은 가면: 출혈 발동'); if (e.alive && e.bleed) bleedCount(e, -1); }
+  }
+}
 // ---- 연성진동 (상점 아티팩트 · 팀 전체) ----
 const TREMOR_BALLS = new Set(['song', 'jiho', 'wooju', 'gunmin', 'gunminA', 'doyun', 'sunwoo', 'sunwooA', 'yuhwan']); // 진동 · 특수 진동을 부여하는 공격 스킬을 가진 볼
 var vialQ = []; // 생체 맹독 바이알 대기열
@@ -2166,6 +2184,7 @@ function forceTurnEnd(by) {
 // 턴 종료 시 처리 (1턴 = 5초 구간)
 function onTurnEnd() {
   try { yjTurnCheck(false); } catch (e) { console.error(e); }
+  try { redMaskTurn(); } catch (e) { console.error(e); } // 황제의 붉은 가면
   for (const q of vialQ.splice(0)) { if (!q.h.alive) continue; const es = fighters.filter(e => e.alive && !e.away && e.team !== q.h.team && e.type !== 'clone'); const e = es[(Math.random() * es.length) | 0]; if (!e) continue;
     lightning(q.h.x, q.h.y, e.x, e.y, '#7aff5a', 6, 0.5); burst(e.x, e.y, '#7aff5a', 30, 420, 9, 0.7, { kind: 'spark' }); ring(e.x, e.y, '#5ad83a', e.r * 3.5, 0.5, 8);
     dealDamage(q.h, e, q.amt, 'physical', '생체 맹독 바이알', `${q.from.label}의 진동 (위력 + 횟수) × 1.25 → `); }
@@ -2975,6 +2994,7 @@ function gainCharge(f, v) {
 const transQueue = [];
 function onUse(u) {
   const f = u.f;
+  if (isEmperorBall(f) && SKILLS[u.sk].type && !SKILLS[u.sk].defense && redMaskTeam(f.team)) { u.coinPow += 1; u.redMask = true; } // 황제 소속 아군의 공격 스킬 코인 위력 +1
   // 이건민 초월: 강주원 느린 달리기 · 강우주 머리 때리기 / [정오] 사용 시 이건민이 그 대상에게 해줘
   if (u.tgt && (((f.type === 'juwon' || f.type === 'juwon2') && u.sk === 'slowrun') || (f.type === 'wooju' && (u.sk === 'headhit' || u.sk === 'noon'))))
     for (const a of fighters) if (a.type === 'gunmin' && a.alive && a.team === f.team && transOn(a)) transQueue.push({ a, t: u.tgt, by: f });
@@ -7402,7 +7422,7 @@ function start() {
   log('⚔ 전투 시작!', 'skill');
   dgBal = null; if (dungeonFloor) try { dgBalanceApply(); } catch (e) { console.error(e); } // 던전 시즌 - 균형
   vialQ = [];
-  yjOn = { 0: false, 1: false }; yjOnce = { 0: false, 1: false }; try { yjTurnCheck(true); } catch (e) { console.error(e); } // 연성진동: 전투 시작 (첫 턴)
+  yjOn = { 0: false, 1: false }; yjOnce = { 0: false, 1: false }; try { yjTurnCheck(true); } catch (e) { console.error(e); } try { redMaskStart(); } catch (e) { console.error(e); } // 연성진동 · 황제의 붉은 가면: 전투 시작 (첫 턴)
   for (const f of fighters) { ring(f.x, f.y, TEAM[f.team].color, 150, 0.8, 8); burst(f.x, f.y, TEAM[f.team].color, 40, 400, 12, 0.8); }
   doFlash('#ffffff', 0.4); shake = 10;
   updatePauseBtn();
@@ -7896,6 +7916,7 @@ const SHOP = [
   { id: 'yeonseong', art: true, name: '💍 아티팩트 — 연성진동', price: 80000, desc: '아군 팀 전체 효과 · 턴 시작 시 (전투 시작 포함), 진동 · 특수 진동을 부여하는 공격 스킬을 가진 볼이 아군 출전 인원 중 5명 이상이면 이번 전투 동안 발동 (대기 인원 제외) · 첫 턴 시작 시 적 전체에 진동 5, 횟수 5 · 진동폭발이 일어난 적에게 이번 턴 · 다음 턴 진동 위력 5, 취약 2 (공격 스킬당 1회) · 한 턴에 같은 적에게 진동폭발 3회 시 다음 턴 시작에 흐트러뜨리고 현재 체력 66% · 33%에 흐트러짐 구간 추가 (전투당 1회) · 진폭 변환 시 취약 1 (턴당 3회)' },
   { id: 'yejian', art: true, name: '💍 아티팩트 — 예지안', price: 100000, desc: '<b>정선우 - 전성기 전용</b>: 합 진행 시 코인 위력 +1 · 합 승리 시 대상의 진동을 진동 - 작열로 진폭 변환 후 진동폭발 1회 · 대상의 진동 + 화상 10당 기본 위력 +1 · 대상의 진동 10당 수비 스킬 위력 +3 · 화상 부여량 ×2' },
   { id: 'ibul', art: true, name: '💍 아티팩트 — 이불', price: 10000, desc: '<b>이건민 - 이불 전용</b>: 출혈 부여량 ×20 · 공격 적중 시 대상의 출혈만큼 진동 부여 · 대상의 진동이 99 이상이면 적중 시 진동 - 과다출혈로 진폭 변환 · 이불 획득량 ×2 · 대상의 출혈 5당 합 위력 +1' },
+  { id: 'redMask', art: true, name: '💍 아티팩트 — 황제의 붉은 가면', price: 10000, desc: '아군 팀 전체 효과 · 소속이 <b style="color:#ff2a3a">황제</b>인 모든 아군 (강우주 - 황제 · 황제 자아 변경권 볼)의 공격 스킬 코인 위력 +1 · 전투 시작 시 모든 적에게 출혈 5, 출혈 횟수 3 · 아군에 황제 소속이 있으면 매 턴 모든 적의 출혈을 1회 발동시키고 출혈 횟수 1 감소' },
   { id: 'ego_emperor_juwon', ego: 'emperor', egoBall: 'juwon', name: '🎭 강주원 - 자아 변경권 [황제]', price: 50000, desc: '<b>강우주 - 황제 보유 시 구매 가능</b> · 강주원에게 장착하면 <b style="color:#d8303a">강주원 - 타래둥지</b>로 싸워요 (LV.70 · 체력 1350 · 매듭 짓기 · 바늘 구멍에 실 넣기 · 흠질 · 패시브 황제 · 연결) · 레드 팀 아래 🎭 자아 변경에서 장착' },
   { id: 'ego_emperor_gunmin', ego: 'emperor', egoBall: 'gunmin', name: '🎭 이건민 - 자아 변경권 [황제]', price: 50000, desc: '<b>강우주 - 황제 보유 시 구매 가능</b> · 이건민에게 장착하면 <b style="color:#c8102e">이건민 - 뒤틀린 맥동</b>으로 싸워요 (LV.75 · 체력 1740 · 그걸 못 맞춰? · 느금마 · 아니 진짜 · 우구야 · 단단해지기 · 패시브 그게 뭔데 / 단단해지기) · 레드 팀 아래 🎭 자아 변경에서 장착' },
   { id: 'ashstar_tear', upg: 'ashstar', name: '💍 아티팩트 강화 — 잿빛 별자리의 가호: 눈물로 벼려낸 검', price: 5000, desc: '잿빛 별자리의 가호가 있어야 구매 가능 · 아군 전체가 물리 스킬 3번 · 마법 스킬 7번을 쓰면 장착한 대상이 다음 턴에 눈물로 벼려낸 검 사용 (코인 3 파괴불가 · 마법 · 15 / +3 · 정신력 -15 · 침잠+파열 5당 피해량 +10% · 합 위력 +1 · 정신력 -45면 패닉 유형 절망)' },
@@ -7977,6 +7998,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '24.0', date: '2026-12-05', items: ['💍 새 아티팩트: 황제의 붉은 가면 (🛒 상점 🪙 10,000 · 아군 팀 전체 효과)', '· 소속이 황제인 모든 아군 (강우주 - 황제 · 강주원 - 타래둥지 · 이건민 - 뒤틀린 맥동)의 공격 스킬 코인 위력 +1', '· 전투 시작 시 모든 적에게 출혈 5, 출혈 횟수 3', '· 아군에 황제 소속이 있으면 매 턴 모든 적의 출혈을 1회 발동시키고 출혈 횟수 1 감소'] },
   { v: '23.9', date: '2026-12-05', items: ['🌌 진-진진종참: 초록빛 칼날이 화면 전체를 X자로 두 번 베어 공간을 갈라요'] },
   { v: '23.8', date: '2026-12-05', items: ['🌌 진진종참: 초록빛 칼날이 화면 전체를 대각선으로 가로질러 공간을 베어 갈라요'] },
   { v: '23.7', date: '2026-12-05', items: ['🌌 공간참 [기동돓]: 공간을 베는 칼날이 화면 전체를 대각선으로 가로질러 갈라요'] },
