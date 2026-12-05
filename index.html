@@ -8015,6 +8015,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '24.7', date: '2026-12-05', items: ['🔥 마라탕 맵기 단계 선택: 0 · 1 · 2 · 3 · 4 · 5 · 💀100단계 (1단계마다 🪙 +10,000 · 100단계 +1,000,000)', '🍲 맵기에 따라 국물 색이 달라져요: 0단계 뽀얀 백탕 → 단계마다 새빨갛게 · 고추 · 고춧가루 증가 · 100단계는 펄펄 끓는 지옥 국물'] },
   { v: '24.6', date: '2026-12-05', items: ['🌶 중식 메뉴에 마라탕 추가: 토핑을 직접 골라 담아요 (면·떡 · 두부 · 채소 · 버섯 · 어묵·완자 · 고기·해산물 84종)', '🪙 기본 100,000 + 토핑 하나당 10,000 · 토핑 5개마다 호감도 +1 · 고른 토핑이 그릇에 그대로 담겨요 · 지난번 고른 토핑 기억'] },
   { v: '24.5', date: '2026-12-05', items: ['🍣 김치스시 메뉴에 수팸구이 추가 (🪙 300,000 · 호감도 +5 · 노릇하게 구운 햄 4장 · 철판 지글지글 ASMR)'] },
   { v: '24.4', date: '2026-12-05', items: ['🍣 김치스시 메뉴에 벌집 삼겹살 추가 (🪙 700,000 · 호감도 +11 · 벌집 모양 칼집 · 철판 지글지글 ASMR)'] },
@@ -8913,7 +8914,7 @@ const SUSHI_MENU = [
   { id: 'bulgogi', cat: 'kr', name: '불고기', icon: '🐄', price: 600000, aff: 8, desc: '달짝지근 자작한 불고기', snd: 'sizzle' },
   // 🥢 중식
   { id: 'jjajang', cat: 'cn', name: '짜장면', icon: '🍝', price: 300000, aff: 5, desc: '쓱쓱 비벼서 후루룩', snd: 'slurp' },
-  { id: 'malatang', cat: 'cn', name: '마라탕', icon: '🌶', price: 100000, aff: 2, desc: '토핑을 직접 골라 담는 얼얼한 마라탕 · 토핑 하나당 🪙 +10,000 · 토핑 5개마다 호감도 +1', snd: 'slurp', mala: true },
+  { id: 'malatang', cat: 'cn', name: '마라탕', icon: '🌶', price: 100000, aff: 2, desc: '토핑을 직접 골라 담는 얼얼한 마라탕 · 토핑 하나당 🪙 +10,000 · 맵기 0~5 · 100단계 (1단계마다 +10,000) · 토핑 5개마다 호감도 +1', snd: 'slurp', mala: true },
   { id: 'jjamppong', cat: 'cn', name: '짬뽕', icon: '🌶', price: 350000, aff: 5, desc: '얼큰한 국물 · 해물 가득', snd: 'slurp' },
   { id: 'xiaolongbao', cat: 'cn', name: '샤오롱바오', icon: '🥟', price: 400000, aff: 6, desc: '한 입 깨물면 육즙이 쭈욱', snd: 'soup' },
   { id: 'tangsuyuk', cat: 'cn', name: '탕수육', icon: '🍖', price: 500000, aff: 7, desc: '찍먹? 부먹? 바삭한 튀김', snd: 'crisp' },
@@ -9053,7 +9054,8 @@ function bowl(c, r, d, outer, rim) { // 그릇: 반지름 r · 깊이 d · 바�
 }
 function steam(c, t, y0, n) { for (let k = 0; k < n; k++) { const sx = -10 * n + 8 + k * 20, ph = (t || 0) * 2 + k; c.strokeStyle = `rgba(255,255,255,${0.2 + 0.13 * Math.sin(ph)})`; c.lineWidth = 3; c.beginPath(); c.moveTo(sx, y0); c.bezierCurveTo(sx - 8, y0 - 14, sx + 8, y0 - 26, sx + Math.sin(ph) * 5, y0 - 42); c.stroke(); } }
 // ---- 🌶 마라탕: 유저가 고르는 토핑 (토핑 하나당 🪙 +10,000 · 5개마다 호감도 +1) ----
-const MALA_BASE = 100000, MALA_TOP = 10000, malaPrice = n => MALA_BASE + MALA_TOP * n, malaAff = n => 2 + Math.floor(n / 5);
+const MALA_SPICE = [0, 1, 2, 3, 4, 5, 100], MALA_SPICE_P = 10000; // 맵기 단계: 1단계마다 🪙 +10,000
+const MALA_BASE = 100000, MALA_TOP = 10000, malaPrice = (n, sp = 0) => MALA_BASE + MALA_TOP * n + MALA_SPICE_P * sp, malaAff = n => 2 + Math.floor(n / 5);
 const MALA_TOPS = [ // [이름, 모양, 색, 보조색]
   { cat: '면·떡류', icon: '🍜', items: [['분모자', 'bun', '#e8dcc0'], ['납작 분모자', 'bunF', '#e8dcc0'], ['치즈 분모자', 'bun', '#e8dcc0', '#ffd23a'], ['고구마 분모자', 'bun', '#c890c8'], ['구멍 분모자', 'bunH', '#e8dcc0'], ['중국당면', 'noodle', '#d8c8b0', 3], ['납작당면', 'noodle', '#d8c8b0', 5], ['수정당면', 'noodle', '#e8f4f8', 3], ['실당면', 'noodle', '#e0d8c8', 1.4], ['녹두당면', 'noodle', '#e8f0e0', 2], ['감자당면', 'noodle', '#d0c0a8', 3.5], ['옥수수면', 'noodle', '#f8d860', 2.6], ['넓적옥수수면', 'noodle', '#f8d860', 6], ['쌀국수', 'noodle', '#fbf8f0', 3.4], ['라면사리', 'ramen', '#f0c870'], ['수제비', 'sujebi', '#f0e6d4'], ['치즈떡', 'tteok', '#f8f4ea', '#ffd23a'], ['고구마떡', 'tteok', '#f8f4ea', '#c070b0'], ['조랭이떡', 'jorang', '#f8f4ea'], ['떡국떡', 'oval', '#f8f4ea'], ['단호박떡', 'tteok', '#ffc850']] },
   { cat: '두부·콩류', icon: '🧈', items: [['푸주', 'fuju', '#e8c070'], ['건두부(포두부)', 'sheet', '#f4e4b8'], ['두부피', 'sheet', '#f0d898'], ['유부', 'cube', '#e0a040'], ['유부주머니', 'pouch', '#d89838'], ['얼린두부', 'cubeH', '#f4ecd8'], ['순두부', 'soft', '#fbf6ea'], ['두부면', 'noodle', '#f8f0dc', 4]] },
@@ -9064,6 +9066,7 @@ const MALA_TOPS = [ // [이름, 모양, 색, 보조색]
 ];
 const MALA_BY = {}; MALA_TOPS.forEach(g => g.items.forEach(it => { MALA_BY[it[0]] = it; }));
 const MALA_DEFAULT = ['분모자', '중국당면', '청경채', '푸주', '팽이버섯', '치즈 피쉬볼', '우삼겹', '새우', '연근', '목이버섯'];
+let malaSpiceCur = null; // 지금 먹는 마라탕의 맵기 (없으면 2단계로 그림)
 let malaCur = null; // 지금 먹는 마라탕의 토핑 (없으면 기본 구성으로 그림)
 function malaPiece(c, kind, col, x2, R) { // 토핑 한 조각 (가운데 기준 · 길이 약 22)
   const P = Math.PI * 2, el = (x, y, a, b, r = 0) => { c.beginPath(); c.ellipse(x, y, a, b, r, 0, P); c.fill(); }, st = (w, s) => { c.lineWidth = w; c.strokeStyle = s; c.stroke(); };
@@ -9438,8 +9441,10 @@ const FOOD_DRAW = {
   },
   malatang(c, t, left = 1) { // 마라탕: 넓은 그릇 · 고추기름 동동 빨간 국물 · 고른 토핑을 수북하게 · 산초 · 고춧가루 · 김
     bowl(c, 64, 46, ['#2a2a2e', '#4a4a52', '#1a1a1e'], '#8a1a14');
-    c.fillStyle = rg(c, -6, -48, 4, 62, [[0, '#ff4a1a'], [0.6, '#d0200a'], [1, '#8a0e04']]); c.beginPath(); c.ellipse(0, -46, 58, 12.5, 0, 0, Math.PI * 2); c.fill(); // 얼얼한 빨간 국물
-    const R0 = seeded(919); c.fillStyle = 'rgba(255,170,40,0.5)'; for (let i = 0; i < 14; i++) { c.beginPath(); c.ellipse(-48 + R0() * 96, -50 + R0() * 9, 2 + R0() * 4, 1 + R0() * 1.4, 0, 0, Math.PI * 2); c.fill(); } // 고추기름 방울
+    const sp = malaSpiceCur == null ? 2 : malaSpiceCur, hell = sp >= 100, BR = [['#fbecd0', '#ecd0a0', '#b8905a'], ['#ffb070', '#f08040', '#b85020'], ['#ff8a4a', '#f05a20', '#b0300a'], ['#ff6a2a', '#e0380e', '#9a1a04'], ['#ff4a1a', '#d0200a', '#8a0e04'], ['#f0300a', '#b81004', '#6a0802'], ['#e01a04', '#9a0802', '#4a0200']][Math.min(6, hell ? 6 : sp)];
+    c.fillStyle = rg(c, -6, -48, 4, 62, [[0, BR[0]], [0.6, BR[1]], [1, BR[2]]]); c.beginPath(); c.ellipse(0, -46, 58, 12.5, 0, 0, Math.PI * 2); c.fill(); // 국물: 0단계 뽀얀 백탕 → 단계가 오를수록 새빨갛게
+    if (hell) { const ph = (t || 0) * 6; c.fillStyle = `rgba(255,${60 + 40 * Math.sin(ph)},0,0.35)`; c.beginPath(); c.ellipse(0, -46, 58, 12.5, 0, 0, Math.PI * 2); c.fill(); for (let i = 0; i < 7; i++) { const bx = -42 + i * 14, bb = ((t || 0) * 1.6 + i * 0.37) % 1; c.strokeStyle = `rgba(255,200,120,${0.7 * (1 - bb)})`; c.lineWidth = 1.2; c.beginPath(); c.arc(bx, -47 + (i % 3) * 3, 1.5 + bb * 3.5, 0, Math.PI * 2); c.stroke(); } } // 100단계: 펄펄 끓는 지옥 국물
+    const R0 = seeded(919); c.fillStyle = sp ? 'rgba(255,170,40,0.5)' : 'rgba(255,250,230,0.55)'; for (let i = 0; i < (sp ? 8 + Math.min(5, sp) * 3 + (hell ? 14 : 0) : 6); i++) { c.beginPath(); c.ellipse(-48 + R0() * 96, -50 + R0() * 9, 2 + R0() * 4, 1 + R0() * 1.4, 0, 0, Math.PI * 2); c.fill(); } // 고추기름 방울
     const names = (malaCur && malaCur.length ? malaCur : malaCur ? [] : MALA_DEFAULT).filter(n => MALA_BY[n]);
     const per = names.length <= 6 ? 3 : names.length <= 14 ? 2 : 1, pcs = [];
     names.forEach((n, i) => { for (let k = 0; k < per; k++) pcs.push(n); });
@@ -9447,8 +9452,9 @@ const FOOD_DRAW = {
     const keep = list.filter(p => p.o < left + 0.001).sort((a, b) => a.y - b.y); // 먹을수록 하나씩 사라짐
     for (const p of keep) { const [, kind, col, x2] = MALA_BY[p.n]; c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(p.s, p.s * 0.82); malaPiece(c, kind, col, x2, seeded(p.seed)); c.restore(); }
     c.fillStyle = 'rgba(255,90,30,0.28)'; c.beginPath(); c.ellipse(0, -44, 56, 8, 0, 0, Math.PI); c.fill(); // 앞쪽 국물에 살짝 잠김
-    const R = seeded(77); for (let i = 0; i < 22; i++) { c.fillStyle = R() < 0.45 ? '#5a2a14' : R() < 0.5 ? '#ff2a10' : '#f8e8c0'; c.beginPath(); c.arc(-44 + R() * 88, -52 + R() * 12, R() < 0.5 ? 1.4 : 1, 0, Math.PI * 2); c.fill(); } // 산초 · 고춧가루 · 깨
-    if (left > 0.3) for (const [x, y, a] of [[-30, -58, 0.5], [26, -60, -0.4]]) { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#c81a0a'; c.beginPath(); c.ellipse(0, 0, 7, 2.4, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#3a8a2a'; c.fillRect(6, -1, 3, 2); c.restore(); } // 마른 고추
+    const R = seeded(77); for (let i = 0; i < (sp ? 14 + Math.min(5, sp) * 4 + (hell ? 40 : 0) : 10); i++) { c.fillStyle = !sp ? (R() < 0.5 ? '#3ab04a' : '#f8e8c0') : R() < 0.45 ? '#5a2a14' : R() < 0.5 ? '#ff2a10' : '#f8e8c0'; c.beginPath(); c.arc(-44 + R() * 88, -52 + R() * 12, R() < 0.5 ? 1.4 : 1, 0, Math.PI * 2); c.fill(); } // 산초 · 고춧가루 · 깨
+    const CH = [[-30, -58, 0.5], [26, -60, -0.4], [-6, -62, 1.2], [40, -52, 0.2], [-44, -50, -0.6], [10, -54, 2.4], [-18, -52, -1.1], [32, -58, 1.8], [-36, -55, 2.2], [0, -50, 0.4]];
+    if (left > 0.3) for (const [x, y, a] of CH.slice(0, hell ? 10 : Math.min(5, sp))) { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#c81a0a'; c.beginPath(); c.ellipse(0, 0, 7, 2.4, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#3a8a2a'; c.fillRect(6, -1, 3, 2); c.restore(); } // 마른 고추
     gloss(c, -34, -56, 50, 4, 0.25);
     steam(c, t, -62, 4);
   },
@@ -9660,22 +9666,25 @@ function sushiRender() {
     </div></div>`;
 }
 // 마라탕 토핑 고르기 창: 버튼을 눌러 담고 빼기 · 그릇 미리보기 · 합계 가격
+const malaSpChip = (v, on) => `flex:1;padding:5px 0;font-size:11px;font-weight:800;border-radius:8px;border:1.5px solid ${on ? '#ffcf5a' : '#5a2a20'};background:${on ? (v >= 100 ? 'linear-gradient(90deg,#ff2a00,#6a0000)' : `rgba(${200 + v * 10},${110 - v * 18},20,${0.35 + v * 0.12})`) : '#2a120c'};color:${on ? '#fff4d8' : '#e8c8b0'}`;
 const malaChip = on => `padding:4px 8px;margin:0 4px 4px 0;font-size:11px;border-radius:14px;border:1.5px solid ${on ? '#ffcf5a' : '#5a2a20'};background:${on ? 'linear-gradient(90deg,#c8321a,#8a1a0a)' : '#2a120c'};color:${on ? '#fff4d8' : '#e8c8b0'};font-weight:${on ? 700 : 400}`;
-function malaSumText() { const n = sushi.malaPick.size; return `토핑 <b style="color:#ffd860">${n}개</b> · 합계 <b style="color:#ffd860">🪙 ${malaPrice(n).toLocaleString()}</b> · 호감도 <b style="color:#ff8aa8">♥ +${malaAff(n)}</b>`; }
+function malaSumText() { const n = sushi.malaPick.size, sp = sushi.malaSpice; return `🌶 맵기 <b style="color:${sp >= 100 ? '#ff3a1a' : '#ffd860'}">${sp}단계</b>${sp ? ` (+${(sp * MALA_SPICE_P).toLocaleString()})` : ''}<br>토핑 <b style="color:#ffd860">${n}개</b> · 합계 <b style="color:#ffd860">🪙 ${malaPrice(n, sp).toLocaleString()}</b> · 호감도 <b style="color:#ff8aa8">♥ +${malaAff(n)}</b>`; }
 function malaPickHtml() {
   const S = sushi.malaPick;
   return `<div style="border:2px solid #c8321a;border-radius:12px;background:#1e0a06;padding:8px 10px;margin-bottom:8px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;color:#ffd8a0">🌶 마라탕 토핑 고르기</b><span style="color:#c8a890;font-size:10px">기본 🪙 ${MALA_BASE.toLocaleString()} · 토핑 하나당 +${MALA_TOP.toLocaleString()} · 5개마다 ♥ +1</span></div>
     <div style="display:flex;gap:8px;align-items:center;margin:6px 0"><canvas id="malaPv" width="300" height="150" style="width:150px;height:75px;flex:none;border-radius:10px;background:#120604"></canvas><div id="malaSum" style="flex:1;line-height:1.6">${malaSumText()}</div></div>
+    <div style="color:#ffb070;font-weight:700;margin-bottom:3px">🔥 맵기 단계 <span style="color:#c8a890;font-weight:400;font-size:10px">1단계마다 🪙 +${MALA_SPICE_P.toLocaleString()}</span></div>
+    <div style="display:flex;gap:3px;margin-bottom:6px">${MALA_SPICE.map(v => `<button data-sx="malaS" data-v="${v}" style="${malaSpChip(v, sushi.malaSpice === v)}">${v >= 100 ? '💀100' : v}</button>`).join('')}</div>
     <div style="max-height:42vh;overflow:auto;padding-right:2px">${MALA_TOPS.map(g => `<div style="margin:6px 0 3px;color:#ffb070;font-weight:700">${g.icon} ${g.cat}</div><div>${g.items.map(([n]) => `<button data-sx="malaT" data-n="${n}" style="${malaChip(S.has(n))}">${n}</button>`).join('')}</div>`).join('')}</div>
     <div style="display:flex;gap:6px;margin-top:8px"><button data-sx="malaClear" style="padding:6px 10px;border-radius:8px;background:#0004;border:1px solid #5a2a20;color:#e8c8b0">전체 빼기</button><button data-sx="malaCancel" style="padding:6px 10px;border-radius:8px;background:#0004;border:1px solid #5a2a20;color:#e8c8b0">취소</button><button data-sx="malaOrder" style="flex:1;padding:7px;font-weight:800;border-radius:8px;border:none;background:linear-gradient(90deg,#ffcc33,#ff5a2a);color:#2a0a00">🌶 주문하고 먹기</button></div></div>`;
 }
 function malaPreview() {
   const cv = document.getElementById('malaPv'); if (!cv || !sushi.malaPick) return; const c = cv.getContext('2d');
-  c.clearRect(0, 0, 300, 150); const keep = malaCur; malaCur = [...sushi.malaPick];
-  c.save(); c.translate(150, 140); c.scale(1.6, 1.6); try { FOOD_DRAW.malatang(c, 0.5, 1); } catch (e) {} c.restore(); malaCur = keep;
+  c.clearRect(0, 0, 300, 150); const keep = malaCur, keepS = malaSpiceCur; malaCur = [...sushi.malaPick]; malaSpiceCur = sushi.malaSpice;
+  c.save(); c.translate(150, 140); c.scale(1.6, 1.6); try { FOOD_DRAW.malatang(c, 0.5, 1); } catch (e) {} c.restore(); malaCur = keep; malaSpiceCur = keepS;
 }
-function malaRefresh() { const el = document.getElementById('malaSum'); if (el) el.innerHTML = malaSumText(); document.querySelectorAll('#sushiShop [data-sx="malaT"]').forEach(b => { b.style.cssText = malaChip(sushi.malaPick.has(b.dataset.n)); }); malaPreview(); }
+function malaRefresh() { const el = document.getElementById('malaSum'); if (el) el.innerHTML = malaSumText(); document.querySelectorAll('#sushiShop [data-sx="malaT"]').forEach(b => { b.style.cssText = malaChip(sushi.malaPick.has(b.dataset.n)); }); document.querySelectorAll('#sushiShop [data-sx="malaS"]').forEach(b => { b.style.cssText = malaSpChip(+b.dataset.v, sushi.malaSpice === +b.dataset.v); }); malaPreview(); }
 function sushiClick(e) {
   const b = e.target.closest('button'); if (!b) { if (e.target.id === 'sushiShop' && !sushi.eating) sushiClose(); return; }
   const x = b.dataset.sx;
@@ -9683,20 +9692,21 @@ function sushiClick(e) {
   if (x === 'sel' && !sushi.eating) { sushi.sel = b.dataset.k; sushiRender(); return malaPreview(); }
   if (x === 'tab' && !sushi.eating) { sushi.tab = b.dataset.t; sushi.malaPick = null; return sushiRender(); }
   if (x === 'malaT' && sushi.malaPick) { const n = b.dataset.n; sushi.malaPick.has(n) ? sushi.malaPick.delete(n) : sushi.malaPick.add(n); return malaRefresh(); }
+  if (x === 'malaS' && sushi.malaPick) { sushi.malaSpice = +b.dataset.v; return malaRefresh(); }
   if (x === 'malaClear' && sushi.malaPick) { sushi.malaPick.clear(); return malaRefresh(); }
   if (x === 'malaCancel') { sushi.malaPick = null; return sushiRender(); }
   if (x === 'malaOrder' && sushi.malaPick && !sushi.eating) {
-    const tops = [...sushi.malaPick], n = tops.length, price = malaPrice(n), m = SUSHI_MENU.find(v => v.id === 'malatang'), k = sushi.sel;
+    const tops = [...sushi.malaPick], n = tops.length, sp = sushi.malaSpice, price = malaPrice(n, sp), m = SUSHI_MENU.find(v => v.id === 'malatang'), k = sushi.sel;
     if (!n) return toast('토핑을 하나 이상 골라 주세요!');
     if (save.coins < price) return toast(`코인이 부족해요 (필요 ${price.toLocaleString()}, 보유 ${save.coins.toLocaleString()})`);
-    save.coins -= price; save.malaLast = tops; persist(); try { renderStones(); } catch (e2) {}
-    malaCur = tops; sushi.malaPick = null;
-    return sushiEat(k, Object.assign({}, m, { price, aff: malaAff(n), name: `마라탕 (토핑 ${n}개)` }));
+    save.coins -= price; save.malaLast = tops; save.malaSpice = sp; persist(); try { renderStones(); } catch (e2) {}
+    malaCur = tops; malaSpiceCur = sp; sushi.malaPick = null;
+    return sushiEat(k, Object.assign({}, m, { price, aff: malaAff(n), name: `마라탕 (${sp}단계 · 토핑 ${n}개)` }));
   }
   if (x === 'buy') {
     const m = SUSHI_MENU.find(v => v.id === b.dataset.m), k = sushi.sel; if (!m || sushi.eating) return;
     if (save.coins < m.price) return toast(`코인이 부족해요 (필요 ${m.price.toLocaleString()}, 보유 ${save.coins.toLocaleString()})`);
-    if (m.mala) { sushi.malaPick = new Set((save.malaLast || []).filter(n => MALA_BY[n])); sushi.choose = null; sushiRender(); return malaPreview(); } // 마라탕: 토핑 고르기 창
+    if (m.mala) { sushi.malaPick = new Set((save.malaLast || []).filter(n => MALA_BY[n])); sushi.malaSpice = MALA_SPICE.includes(save.malaSpice) ? save.malaSpice : 1; sushi.choose = null; sushiRender(); return malaPreview(); } // 마라탕: 토핑 고르기 창
     if (m.id === 'tangsuyuk' && !b.dataset.v) { sushi.choose = m.id; return sushiRender(); } // 탕수육: 부먹 · 찍먹 고르기
     save.coins -= m.price; persist(); try { renderStones(); } catch (e2) {}
     sushi.choose = null;
@@ -9743,7 +9753,7 @@ function sushiEat(k, m) {
     c.globalAlpha = 1; E.crumbs = E.crumbs.filter(p => p.life > 0); E.hearts = E.hearts.filter(h => h.life > 0);
     c.fillStyle = '#ffd8a0'; c.font = '700 14px sans-serif'; c.textAlign = 'left';
     c.fillText(E.done ? (E.gain ? `♥ 호감도 +${E.gain}!` : '♥ 맛있게 먹었어요! (호감도 최대)') : `${m.icon} ${m.name} — ${CHAR[k].name}의 한 입 (${E.bites}/${BITES})`, 14, 24);
-    c.font = '11px sans-serif'; c.fillStyle = '#c8a890'; c.fillText(`🎧 ASMR — ${m.id === 'kimchi' ? '아삭아삭 · 오독오독' : slurp === 'soup' ? '딸깍 · 후루룩 · 크으~' : slurp === 'sizzle' ? '지글지글 · 쫄깃' : slurp ? '후루룩 · 쪼옥' : crisp ? '바삭 · 오독오독' : '냠냠 · 오물오물'}`, 14, 42);
+    c.font = '11px sans-serif'; c.fillStyle = '#c8a890'; c.fillText(`🎧 ASMR — ${m.id === 'malatang' ? (malaSpiceCur >= 100 ? '후루룩 · 쓰읍 하아… 🔥 혀가 불타요' : malaSpiceCur >= 4 ? '후루룩 · 쓰읍 하아 · 얼얼' : malaSpiceCur ? '후루룩 · 얼얼 · 쫄깃' : '후루룩 · 담백 · 쫄깃') : m.id === 'kimchi' ? '아삭아삭 · 오독오독' : slurp === 'soup' ? '딸깍 · 후루룩 · 크으~' : slurp === 'sizzle' ? '지글지글 · 쫄깃' : slurp ? '후루룩 · 쪼옥' : crisp ? '바삭 · 오독오독' : '냠냠 · 오물오물'}`, 14, 42);
     sushi.raf = requestAnimationFrame(loop);
   };
   sushi.raf = requestAnimationFrame(loop);
