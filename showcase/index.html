@@ -4092,7 +4092,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
   } else if (f.type === 'kwak' && u.sk !== 'bugcut') {
     // 보라색 주먹으로 타격
     const big = u.sk === 'kwEasy' || (u.sk === 'ttuk' && i === 2) || u.sk === 'getout', ang = Math.atan2(t.y - f.y, t.x - f.x);
-    slashes.push({ punch: true, chain: skinOn('kwak_chain'), fx: f.x, fy: f.y, tx: t.x, ty: t.y, tr: t.r, ang, big, life: big ? 0.6 : 0.45, max: big ? 0.6 : 0.45, seed: Math.random() });
+    slashes.push({ punch: true, chain: (!f.doppel && skinOn('kwak_chain')), fx: f.x, fy: f.y, tx: t.x, ty: t.y, tr: t.r, ang, big, life: big ? 0.6 : 0.45, max: big ? 0.6 : 0.45, seed: Math.random() });
     for (let k = 0; k < Math.round((big ? 36 : 20) * QUALITY) + 6; k++) { const a = ang + rand(-1.1, 1.1), sp = rand(300, big ? 900 : 650); particles.push({ x: t.x - Math.cos(ang) * t.r * 0.5, y: t.y - Math.sin(ang) * t.r * 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.25, 0.5), max: 0.5, size: rand(3, 7), color: Math.random() < 0.4 ? '#ffffff' : (Math.random() < 0.5 ? '#c86aff' : '#8a3aff'), drag: 0.9, g: 0, kind: 'spark', rot: 0 }); }
     burst(t.x, t.y, '#a04aff', big ? 22 : 12, 320, 12, 0.45);
     shake = Math.max(shake, big ? 22 : 12); if (big) doFlash('#a04aff', 0.25);
@@ -4214,8 +4214,8 @@ function hitCoin(u, t, pow, i, heads, crit) {
     if (u.sk === 'wjTrait') ring(t.x, t.y, '#ff8aa8', t.r * 5, 0.6, 8);
   } else if (f.type === 'wooju') {
     // 강우주: 검으로 찌름 (스킨 심연의 해변이면 바닷물과 잉크)
-    woojuThrustFx(f, t, u.sk === 'noon' || u.sk === 'nakin', skinOn('wooju_abyss'));
-  } else if ((f.type === 'juwon' || f.type === 'juwon2') && skinOn('juwon_abyss')) {
+    woojuThrustFx(f, t, u.sk === 'noon' || u.sk === 'nakin', (!f.doppel && skinOn('wooju_abyss')));
+  } else if ((f.type === 'juwon' || f.type === 'juwon2') && (!f.doppel && skinOn('juwon_abyss'))) {
     // 강주원 스킨 심연의 해변 (1·2페이즈)
     const ang = Math.atan2(t.y - f.y, t.x - f.x), big = u.sk === 'rage', dir = Math.random() < 0.5 ? 1 : -1, R = t.r * 2.9 + (big ? 45 : 0), sw = sweepInfo(f);
     const asl = { abyss: true, abImg: f.type === 'juwon2' ? juwon2AbyssSwordImg : juwonAbyssSwordImg, x: t.x, y: t.y, tr: t.r, ang, dir, r: R, life: 0.78, max: 0.78, big, seed: Math.random() * 10 };
@@ -4241,7 +4241,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
     for (let k = 0; k < Math.round((big ? 22 : 12) * QUALITY) + 4; k++) { const a2 = ang + rand(-0.9, 0.9), v = rand(200, 560); particles.push({ x: t.x, y: t.y, vx: Math.cos(a2) * v, vy: Math.sin(a2) * v, life: rand(0.5, 0.9), max: 0.9, size: rand(3, 6.5), color: Math.random() < 0.6 ? '#ff4a10' : '#ffb070', drag: 0.94, g: 520, kind: 'glow' }); } // 주홍 불티
     burst(t.x, t.y, '#ffe0c0', big ? 18 : 10, 560, 7, 0.4, { kind: 'spark' });
     shake = Math.max(shake, big ? 16 : 9);
-  } else if (f.type === 'gunmin' && skinOn('gunmin_abyss')) {
+  } else if (f.type === 'gunmin' && (!f.doppel && skinOn('gunmin_abyss'))) {
     // 스킨 심연의 해변: 바닷물과 잉크가 뭉쳐 휘둘러지는 검기
     const ang = Math.atan2(t.y - f.y, t.x - f.x), big = u.sk === 'dawn', dir = Math.random() < 0.5 ? 1 : -1, R = t.r * 2.9 + (big ? 45 : 0), sw = sweepInfo(f);
     const asl = { abyss: true, img: gunminSwordImg, x: t.x, y: t.y, tr: t.r, ang, dir, r: R, life: 0.78, max: 0.78, big, seed: Math.random() * 10 };
@@ -8409,6 +8409,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '26.0', date: '2026-12-05', items: ['👥 레이드 6단계 도플갱어에는 이펙트 스킨이 적용되지 않아요 (기본 연출로 공격)'] },
   { v: '25.9', date: '2026-12-05', items: ['🏭 공장 과녁에도 던전 층별 강화 적용 (체력 배수 · 공격 레벨 · 방어 레벨 증가)'] },
   { v: '25.8', date: '2026-12-05', items: ['🏰 던전 레이드 보스 (지옥견 · 암흑 강우주 · 과거 강주원 · 매워진 봉이 아빠 · 묶인 왕)도 층별 체력 배수 적용', '🏭 공장 과녁 체력 200000 → 2000', '🎖 칭호 추가: 공장을 멈춘 자 (던전 50층 히든 보스 공장 과녁 처치)', '🎬 공장 과녁 VFX 개선: 덩어리 페인트 · 붓자국 결 · 젖은 광택 · 흘러내리는 물방울 · 맞은 자리로 튀어 번지는 페인트'] },
   { v: '25.7', date: '2026-12-05', items: ['🏭 던전 50층 히든 보스 추가: 공장 과녁 (14%) — LV.90 · 체력 2000 · 방어 레벨 1 · 내성 전부 10배 추가 피해 · 흐트러짐 50%', '너 맞을래? 매우!: 코인 1 · 50 / +50 · 공격 100 · 첫번째 코인 적중 시 자신에게 피해 70', '패시브 공장 가동: 시술이 있으면 체력이 1 미만으로 내려가지 않고 다음 턴 시술 +1 · 체력 모두 회복 · 시술 25가 되면 모두 소모하고 사망', '💍 던전 전용 아티팩트 강해져!!!!!!: 턴 시작 시 시술 - 강박 1 (최대 9) · 수치당 정신력 -5 · 기본 위력 +1', '🎬 공장 과녁 VFX: 붉은 페인트가 칠해진 파란 주먹', '🖼 시술 · 시술 - 강박 아이콘 추가'] },
