@@ -4921,6 +4921,23 @@ function physics(dt) {
   }
 }
 
+function fxTick(dt) { // 이펙트(입자 · 베기 · 글자 등)만 진행 — 전투가 멈춰 있어도 스킨 미리 보기 애니메이션이 움직이도록
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.life -= dt;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    const dr = Math.pow(p.drag, dt * 60);
+    p.vx *= dr; p.vy *= dr; p.vy += p.g * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 3;
+  }
+  if (particles.length > PARTICLE_CAP) particles.splice(0, particles.length - PARTICLE_CAP);
+  for (const arr of [rings, beams, pillars, usagiPops, tremorPops, bleedPops, colaPops, obPops, preyPops, ammoPops, reloadPops, chargePops, cryPops, panicPops, tremorBasePops, staggerPops, tonguePops, overheatPops, markPops, scorchPops, linkPops, dawnfirePops, slashes, gourdFx, threadFx]) for (let i = arr.length - 1; i >= 0; i--) { arr[i].life -= dt; if (arr[i].life <= 0) arr.splice(i, 1); }
+  for (let i = texts.length - 1; i >= 0; i--) {
+    const t = texts[i]; t.life -= dt; t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
+    if (t.life <= 0) texts.splice(i, 1);
+  }
+  if (bigText) { bigText.life -= dt; if (bigText.life <= 0) bigText = null; }
+  for (const e of timeFx) { e.life -= dt; if (e.kind === 'smokeForm') smokeFormStep(e, dt); } timeFx = timeFx.filter(e => e.life > 0);
+}
 function update(dt) {
   simTime += dt;
   for (let i = transQueue.length - 1; i >= 0; i--) { const q2 = transQueue[i]; if (!q2.a.alive || !q2.t.alive || q2.tries > 600) { transQueue.splice(i, 1); continue; } if (!canAct(q2.a)) { q2.tries = (q2.tries || 0) + 1; continue; }
@@ -4971,21 +4988,7 @@ function update(dt) {
       if (Math.random() < dt * 70) particles.push({ x: p.x, y: p.y, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.45, max: 0.45, size: p.size * 0.8, color: p.color, drag: 0.9, g: 0, kind: p.kind === 'heart' && Math.random() < 0.3 ? 'heart' : 'glow' });
     }
   }
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i]; p.life -= dt;
-    if (p.life <= 0) { particles.splice(i, 1); continue; }
-    const dr = Math.pow(p.drag, dt * 60);
-    p.vx *= dr; p.vy *= dr; p.vy += p.g * dt;
-    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 3;
-  }
-  if (particles.length > PARTICLE_CAP) particles.splice(0, particles.length - PARTICLE_CAP);
-  for (const arr of [rings, beams, pillars, usagiPops, tremorPops, bleedPops, colaPops, obPops, preyPops, ammoPops, reloadPops, chargePops, cryPops, panicPops, tremorBasePops, staggerPops, tonguePops, overheatPops, markPops, scorchPops, linkPops, dawnfirePops, slashes, gourdFx, threadFx]) for (let i = arr.length - 1; i >= 0; i--) { arr[i].life -= dt; if (arr[i].life <= 0) arr.splice(i, 1); }
-  for (let i = texts.length - 1; i >= 0; i--) {
-    const t = texts[i]; t.life -= dt; t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
-    if (t.life <= 0) texts.splice(i, 1);
-  }
-  if (bigText) { bigText.life -= dt; if (bigText.life <= 0) bigText = null; }
-  for (const e of timeFx) { e.life -= dt; if (e.kind === 'smokeForm') smokeFormStep(e, dt); } timeFx = timeFx.filter(e => e.life > 0);
+  fxTick(dt);
   for (const f of fighters) if (f.rewindUntil) rewindStep(f, dt);
   darkenT -= dt;
   flushLog();
@@ -6875,6 +6878,7 @@ function frame(now) {
     const n = Math.max(1, Math.ceil(sdt / (1 / 60)));
     for (let i = 0; i < n; i++) update(sdt / n);
   }
+  else { const sp = document.getElementById('skinPrevModal'); if (sp && sp.it) fxTick(rdt); } // 스킨 미리 보기 중에는 전투가 멈춰 있어도 이펙트 진행
   shake = Math.max(0, shake - rdt * (shake * 5 + 4));
   flash.a = Math.max(0, flash.a - rdt * 2.2);
   if (winInfo) winInfo.t += rdt;
@@ -7874,13 +7878,14 @@ function openSkinPreview(it) {
       <canvas id="spCv" style="display:block;width:100%;aspect-ratio:4/3;max-height:58vh;border-radius:10px;background:#05080c;border:1px solid #1e3a44"></canvas>
       <div style="display:flex;gap:8px;margin-top:10px"><button id="spAgain" style="flex:1;padding:12px;font-size:15px;font-weight:700">🔁 다시 보기</button><button id="spClose" style="flex:1;padding:12px;font-size:15px">닫기</button></div></div>`;
     document.body.appendChild(M);
-    M.addEventListener('click', e => { if (e.target === M || e.target.id === 'spClose') { M.style.display = 'none'; M.it = null; } else if (e.target.id === 'spAgain' && M.it) M.t = skinPreviewPlay(M.it); });
+    M.addEventListener('click', e => { if (e.target === M || e.target.id === 'spClose') { M.style.display = 'none'; M.it = null; } else if (e.target.id === 'spAgain' && M.it) { M.t = skinPreviewPlay(M.it); M.nextAt = performance.now() + 1700; } });
   }
   M.style.display = 'flex'; M.it = it; M.querySelector('#spTitle').textContent = it.name;
-  M.t = skinPreviewPlay(it);
+  M.t = skinPreviewPlay(it); M.nextAt = performance.now() + 1700;
   const pc = M.querySelector('#spCv');
   const loop = () => { // 같은 그림 함수로, 이펙트 주변만 미리 보기 캔버스에 맞춰 크게 그림
     if (M.style.display === 'none' || !M.it) return;
+    if (performance.now() > M.nextAt) { M.t = skinPreviewPlay(M.it); M.nextAt = performance.now() + 1700; } // 자동 반복 재생
     const r = pc.getBoundingClientRect(), pr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.max(1, Math.round(r.width * pr)), h = Math.max(1, Math.round(r.height * pr));
     if (pc.width !== w || pc.height !== h) { pc.width = w; pc.height = h; }
@@ -7896,6 +7901,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '22.7', date: '2026-12-05', items: ['🎞 스킨 미리 보기에서 이펙트 애니메이션이 움직여요 (전투 시작 전에도 재생 · 팝업이 열려 있는 동안 자동 반복)'] },
   { v: '22.6', date: '2026-12-04', items: ['📱 상점 스킨 미리 보기를 모바일 친화적으로: 화면 가운데 팝업에서 이펙트를 크게 보여줘요 (🔁 다시 보기 · 닫기 · 전투 화면에 공이 없어도 미리 보기 가능)'] },
   { v: '22.5', date: '2026-12-04', items: ['♥ 이건민 - 뒤틀린 맥동은 마이너스 코인 볼이라 호감도 1당 시작 정신력 -1 (최대 -35) · 35를 넘는 호감도는 첫 턴 위력 + 로 바뀌어요', '🌀 이건민 - 뒤틀린 맥동은 정신력 +45가 패닉 (마이너스 코인 볼 규칙)', '❓ 튜토리얼 ⑥ · ⑯ 마이너스 코인 볼 목록에 추가'] },
   { v: '22.4', date: '2026-12-04', items: ['♥ 자아 변경한 볼에도 호감도 적용: 강주원 - 타래둥지는 강주원, 이건민 - 뒤틀린 맥동은 이건민의 호감도만큼 전투 시작 정신력이 늘어나요', '❓ 튜토리얼 ⑯에 각성 · 자아 변경 호감도 설명 추가'] },
