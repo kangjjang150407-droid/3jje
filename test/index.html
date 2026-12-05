@@ -6509,14 +6509,14 @@ function render() {
       const chainLinks = (pts, sz) => { // 경로를 따라 가로 · 세로로 번갈아 끼워진 사슬 고리
         for (let i = 0; i < pts.length - 1; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], a = Math.atan2(y2 - y1, x2 - x1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, L = Math.hypot(x2 - x1, y2 - y1);
           ctx.save(); ctx.translate(mx, my); ctx.rotate(a);
-          if (i % 2) { ctx.fillStyle = '#4a4e5a'; ctx.fillRect(-L * 0.62, -sz * 0.22, L * 1.24, sz * 0.44); ctx.strokeStyle = '#1a1c22'; ctx.lineWidth = 1.2; ctx.strokeRect(-L * 0.62, -sz * 0.22, L * 1.24, sz * 0.44); } // 옆으로 선 고리
-          else { ctx.lineWidth = sz * 0.36; ctx.strokeStyle = '#1a1c22'; ctx.beginPath(); ctx.ellipse(0, 0, L * 0.68, sz * 0.62, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = sz * 0.24; ctx.strokeStyle = '#9aa0ae'; ctx.stroke(); ctx.lineWidth = sz * 0.08; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.ellipse(0, 0, L * 0.68, sz * 0.62, 0, Math.PI * 1.1, Math.PI * 1.7); ctx.stroke(); }
+          if (i % 2) { ctx.fillStyle = '#c8961a'; ctx.fillRect(-L * 0.62, -sz * 0.22, L * 1.24, sz * 0.44); ctx.strokeStyle = '#4a3200'; ctx.lineWidth = 1.2; ctx.strokeRect(-L * 0.62, -sz * 0.22, L * 1.24, sz * 0.44); } // 옆으로 선 고리
+          else { ctx.lineWidth = sz * 0.36; ctx.strokeStyle = '#4a3200'; ctx.beginPath(); ctx.ellipse(0, 0, L * 0.68, sz * 0.62, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = sz * 0.24; ctx.strokeStyle = '#ffd23a'; ctx.stroke(); ctx.lineWidth = sz * 0.08; ctx.strokeStyle = 'rgba(255,250,210,0.9)'; ctx.beginPath(); ctx.ellipse(0, 0, L * 0.68, sz * 0.62, 0, Math.PI * 1.1, Math.PI * 1.7); ctx.stroke(); }
           ctx.restore(); }
       };
       const drawFistChains = t2 => { // 주먹 좌표계 (오른쪽이 진행 방향)
         for (const [x0, sk] of [[-14, 0.5], [10, -0.35]]) { const pts = []; for (let i = 0; i <= 7; i++) { const q = i / 7; pts.push([x0 + (q - 0.5) * 14 * sk * 2, -36 + q * 72]); } chainLinks(pts, 8); } // 주먹을 가로질러 감긴 사슬 2줄
         const pts = [[-24, 6]]; for (let i = 1; i <= 7; i++) pts.push([-24 - i * 13, 6 + Math.sin(t2 * 0.25 + i * 0.9) * (3 + i * 1.6)]); chainLinks(pts, 7); // 손목에서 뒤로 늘어진 사슬
-        ctx.fillStyle = '#6a6e7a'; ctx.strokeStyle = '#1a1c22'; ctx.lineWidth = 1.5; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-30, -20, 9, 40, 3); else ctx.rect(-30, -20, 9, 40); ctx.fill(); ctx.stroke(); // 손목 쇠고랑
+        ctx.fillStyle = '#e0b020'; ctx.strokeStyle = '#4a3200'; ctx.lineWidth = 1.5; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-30, -20, 9, 40, 3); else ctx.rect(-30, -20, 9, 40); ctx.fill(); ctx.stroke(); // 손목 쇠고랑
         ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(-28.5, -18, 2, 36);
       };
       // 주먹이 날아가 꽂힘 (0~22%) → 충격파 · 집중선 → 사라짐
@@ -7843,7 +7843,7 @@ const SHOP = [
   { id: 'ego_emperor_gunmin', ego: 'emperor', egoBall: 'gunmin', name: '🎭 이건민 - 자아 변경권 [황제]', price: 50000, desc: '<b>강우주 - 황제 보유 시 구매 가능</b> · 이건민에게 장착하면 <b style="color:#c8102e">이건민 - 뒤틀린 맥동</b>으로 싸워요 (LV.75 · 체력 1740 · 그걸 못 맞춰? · 느금마 · 아니 진짜 · 우구야 · 단단해지기 · 패시브 그게 뭔데 / 단단해지기) · 레드 팀 아래 🎭 자아 변경에서 장착' },
   { id: 'ashstar_tear', upg: 'ashstar', name: '💍 아티팩트 강화 — 잿빛 별자리의 가호: 눈물로 벼려낸 검', price: 5000, desc: '잿빛 별자리의 가호가 있어야 구매 가능 · 아군 전체가 물리 스킬 3번 · 마법 스킬 7번을 쓰면 장착한 대상이 다음 턴에 눈물로 벼려낸 검 사용 (코인 3 파괴불가 · 마법 · 15 / +3 · 정신력 -15 · 침잠+파열 5당 피해량 +10% · 합 위력 +1 · 정신력 -45면 패닉 유형 절망)' },
   { id: 'juwon_abyss', type: 'juwon', name: '강주원 이펙트 스킨 — 심연의 해변', price: 1000, desc: '심연의 해변 속 바닷물과 거뭇한 잉크가 뭉쳐져 휘둘러지는 검기 (2페이즈 [불타는 울음] 포함)' },
-  { id: 'kwak_chain', type: 'kwak', name: '곽시율 이펙트 스킨 — 사슬의 묶인 주먹', price: 2000, desc: '보라색 주먹을 쇠사슬이 칭칭 감아 묶고, 손목의 쇠고랑에서 사슬이 끌려와요' },
+  { id: 'kwak_chain', type: 'kwak', name: '곽시율 이펙트 스킨 — 사슬의 묶인 주먹', price: 2000, desc: '보라색 주먹을 노란 사슬이 칭칭 감아 묶고, 손목의 쇠고랑에서 사슬이 끌려와요' },
   { id: 'wooju_abyss', type: 'wooju', name: '강우주 이펙트 스킨 — 심연의 해변', price: 1000, desc: '심연의 해변 속 바닷물과 거뭇한 잉크가 뭉쳐져 꿰뚫는 찌르기' },
 ];
 if (!save.skins) save.skins = {}; if (!save.skinOn) save.skinOn = {};
@@ -7882,7 +7882,7 @@ function skinPreviewPlay(it) {
   skinPrevOff = it.type === 'wooju' ? 90 : 0;
   const t = fighters.find(f => f.alive && !f.away && f.type !== it.type) || { x: W / 2, y: H / 2, r: 28, alive: true, team: 1, type: 'dummy' };
   if (it.type === 'wooju') woojuThrustFx({ x: t.x - 220, y: t.y }, t, true, true);
-  else if (it.type === 'kwak') { const fr = t.x - 260 < 40; skinPrevOff = fr ? -90 : 90; slashes.push({ punch: true, chain: true, fx: t.x + (fr ? 260 : -260), fy: t.y, tx: t.x, ty: t.y, tr: t.r, ang: fr ? Math.PI : 0, big: true, life: 0.75, max: 0.75, seed: Math.random() }); burst(t.x, t.y, '#a04aff', 18, 320, 12, 0.45); burst(t.x - t.r * 0.5, t.y, '#c8ccd8', 10, 380, 4, 0.4, { kind: 'spark' }); }
+  else if (it.type === 'kwak') { const fr = t.x - 260 < 40; skinPrevOff = fr ? -90 : 90; slashes.push({ punch: true, chain: true, fx: t.x + (fr ? 260 : -260), fy: t.y, tx: t.x, ty: t.y, tr: t.r, ang: fr ? Math.PI : 0, big: true, life: 0.75, max: 0.75, seed: Math.random() }); burst(t.x, t.y, '#a04aff', 18, 320, 12, 0.45); burst(t.x - t.r * 0.5, t.y, '#ffd23a', 10, 380, 4, 0.4, { kind: 'spark' }); }
   else { slashes.push({ abyss: true, abImg: it.type === 'juwon' ? juwonAbyssSwordImg : null, x: t.x, y: t.y, tr: t.r, ang: Math.random() * TAU, dir: 1, r: t.r * 2.9 + 45, life: 0.9, max: 0.9, big: true, seed: Math.random() * 10 }); abyssBurst(t, 0, true); }
   return t;
 }
@@ -7920,6 +7920,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '22.9', date: '2026-12-05', items: ['🛒 곽시율 스킨 사슬의 묶인 주먹: 사슬 색을 노란색으로 변경'] },
   { v: '22.8', date: '2026-12-05', items: ['🛒 새 스킨: 곽시율 이펙트 스킨 — 사슬의 묶인 주먹 (🪙 2,000) · 보라색 주먹을 쇠사슬이 감아 묶고 손목 쇠고랑에서 사슬이 끌려와요'] },
   { v: '22.7', date: '2026-12-05', items: ['🎞 스킨 미리 보기에서 이펙트 애니메이션이 움직여요 (전투 시작 전에도 재생 · 팝업이 열려 있는 동안 자동 반복)'] },
   { v: '22.6', date: '2026-12-04', items: ['📱 상점 스킨 미리 보기를 모바일 친화적으로: 화면 가운데 팝업에서 이펙트를 크게 보여줘요 (🔁 다시 보기 · 닫기 · 전투 화면에 공이 없어도 미리 보기 가능)'] },
