@@ -423,7 +423,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
     <div id="srInfo" style="font-size:11px;color:var(--dim);margin-top:4px"></div>
     <button id="srBtn2" class="big" style="margin-top:8px;background:linear-gradient(90deg,#3a0030,#ff3aa0,#ffd0f0,#ff3aa0);border:none;color:#fff;text-shadow:0 0 6px #000,0 0 10px #ff3aa0">🌐 서버 레이드: 폭주 십이지[十二支] - 묘 김하리</button>
     <div id="srInfo2" style="font-size:11px;color:var(--dim);margin-top:4px"></div>
-    <div style="margin-top:6px;padding:5px 8px;border-radius:8px;background:linear-gradient(90deg,#1a2a3a,#0a1018);border:1px solid #6ab0ff;font-size:12px">⚖ <b style="color:#9fd8ff">던전 신규 시즌 - 균형</b><br><span style="color:#a8b8c8;font-size:11px">모든 층에서 적과 아군의 공격 레벨 · 방어 레벨이 평균으로 조정돼요</span></div>
+    <div style="margin-top:6px;padding:5px 8px;border-radius:8px;background:linear-gradient(90deg,#3a1414,#140808);border:1px solid #ff6a5a;font-size:12px">💀 <b style="color:#ff9a8a">던전의 적이 강해졌어요</b><br><span style="color:#a8b8c8;font-size:11px">층이 높을수록 적의 체력 · 공격 레벨 · 방어 레벨이 더 크게 올라요</span></div>
     <div style="display:flex;gap:8px;margin-top:8px"><select id="dgFloor" style="flex:0 0 84px;background:#14142a;color:#e8e8f0;border:1px solid #33335a;border-radius:8px;padding:6px;font-size:14px"></select><button id="dungeonBtn" class="big" style="flex:1;background:linear-gradient(90deg,#7a5cff,#3ad0c0);border:none;color:#0a0620">🏰 던전 입장</button></div>
     <label id="dgWeekLabel" style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:6px"><input type="checkbox" id="dgWeek"><span id="dgWeekText"></span></label>
     <label id="dgHiddenLabel" style="display:none;font-size:12px;margin-top:4px"><input type="checkbox" id="dgHidden"> 🧪 히든 보스 확정 — 2층 · 3~5층 · 11층 (테스트 서버 전용)</label>
@@ -7392,7 +7392,7 @@ function reserveCheck() {
     ring(f.x, f.y, TEAM[team].color, 170, 0.8, 8); burst(f.x, f.y, TEAM[team].color, 40, 420, 12, 0.8); burst(f.x, f.y, '#ffffff', 20, 500, 7, 0.5, { kind: 'spark' });
     floatText(f.x, f.y - f.r - 46, '대기 인원 투입!', TEAM[team].color, 20, { life: 1.4 });
     if (r.raidScale) raidScale(f);
-    if (dungeonFloor && dgBal) dgBalanceOne(f); // 균형: 대기 인원도 평균으로
+    if (dungeonFloor && team === 1) dgBuff(f); // 던전: 대기 중인 적도 강화
     if (hasArt(f, 'welcomeBand')) { f.allMinus = true; f.welcomeClash = 1; changeSp(f, -5, '환영하는 붕대'); floatText(f.x, f.y - f.r - 64, '환영하는 붕대 — 합 위력 +1 · 마이너스 코인', '#e8c8a0', 15, { life: 1.6 }); log(`🩹 ${nm(f)} <b style="color:#e8c8a0">환영하는 붕대</b>: 대기 해제 → 합 위력 +1 · 정신력 -5 · 모든 코인 마이너스 코인`, 'skill'); }
     if (f.type === 'boundKing') { // 패시브 연회의 불청객
       showBig('연회의 불청객 — 묶인 왕', '#ff6a3a', 2.4); doFlash('#ff4a2a', 0.6); shake = Math.max(shake, 26); darkenT = 1.4;
@@ -7437,7 +7437,7 @@ function start() {
   bgmSelect(); bgmPlay(true);
   if (document.getElementById('autoRec').checked && !rec) startRec(true);
   log('⚔ 전투 시작!', 'skill');
-  dgBal = null; if (dungeonFloor) try { dgBalanceApply(); } catch (e) { console.error(e); } // 던전 시즌 - 균형
+  if (dungeonFloor) try { dgBuffApply(); } catch (e) { console.error(e); } // 던전: 적 강화
   vialQ = [];
   yjOn = { 0: false, 1: false }; yjOnce = { 0: false, 1: false }; try { yjTurnCheck(true); } catch (e) { console.error(e); } try { redMaskStart(); } catch (e) { console.error(e); } // 연성진동 · 황제의 붉은 가면: 전투 시작 (첫 턴)
   for (const f of fighters) { ring(f.x, f.y, TEAM[f.team].color, 150, 0.8, 8); burst(f.x, f.y, TEAM[f.team].color, 40, 400, 12, 0.8); }
@@ -7695,14 +7695,14 @@ document.getElementById('tbMute').onclick = () => {
 document.getElementById('tbPause').onclick = () => document.getElementById('pauseBtn').click();
 // 이번 주(월요일 시작) 날짜 키
 function weekStr(t) { const d = t ? new Date(t) : new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dayStr(d); }
-// ---- 던전 시즌: 균형 — 모든 층에서 적 · 아군의 공격 레벨 · 방어 레벨을 전체 평균으로 맞춤 ----
-var dgBal = null;
-function dgBalanceOne(f) { if (!dgBal || !f || f.type === 'clone') return; f.offPerm = (f.offPerm || 0) + Math.round(dgBal.off - (f.level + (f.offPerm || 0))); f.defPerm = (f.defPerm || 0) + Math.round(dgBal.def - defLv(f)); }
-function dgBalanceApply() {
-  const L = fighters.filter(f => f.alive && f.type !== 'clone'); if (!L.length) return;
-  dgBal = { off: L.reduce((a, f) => a + f.level + (f.offPerm || 0), 0) / L.length, def: L.reduce((a, f) => a + defLv(f), 0) / L.length };
-  for (const f of L) dgBalanceOne(f);
-  log(`⚖ <b style="color:#9fd8ff">던전 시즌 - 균형</b>: 모든 볼의 공격 레벨 기준 ${Math.round(dgBal.off)} · 방어 레벨 ${Math.round(dgBal.def)}으로 조정`, 'kill');
+// ---- 던전: 적 강화 — 층이 높을수록 적의 체력 · 공격 레벨 · 방어 레벨 상승 (1층 체력 ×1.44 · 레벨 +5 · 방어 +3 → 15층 체력 ×2 · 레벨 +19 · 방어 +10) ----
+const dgBuffOf = fl => ({ hp: 1.4 + fl * 0.04, lv: 4 + fl, def: 3 + Math.floor(fl / 2) });
+function dgBuff(f) { if (!f || f.team !== 1 || f.type === 'clone' || f.dgBuffed) return; const d = dgBuffOf(dungeonFloor); f.dgBuffed = true;
+  f.hpBase = Math.floor((f.hpBase || f.maxHp) * d.hp); f.level += d.lv; f.defPerm = (f.defPerm || 0) + d.def; lvHp(f, true);
+  if (f.shield) { f.shield.v = Math.round(f.shield.v * d.hp); f.shield.max = f.shield.v; } }
+function dgBuffApply() {
+  const d = dgBuffOf(dungeonFloor); for (const f of fighters) if (f.alive) dgBuff(f);
+  log(`💀 <b style="color:#ff9a8a">던전 ${dungeonFloor}층의 적 강화</b>: 체력 ×${d.hp.toFixed(2)} · 공격 레벨 +${d.lv} · 방어 레벨 +${d.def}`, 'kill');
 }
 function renderDungeon(sel) {
   { const used = save.weekBonus === weekStr(), cb = document.getElementById('dgWeek');
@@ -8016,6 +8016,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '25.0', date: '2026-12-05', items: ['🏰 던전 시즌 - 균형 종료: 적과 아군의 공격 · 방어 레벨을 평균으로 맞추던 효과가 사라져요 (아군은 원래 레벨 그대로)', '💀 던전의 적 강화: 층이 높을수록 더 강해져요 — 1층 체력 ×1.44 · 공격 레벨 +5 · 방어 레벨 +3 → 15층 체력 ×2 · 공격 레벨 +19 · 방어 레벨 +10 (대기 중인 적도 적용)'] },
   { v: '24.9', date: '2026-12-05', items: ['🧹 아르바이트 조작 버튼 다시 추가: ◀ 왼쪽 · ⟳ 회전 · ▶ 오른쪽 · ⤓ 바로 내리기 (한 칸씩 아래로 가는 버튼은 빼고) · 화면 터치 조작은 그대로', '❓ 튜토리얼 ⑯ 아르바이트 조작 설명 수정'] },
   { v: '24.8', date: '2026-12-05', items: ['🌶 마라탕 토핑 이름 변경: 스팸(런천미트) → 수팸'] },
   { v: '24.7', date: '2026-12-05', items: ['🔥 마라탕 맵기 단계 선택: 0 · 1 · 2 · 3 · 4 · 5 · 💀100단계 (1단계마다 🪙 +10,000 · 100단계 +1,000,000)', '🍲 맵기에 따라 국물 색이 달라져요: 0단계 뽀얀 백탕 → 단계마다 새빨갛게 · 고추 · 고춧가루 증가 · 100단계는 펄펄 끓는 지옥 국물'] },
@@ -8498,7 +8499,7 @@ const DG_SEASON = 2;
 if ((save.dgSeason || 1) < DG_SEASON) {
   const old = save.dungeon || 0; save.dungeonBest = Math.max(save.dungeonBest || 0, old); save.dungeon = 0; save.dgSeason = DG_SEASON;
   try { if (old && save.rankBase && save.rankBase.week === weekStr()) save.rankBase.total -= old * 10; } catch (e) {} // 주간 랭킹 점수가 깎이지 않게
-  persist(); if (old) setTimeout(() => toast(`⚖ 던전 신규 시즌 - 균형: 던전 층 기록이 초기화됐어요 (이전 최고 ${old}층)`), 2500);
+  persist(); if (old) setTimeout(() => toast(`🏰 던전 신규 시즌: 던전 층 기록이 초기화됐어요 (이전 최고 ${old}층)`), 2500);
 }
 if (!save.raidCleared) save.raidCleared = {};
 if (gunminUnlocked) save.raidCleared['1-0'] = true; if (save.raid2) save.raidCleared['2-0'] = true; // 이전 클리어 기록 반영
