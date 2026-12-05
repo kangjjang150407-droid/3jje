@@ -7002,7 +7002,12 @@ function audioUnlock() {
   if (!actx) return; if (actx.state !== 'running') actx.resume().catch(() => {});
   if (!audioUnlock.done) { try { const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0); audioUnlock.done = true; } catch (e) {} } // iOS: 무음 한 조각을 재생해 소리 잠금 해제
 }
-['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => { try { if (!actx) initAudio(); audioUnlock(); if (!audioUnlock.bgm && bgmOn) { audioUnlock.bgm = true; setTimeout(() => { try { bgmSync(false); } catch (e) {} }, 0); } } catch (e) {} }, { passive: true })); // 첫 터치에 로비 배경음악 시작
+// 처음 접속: 브라우저가 자동 재생을 막으므로, 음악이 실제로 재생될 때까지 터치 · 클릭 · 키 입력마다 다시 시도
+// (휴대폰은 손가락이 닿는 순간(pointerdown)에는 아직 재생이 허용되지 않고 손을 뗄 때(touchend · click) 허용됨 → 한 번만 시도하면 실패하던 버그)
+let bgmStarted = false;
+function bgmKick() { if (bgmStarted) return; try { if (!actx) initAudio(); audioUnlock(); } catch (e) {} try { if (bgmOn) bgmSync(false); } catch (e) {} }
+['pointerdown', 'pointerup', 'mousedown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, bgmKick, { capture: true, passive: true }));
+window.addEventListener('load', () => setTimeout(bgmKick, 300)); // 자동 재생이 허용된 브라우저면 바로 시작
 document.addEventListener('visibilitychange', () => { if (!document.hidden && actx && actx.state !== 'running') actx.resume().catch(() => {}); });
 function initAudio() {
   if (actx) { if (actx.state !== 'running') actx.resume().catch(() => {}); return; }
@@ -7027,6 +7032,7 @@ const bgm = new Audio(BGM_BASE + 'bgm_window.mp3');
 function bgmTrack() { if (!running || ended) return 'bgm_window.mp3'; return fighters.some(f => f.type === 'bongdad') ? 'bgm_bongdad.mp3' : fighters.some(f => f.type === 'marksman' || f.type === 'despair') ? 'bgm_warning2.mp3' : 'bgm.mp3'; } // 로비 = Window · 일반 전투 = 기존 음악
 function bgmSelect() { const want = BGM_BASE + bgmTrack(); if (!bgm.src.endsWith(want.replace(/^\.\.\//, ''))) { bgm.src = want; bgm.load(); } }
 bgm.loop = true; bgm.preload = 'auto'; bgm.setAttribute('playsinline', '');
+bgm.addEventListener('playing', () => { bgmStarted = true; });
 let bgmOn = true, bgmGain = null;
 function hookBgm() {
   if (bgmGain || !actx || location.protocol === 'file:') return;
@@ -8009,6 +8015,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '24.3', date: '2026-12-05', items: ['🎵 처음 접속하면 배경음악이 안 나오던 버그 수정: 휴대폰에서 첫 터치에 재생이 막히면 다시 시도하지 않던 문제 → 음악이 실제로 나올 때까지 터치 · 클릭마다 다시 시도해요'] },
   { v: '24.2', date: '2026-12-05', items: ['🎵 배경음악 버그 수정: 음소거 · 배경음악 끄기가 김치스시 · 아르바이트 음악에도 적용돼요', '🎵 김치스시 · 아르바이트 화면에서 배경음악을 켜도 로비 음악이 겹쳐 나오지 않아요', '🎵 전투 도중 초기화 · 편성 변경으로 전투가 멈추면 전투 음악 대신 로비 음악으로 바뀌어요', '🎵 일시정지 중에 김치스시 · 아르바이트를 닫아도 음악이 다시 나오지 않아요 (전투를 이어가면 재생)'] },
   { v: '24.1', date: '2026-12-05', items: ['✨ 아티팩트 자동 장착 개선: 레드 팀에 출전한 캐릭터를 우선으로, 아티팩트 효과와 캐릭터 특성(출혈 · 화상 · 진동 · 호흡/치명타 · 충전 · 속도 · 내성 · 강함)을 비교해 가장 잘 맞는 캐릭터에게 장착해요 (무작위 없음)', '✨ 팀 전체 효과 아티팩트는 출전 캐릭터에게 · 환영하는 붕대는 대기 인원에게 · 황제의 붉은 가면은 황제 소속에게 · 조건이 안 맞으면 안내', '🎭 자아 변경한 볼에도 원래 볼에 장착한 아티팩트가 적용돼요', '❓ 튜토리얼 ⑨ 자동 장착 설명 수정'] },
   { v: '24.0', date: '2026-12-05', items: ['💍 새 아티팩트: 황제의 붉은 가면 (🛒 상점 🪙 10,000 · 아군 팀 전체 효과)', '· 소속이 황제인 모든 아군 (강우주 - 황제 · 강주원 - 타래둥지 · 이건민 - 뒤틀린 맥동)의 공격 스킬 코인 위력 +1', '· 전투 시작 시 모든 적에게 출혈 5, 출혈 횟수 3', '· 아군에 황제 소속이 있으면 매 턴 모든 적의 출혈을 1회 발동시키고 출혈 횟수 1 감소'] },
@@ -8919,6 +8926,7 @@ function affEffect(type) { const a = affOf(type); if (!minusBall(type)) return `
 function affOf(type) { try { return Math.min(AFF_MAX, (save.aff || {})[baseOf(type)] || 0); } catch (e) { return 0; } }
 const PORTRAIT = () => ({ song: songImg, jiho: jihoImg, juwon: juwonImg, wooju: woojuImg, gunmin: gunminImg, doyun: doyunImg, sunwoo: sunwooImg, kwak: kwakImg, yuhwan: yuhwanImg, noyun: noyunImg });
 const sushiBgm = new Audio(BGM_BASE + 'bgm_kimchisushi.mp3'); sushiBgm.loop = true; sushiBgm.preload = 'none'; sushiBgm.setAttribute('playsinline', '');
+sushiBgm.addEventListener('playing', () => { bgmStarted = true; });
 var sushi = { sel: null, eating: null, raf: 0, tab: 'sushi' };
 // ASMR 씹는 소리: 짧게 걸러낸 잡음을 여러 번 (바삭 · 오독 · 냠)
 // ---- ASMR 먹는 소리 (Web Audio로 합성) ----
@@ -9582,6 +9590,7 @@ const JOB_PIECES = [ // 모양 · 상자에 든 물건 · 상자 색
 ];
 let job = null;
 const jobBgm = new Audio(BGM_BASE + 'bgm_job.mp3'); jobBgm.loop = true; jobBgm.preload = 'none'; jobBgm.setAttribute('playsinline', ''); // 아르바이트 배경음악 (김치김치 스시스시 뱃노래 버전)
+jobBgm.addEventListener('playing', () => { bgmStarted = true; });
 function jobClose() { const M = document.getElementById('jobModal'); if (M) M.style.display = 'none'; jobBgm.pause(); bgmSync(false); } // 창고에서 나오면 다시 로비 음악
 const jobTiles = {};
 function jobTile(k, cs) { // 물건 상자 한 칸 그림을 미리 만들어 둠 (렉 방지): 골판지 상자 · 테이프 · 물건 라벨 · 입체 음영
