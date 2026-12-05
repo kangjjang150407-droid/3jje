@@ -7920,6 +7920,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '23.1', date: '2026-12-05', items: ['🎵 아르바이트 전용 배경음악 추가 (창고 정리 중에만 재생 · 나오면 다시 로비 음악)', '🧹 아르바이트 창에 ✕ 버튼 추가 (닫으면 일시정지 · 다시 열면 이어서)'] },
   { v: '23.0', date: '2026-12-05', items: ['🧹 아르바이트 추가: 김치스시 창고 정리 — 떨어지는 물건 상자(🥢 🍱 🍣 🍤 🐟 🌶 🍙)를 쌓아 한 줄을 채우면 정리돼요', '💰 100점당 🪙 1,000 · 한 번에 1줄 10점 · 2줄 30점 · 3줄 50점 · 4줄 80점 (단계가 오를수록 점수 배수 · 속도 증가) · 퇴근하거나 상자가 꽉 차면 시급을 받아요', '📱 모바일 버튼 (◀ ⟳ ▶ ▼ ⤓) · 화면 탭 회전 · 끌어서 이동 · 아래로 쓸어 바로 내리기 · PC는 방향키 · 스페이스', '❓ 튜토리얼 ⑯에 아르바이트 설명 추가'] },
   { v: '22.9', date: '2026-12-05', items: ['🛒 곽시율 스킨 사슬의 묶인 주먹: 사슬 색을 노란색으로 변경'] },
   { v: '22.8', date: '2026-12-05', items: ['🛒 새 스킨: 곽시율 이펙트 스킨 — 사슬의 묶인 주먹 (🪙 2,000) · 보라색 주먹을 쇠사슬이 감아 묶고 손목 쇠고랑에서 사슬이 끌려와요'] },
@@ -9466,6 +9467,8 @@ const JOB_PIECES = [ // 모양 · 상자에 든 물건 · 상자 색
   { m: [[1, 1, 0], [0, 1, 1]], icon: '🍙', c: '#7ac080' },
 ];
 let job = null;
+const jobBgm = new Audio(BGM_BASE + 'bgm_job.mp3'); jobBgm.loop = true; jobBgm.preload = 'none'; jobBgm.setAttribute('playsinline', ''); // 아르바이트 배경음악 (김치김치 스시스시 뱃노래 버전)
+function jobClose() { const M = document.getElementById('jobModal'); if (M) M.style.display = 'none'; jobBgm.pause(); if (bgmOn) bgmPlay(false); } // 창고에서 나오면 다시 로비 음악
 const jobTiles = {};
 function jobTile(k, cs) { // 물건 상자 한 칸 그림을 미리 만들어 둠 (렉 방지)
   const key = k + '@' + cs; if (jobTiles[key]) return jobTiles[key];
@@ -9518,7 +9521,7 @@ function jobOpen() {
     M.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(8,4,2,.82);display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none';
     const B = (id, t) => `<button data-j="${id}" style="flex:1;padding:12px 0;font-size:20px;font-weight:800;border-radius:10px;touch-action:none">${t}</button>`;
     M.innerHTML = `<div style="background:#1a0f08;border:1px solid #8a5a2a;border-radius:14px;padding:10px;box-sizing:border-box;max-width:100%;box-shadow:0 10px 40px #000">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="color:#ffc890;font-size:14px;flex:1">🧹 김치스시 창고 정리 아르바이트</b><button data-j="quit" style="padding:5px 10px;font-size:12px">퇴근하기</button></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="color:#ffc890;font-size:14px;flex:1">🧹 김치스시 창고 정리 아르바이트</b><button data-j="quit" style="padding:5px 10px;font-size:12px">퇴근하기</button><button data-j="close" style="padding:5px 10px;font-size:12px">✕</button></div>
       <div style="display:flex;gap:8px;align-items:flex-start">
         <div style="position:relative"><canvas id="jobCv" style="display:block;border-radius:6px;border:2px solid #5a3a1a;background:#2a1a0e"></canvas>
           <div id="jobOver" style="position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.72);border-radius:6px;padding:10px;text-align:center"><div style="color:#ffe0a0;font-weight:800;font-size:14px;line-height:1.5"></div><button data-j="again" style="padding:10px 16px;font-size:14px;font-weight:800">🔁 다시 출근</button><button data-j="close" style="padding:8px 16px;font-size:13px">닫기</button></div></div>
@@ -9531,7 +9534,7 @@ function jobOpen() {
     const act = a => { if (!job || job.over) return; if (a === 'left') jobMove(-1, 0); else if (a === 'right') jobMove(1, 0); else if (a === 'down') { if (!jobMove(0, 1)) jobLock(); else job.t = 0; } else if (a === 'rot') jobRotate(); else if (a === 'drop') jobDrop(); jobHud(); };
     M.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); const a = b.dataset.j;
       if (a === 'quit') { if (job && !job.over) jobOver(); return; }
-      if (a === 'close') { M.style.display = 'none'; return; }
+      if (a === 'close') { jobClose(); return; }
       if (a === 'again') { jobStart(); return; }
       act(a); stopRep(); if (a === 'left' || a === 'right' || a === 'down') rep = { t: setTimeout(() => { rep && (rep.i = setInterval(() => act(a), 60)); }, 220) }; });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) M.addEventListener(ev, stopRep);
@@ -9543,6 +9546,7 @@ function jobOpen() {
     window.addEventListener('keydown', e => { if (M.style.display === 'none' || !job) return; const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'rot', KeyX: 'rot', KeyZ: 'rot', Space: 'drop' }[e.code]; if (!k) return; e.preventDefault(); e.stopPropagation(); act(k); }, true);
   }
   M.style.display = 'flex';
+  bgmPause(); if (bgmOn && !muted) { try { jobBgm.currentTime = 0; } catch (e) {} const pr = jobBgm.play(); if (pr && pr.catch) pr.catch(() => {}); }
   const cs = Math.max(14, Math.min(30, Math.floor(Math.min((window.innerWidth - 150) / JOB_W, (window.innerHeight - 190) / JOB_H))));
   const cvE = M.querySelector('#jobCv'), pr = Math.min(2, window.devicePixelRatio || 1); cvE.width = JOB_W * cs * pr; cvE.height = JOB_H * cs * pr; cvE.style.width = JOB_W * cs + 'px'; cvE.style.height = JOB_H * cs + 'px';
   if (!job || job.over) { job = job || {}; job.cs = cs; jobStart(); } else job.cs = cs;
