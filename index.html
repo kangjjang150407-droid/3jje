@@ -7919,6 +7919,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '23.3', date: '2026-12-05', items: ['📦 아르바이트 상자를 실제 골판지 상자처럼 다시 그렸어요 (크라프트지 결 · 덮개 이음매 · 포장 테이프 · 물건 라벨 · 취급 주의 화살표 · 입체 음영)'] },
   { v: '23.2', date: '2026-12-05', items: ['🧹 아르바이트: 아래 조작 버튼 제거 → 화면 터치로 조작 (탭 회전 · 좌우로 끌기 이동 · 아래로 끌기 내리기 · 아래로 휙 바로 내리기) · 그만큼 창고 화면이 커졌어요', '❓ 튜토리얼 ⑯ 아르바이트 조작 설명 수정'] },
   { v: '23.1', date: '2026-12-05', items: ['🎵 아르바이트 전용 배경음악 추가 (창고 정리 중에만 재생 · 나오면 다시 로비 음악)', '🧹 아르바이트 창에 ✕ 버튼 추가 (닫으면 일시정지 · 다시 열면 이어서)'] },
   { v: '23.0', date: '2026-12-05', items: ['🧹 아르바이트 추가: 김치스시 창고 정리 — 떨어지는 물건 상자(🥢 🍱 🍣 🍤 🐟 🌶 🍙)를 쌓아 한 줄을 채우면 정리돼요', '💰 100점당 🪙 1,000 · 한 번에 1줄 10점 · 2줄 30점 · 3줄 50점 · 4줄 80점 (단계가 오를수록 점수 배수 · 속도 증가) · 퇴근하거나 상자가 꽉 차면 시급을 받아요', '📱 화면 탭 회전 · 끌어서 이동 · 아래로 쓸어 바로 내리기 · PC는 방향키 · 스페이스', '❓ 튜토리얼 ⑯에 아르바이트 설명 추가'] },
@@ -9470,13 +9471,44 @@ let job = null;
 const jobBgm = new Audio(BGM_BASE + 'bgm_job.mp3'); jobBgm.loop = true; jobBgm.preload = 'none'; jobBgm.setAttribute('playsinline', ''); // 아르바이트 배경음악 (김치김치 스시스시 뱃노래 버전)
 function jobClose() { const M = document.getElementById('jobModal'); if (M) M.style.display = 'none'; jobBgm.pause(); if (bgmOn) bgmPlay(false); } // 창고에서 나오면 다시 로비 음악
 const jobTiles = {};
-function jobTile(k, cs) { // 물건 상자 한 칸 그림을 미리 만들어 둠 (렉 방지)
+function jobTile(k, cs) { // 물건 상자 한 칸 그림을 미리 만들어 둠 (렉 방지): 골판지 상자 · 테이프 · 물건 라벨 · 입체 음영
   const key = k + '@' + cs; if (jobTiles[key]) return jobTiles[key];
   const P = JOB_PIECES[k], c = document.createElement('canvas'); c.width = c.height = cs; const g = c.getContext('2d');
-  g.fillStyle = P.c; g.fillRect(0, 0, cs, cs);
-  g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(0, 0, cs, cs * 0.18); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, cs * 0.82, cs, cs * 0.18);
-  g.strokeStyle = 'rgba(40,20,10,0.7)'; g.lineWidth = Math.max(1, cs * 0.06); g.strokeRect(0.5, 0.5, cs - 1, cs - 1);
-  g.font = `${Math.floor(cs * 0.68)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P.icon, cs / 2, cs / 2 + cs * 0.04);
+  let sd = k * 9301 + 49297; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; // 상자마다 같은 무늬
+  const m = Math.max(1, cs * 0.04), w = cs - m * 2;
+  // 그림자 · 골판지 몸통 (위는 밝고 아래는 어두운 크라프트지)
+  g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(m + cs * 0.04, m + cs * 0.05, w, w);
+  const gb = g.createLinearGradient(0, m, 0, m + w); gb.addColorStop(0, '#d8a865'); gb.addColorStop(0.5, '#c08a48'); gb.addColorStop(1, '#8a5a28');
+  g.fillStyle = gb; g.fillRect(m, m, w, w);
+  // 골판지 결 (가는 세로줄) · 얼룩 점
+  g.globalAlpha = 0.12; g.strokeStyle = '#5a3410'; g.lineWidth = Math.max(0.5, cs * 0.012);
+  for (let x = m + cs * 0.06; x < m + w; x += cs * 0.07) { g.beginPath(); g.moveTo(x, m); g.lineTo(x, m + w); g.stroke(); }
+  g.globalAlpha = 0.18; g.fillStyle = '#6a3e14'; for (let n = 0; n < 10; n++) { g.beginPath(); g.arc(m + rnd() * w, m + rnd() * w, cs * (0.01 + rnd() * 0.02), 0, Math.PI * 2); g.fill(); }
+  g.globalAlpha = 1;
+  // 윗면 덮개 이음매 (가운데 가로선) · 덮개 접힌 자국
+  g.strokeStyle = 'rgba(70,40,10,0.55)'; g.lineWidth = Math.max(1, cs * 0.025); g.beginPath(); g.moveTo(m, m + w * 0.22); g.lineTo(m + w, m + w * 0.22); g.stroke();
+  g.strokeStyle = 'rgba(255,230,180,0.35)'; g.lineWidth = Math.max(0.5, cs * 0.015); g.beginPath(); g.moveTo(m, m + w * 0.22 + cs * 0.025); g.lineTo(m + w, m + w * 0.22 + cs * 0.025); g.stroke();
+  // 포장 테이프 (세로 · 반투명 갈색 + 광택)
+  const tw = w * 0.2, tx = m + w / 2 - tw / 2;
+  g.fillStyle = 'rgba(150,100,40,0.55)'; g.fillRect(tx, m, tw, w * 0.3);
+  g.fillStyle = 'rgba(255,240,200,0.35)'; g.fillRect(tx + tw * 0.15, m, tw * 0.2, w * 0.3);
+  // 물건 라벨 (흰 종이 · 물건 색 테두리 · 살짝 기울어짐)
+  g.save(); g.translate(m + w / 2, m + w * 0.62); g.rotate((rnd() - 0.5) * 0.12);
+  const lw = w * 0.66, lh = w * 0.5;
+  g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(-lw / 2 + cs * 0.02, -lh / 2 + cs * 0.025, lw, lh);
+  g.fillStyle = '#fbf3e0'; g.fillRect(-lw / 2, -lh / 2, lw, lh);
+  g.fillStyle = P.c; g.fillRect(-lw / 2, -lh / 2, lw, lh * 0.18); // 라벨 윗줄 색 띠
+  g.strokeStyle = P.c; g.lineWidth = Math.max(1, cs * 0.03); g.strokeRect(-lw / 2, -lh / 2, lw, lh);
+  g.font = `${Math.floor(lh * 0.66)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P.icon, 0, lh * 0.1);
+  g.restore();
+  // 취급 주의 화살표 (위쪽 모서리)
+  if (cs >= 20) { g.fillStyle = 'rgba(60,30,8,0.55)'; const ax = m + w * 0.12, ay = m + w * 0.08, as = w * 0.08; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + as, ay + as); g.lineTo(ax - as, ay + as); g.closePath(); g.fill(); g.fillRect(ax - as * 0.3, ay + as, as * 0.6, as * 0.8); }
+  // 입체 음영: 위 · 왼쪽 밝은 테두리, 아래 · 오른쪽 어두운 테두리, 모서리 찌그러짐
+  g.lineWidth = Math.max(1, cs * 0.04);
+  g.strokeStyle = 'rgba(255,225,170,0.6)'; g.beginPath(); g.moveTo(m, m + w); g.lineTo(m, m); g.lineTo(m + w, m); g.stroke();
+  g.strokeStyle = 'rgba(50,25,5,0.75)'; g.beginPath(); g.moveTo(m + w, m); g.lineTo(m + w, m + w); g.lineTo(m, m + w); g.stroke();
+  g.strokeStyle = 'rgba(40,20,4,0.9)'; g.lineWidth = Math.max(0.8, cs * 0.02); g.strokeRect(m, m, w, w);
+  g.fillStyle = 'rgba(60,30,8,0.35)'; g.beginPath(); g.moveTo(m + w, m + w); g.lineTo(m + w - cs * 0.1, m + w); g.lineTo(m + w, m + w - cs * 0.1); g.closePath(); g.fill();
   return (jobTiles[key] = c);
 }
 const jobRot = m => m[0].map((_, i) => m.map(r => r[i]).reverse());
