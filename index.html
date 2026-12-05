@@ -4013,7 +4013,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
     if (sw && !sw.skip) Object.assign(gsl, { x: sw.x, y: sw.y, ang: sw.ang, r: sw.r, sweep: sw.sweep, life: 0.85, max: 0.85 });
     if (!big && (!sw || !sw.skip)) slashes.push(gsl);
     if (u.sk === 'saEnd') { const dg = Math.atan2(H, W) * (Math.random() < 0.5 ? 1 : -1) + rand(-0.08, 0.08); spaceRiftFx(t, dg + (dg < 0 ? Math.PI : 0), R * 1.4, 'green', 1.0, true, Math.hypot(W, H) * 1.3); } // 진진종참: 화면을 대각선으로 가로질러 공간이 베이며 갈라짐
-    if (u.sk === 'saTrue') { const a0 = ang + rand(-0.4, 0.4); spaceRiftFx(t, a0, R * 1.15, 'green', 1.05); spaceRiftFx(t, a0 + Math.PI / 2 + rand(-0.2, 0.2), R * 0.95, 'green', 1.05); } // 진-진진종참: 공간이 열십자로 갈라짐
+    if (u.sk === 'saTrue') { const dg = Math.atan2(H, W), Lx = Math.hypot(W, H) * 1.3; spaceRiftFx(t, dg + rand(-0.05, 0.05), R * 1.5, 'green', 1.1, true, Lx); setTimeout(() => { try { spaceRiftFx(t, Math.PI - dg + rand(-0.05, 0.05), R * 1.5, 'green', 1.1, true, Lx); doFlash('#c0ffd8', 0.3); shake = Math.max(shake, 24); } catch (e) {} }, 140 / Math.max(1, speed)); } // 진-진진종참: 화면을 X자로 두 번 베어 가름
     for (let k = 0; k < Math.round((big ? 18 : 9) * QUALITY) + 3; k++) { const a2 = ang + rand(-1.1, 1.1), v = rand(160, 460); particles.push({ x: t.x, y: t.y, vx: Math.cos(a2) * v, vy: Math.sin(a2) * v - 120, life: rand(0.5, 0.9), max: 0.9, size: rand(2.5, 5), color: Math.random() < 0.6 ? '#3ae8d0' : '#9affef', drag: 0.95, g: 520, kind: 'glow' }); } // 청록 술방울
     ring(t.x, t.y, '#2ad85a', t.r * (big ? 4 : 2.6), 0.45, big ? 10 : 6); shake = Math.max(shake, big ? 16 : 9);
   } else if (f.type === 'gunminT') {
@@ -7976,6 +7976,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '23.9', date: '2026-12-05', items: ['🌌 진-진진종참: 초록빛 칼날이 화면 전체를 X자로 두 번 베어 공간을 갈라요'] },
   { v: '23.8', date: '2026-12-05', items: ['🌌 진진종참: 초록빛 칼날이 화면 전체를 대각선으로 가로질러 공간을 베어 갈라요'] },
   { v: '23.7', date: '2026-12-05', items: ['🌌 공간참 [기동돓]: 공간을 베는 칼날이 화면 전체를 대각선으로 가로질러 갈라요'] },
   { v: '23.6', date: '2026-12-05', items: ['🌌 공간참 [기동돓] VFX 수정: 칼날이 거의 수직으로 공간을 길게 베어 내리고, 베인 선 양쪽 공간이 어긋나 미끄러지며 갈라져요'] },
