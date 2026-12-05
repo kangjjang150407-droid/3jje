@@ -8016,6 +8016,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '24.6', date: '2026-12-05', items: ['🌶 중식 메뉴에 마라탕 추가: 토핑을 직접 골라 담아요 (면·떡 · 두부 · 채소 · 버섯 · 어묵·완자 · 고기·해산물 84종)', '🪙 기본 100,000 + 토핑 하나당 10,000 · 토핑 5개마다 호감도 +1 · 고른 토핑이 그릇에 그대로 담겨요 · 지난번 고른 토핑 기억'] },
   { v: '24.5', date: '2026-12-05', items: ['🍣 김치스시 메뉴에 수팸구이 추가 (🪙 300,000 · 호감도 +5 · 노릇하게 구운 햄 4장 · 철판 지글지글 ASMR)'] },
   { v: '24.4', date: '2026-12-05', items: ['🍣 김치스시 메뉴에 벌집 삼겹살 추가 (🪙 700,000 · 호감도 +11 · 벌집 모양 칼집 · 철판 지글지글 ASMR)'] },
   { v: '24.3', date: '2026-12-05', items: ['🎵 처음 접속하면 배경음악이 안 나오던 버그 수정: 휴대폰에서 첫 터치에 재생이 막히면 다시 시도하지 않던 문제 → 음악이 실제로 나올 때까지 터치 · 클릭마다 다시 시도해요'] },
@@ -8913,6 +8914,7 @@ const SUSHI_MENU = [
   { id: 'bulgogi', cat: 'kr', name: '불고기', icon: '🐄', price: 600000, aff: 8, desc: '달짝지근 자작한 불고기', snd: 'sizzle' },
   // 🥢 중식
   { id: 'jjajang', cat: 'cn', name: '짜장면', icon: '🍝', price: 300000, aff: 5, desc: '쓱쓱 비벼서 후루룩', snd: 'slurp' },
+  { id: 'malatang', cat: 'cn', name: '마라탕', icon: '🌶', price: 100000, aff: 2, desc: '토핑을 직접 골라 담는 얼얼한 마라탕 · 토핑 하나당 🪙 +10,000 · 토핑 5개마다 호감도 +1', snd: 'slurp', mala: true },
   { id: 'jjamppong', cat: 'cn', name: '짬뽕', icon: '🌶', price: 350000, aff: 5, desc: '얼큰한 국물 · 해물 가득', snd: 'slurp' },
   { id: 'xiaolongbao', cat: 'cn', name: '샤오롱바오', icon: '🥟', price: 400000, aff: 6, desc: '한 입 깨물면 육즙이 쭈욱', snd: 'soup' },
   { id: 'tangsuyuk', cat: 'cn', name: '탕수육', icon: '🍖', price: 500000, aff: 7, desc: '찍먹? 부먹? 바삭한 튀김', snd: 'crisp' },
@@ -9051,6 +9053,74 @@ function bowl(c, r, d, outer, rim) { // 그릇: 반지름 r · 깊이 d · 바�
   c.strokeStyle = rim; c.lineWidth = 4; c.beginPath(); c.ellipse(0, -d, r, r * 0.22, 0, 0, Math.PI * 2); c.stroke();
 }
 function steam(c, t, y0, n) { for (let k = 0; k < n; k++) { const sx = -10 * n + 8 + k * 20, ph = (t || 0) * 2 + k; c.strokeStyle = `rgba(255,255,255,${0.2 + 0.13 * Math.sin(ph)})`; c.lineWidth = 3; c.beginPath(); c.moveTo(sx, y0); c.bezierCurveTo(sx - 8, y0 - 14, sx + 8, y0 - 26, sx + Math.sin(ph) * 5, y0 - 42); c.stroke(); } }
+// ---- 🌶 마라탕: 유저가 고르는 토핑 (토핑 하나당 🪙 +10,000 · 5개마다 호감도 +1) ----
+const MALA_BASE = 100000, MALA_TOP = 10000, malaPrice = n => MALA_BASE + MALA_TOP * n, malaAff = n => 2 + Math.floor(n / 5);
+const MALA_TOPS = [ // [이름, 모양, 색, 보조색]
+  { cat: '면·떡류', icon: '🍜', items: [['분모자', 'bun', '#e8dcc0'], ['납작 분모자', 'bunF', '#e8dcc0'], ['치즈 분모자', 'bun', '#e8dcc0', '#ffd23a'], ['고구마 분모자', 'bun', '#c890c8'], ['구멍 분모자', 'bunH', '#e8dcc0'], ['중국당면', 'noodle', '#d8c8b0', 3], ['납작당면', 'noodle', '#d8c8b0', 5], ['수정당면', 'noodle', '#e8f4f8', 3], ['실당면', 'noodle', '#e0d8c8', 1.4], ['녹두당면', 'noodle', '#e8f0e0', 2], ['감자당면', 'noodle', '#d0c0a8', 3.5], ['옥수수면', 'noodle', '#f8d860', 2.6], ['넓적옥수수면', 'noodle', '#f8d860', 6], ['쌀국수', 'noodle', '#fbf8f0', 3.4], ['라면사리', 'ramen', '#f0c870'], ['수제비', 'sujebi', '#f0e6d4'], ['치즈떡', 'tteok', '#f8f4ea', '#ffd23a'], ['고구마떡', 'tteok', '#f8f4ea', '#c070b0'], ['조랭이떡', 'jorang', '#f8f4ea'], ['떡국떡', 'oval', '#f8f4ea'], ['단호박떡', 'tteok', '#ffc850']] },
+  { cat: '두부·콩류', icon: '🧈', items: [['푸주', 'fuju', '#e8c070'], ['건두부(포두부)', 'sheet', '#f4e4b8'], ['두부피', 'sheet', '#f0d898'], ['유부', 'cube', '#e0a040'], ['유부주머니', 'pouch', '#d89838'], ['얼린두부', 'cubeH', '#f4ecd8'], ['순두부', 'soft', '#fbf6ea'], ['두부면', 'noodle', '#f8f0dc', 4]] },
+  { cat: '채소류', icon: '🥬', items: [['청경채', 'leaf', '#4aa83a', '#d8f0c0'], ['알배추', 'leaf', '#e8f0b0', '#fbfbe8'], ['숙주', 'sprout', '#f8f8e8'], ['콩나물', 'sprout', '#f8f8e8', '#f8e040'], ['연근', 'lotus', '#f4ead8'], ['감자', 'disc', '#f0d890'], ['고구마', 'disc', '#f8d070', '#a04060'], ['단호박', 'wedge', '#ffa830', '#3a7a2a'], ['옥수수', 'corn', '#ffd030'], ['시금치', 'leaf', '#2a8a2a', '#a0d080'], ['쑥갓', 'frill', '#3a9a3a'], ['케일', 'frill', '#2a6a3a'], ['비타민', 'leaf', '#2a7a2a', '#9ad07a'], ['고수', 'frill', '#5ac04a'], ['죽순', 'bamboo', '#f0e0a8'], ['브로콜리', 'broc', '#3a8a2a'], ['양배추', 'leaf', '#c8e8a0', '#f0f8e0'], ['파', 'scallion', '#4ab83a'], ['양파', 'ring', '#f4e8f0'], ['다시마', 'sheet', '#2a3a1a']] },
+  { cat: '버섯류', icon: '🍄', items: [['목이버섯', 'woodear', '#2a1a14'], ['백목이버섯(은이버섯)', 'woodear', '#f8f0e0'], ['팽이버섯', 'enoki', '#f8f4e8'], ['새송이버섯', 'king', '#f0e4c8'], ['느타리버섯', 'oyster', '#b0a090'], ['표고버섯', 'shiitake', '#7a4a2a'], ['만가닥버섯', 'shimeji', '#d8c0a0']] },
+  { cat: '어묵·완자·가공육', icon: '🍢', items: [['치즈 피쉬볼', 'ball', '#f4ecdc', '#ffd23a'], ['크랩 피쉬볼', 'ball', '#f4ecdc', '#ff6a4a'], ['성게알 피쉬볼', 'ball', '#f4ecdc', '#ffa020'], ['오징어 피쉬볼', 'ball', '#ece4dc', '#6a4a6a'], ['문어 피쉬볼', 'ball', '#f0dcd8', '#a03a5a'], ['고기 피쉬볼', 'ball', '#c89878', '#8a5a3a'], ['새우완자', 'ball', '#ffb898', '#ff7a5a'], ['소고기완자', 'ball', '#8a5a3a'], ['어묵', 'fishcake', '#e8b878'], ['유부어묵', 'fishcake', '#c8803a'], ['게맛살', 'crab', '#ff4a3a'], ['비엔나소시지', 'sausage', '#c8603a'], ['스팸(런천미트)', 'spam', '#f0a0a0'], ['베이컨', 'bacon', '#d06050'], ['물만두', 'dumpling', '#f8f4ec'], ['군만두', 'dumpling', '#e8b060', '#a0601a']] },
+  { cat: '고기·해산물', icon: '🥩', items: [['우삼겹', 'meat', '#c83a3a', '#fbe0e0'], ['소고기 목심', 'meat', '#a8302a', '#e8b0a8'], ['양고기', 'meat', '#b04a3a', '#f8e8d8'], ['돼지고기', 'meat', '#e8a090', '#fbf0e8'], ['닭고기', 'chicken', '#f4dcc0'], ['새우', 'shrimp', '#ff7a4a'], ['오징어', 'squid', '#fbf4ea'], ['주꾸미', 'octo', '#c85a6a'], ['홍합', 'mussel', '#1a1a2a', '#ffa060'], ['바지락', 'clam', '#c8b8a0', '#f8e0c0'], ['솔방울오징어', 'pinecone', '#fbe8dc'], ['천엽', 'tripe', '#8a8478']] },
+];
+const MALA_BY = {}; MALA_TOPS.forEach(g => g.items.forEach(it => { MALA_BY[it[0]] = it; }));
+const MALA_DEFAULT = ['분모자', '중국당면', '청경채', '푸주', '팽이버섯', '치즈 피쉬볼', '우삼겹', '새우', '연근', '목이버섯'];
+let malaCur = null; // 지금 먹는 마라탕의 토핑 (없으면 기본 구성으로 그림)
+function malaPiece(c, kind, col, x2, R) { // 토핑 한 조각 (가운데 기준 · 길이 약 22)
+  const P = Math.PI * 2, el = (x, y, a, b, r = 0) => { c.beginPath(); c.ellipse(x, y, a, b, r, 0, P); c.fill(); }, st = (w, s) => { c.lineWidth = w; c.strokeStyle = s; c.stroke(); };
+  const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+  c.fillStyle = col;
+  switch (kind) {
+    case 'bun': rr(-14, -4, 28, 8, 4); if (x2) { c.fillStyle = x2; rr(-12, -1.2, 24, 2.4, 1.2); } c.fillStyle = 'rgba(255,255,255,0.45)'; rr(-11, -3, 20, 1.6, 1); break;
+    case 'bunF': rr(-15, -2.6, 30, 5.2, 2.6); c.fillStyle = 'rgba(255,255,255,0.45)'; rr(-12, -2, 22, 1.2, 1); break;
+    case 'bunH': rr(-14, -4.5, 28, 9, 4.5); c.fillStyle = 'rgba(120,80,40,0.45)'; el(13, 0, 1.6, 2.6); c.fillStyle = 'rgba(255,255,255,0.45)'; rr(-11, -3.4, 20, 1.6, 1); break;
+    case 'noodle': c.lineCap = 'round'; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(-16, -5 + k * 4); c.bezierCurveTo(-6, -11 + k * 4, 2, 3 + k * 4, 16, -4 + k * 4); st(x2, col); } c.globalAlpha = 0.35; c.beginPath(); c.moveTo(-14, -6); c.bezierCurveTo(-6, -11, 2, 2, 14, -5); st(Math.max(0.6, x2 * 0.3), '#fff'); c.globalAlpha = 1; c.lineCap = 'butt'; break;
+    case 'ramen': c.lineWidth = 1.6; c.strokeStyle = col; for (let k = 0; k < 4; k++) { c.beginPath(); for (let i = 0; i <= 12; i++) { const x = -14 + i * 2.4, y = -5 + k * 3 + Math.sin(i * 1.6 + k) * 1.8; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } break;
+    case 'sujebi': c.beginPath(); c.moveTo(-12, -2); c.quadraticCurveTo(-8, -9, 2, -7); c.quadraticCurveTo(13, -6, 11, 1); c.quadraticCurveTo(6, 7, -4, 5); c.quadraticCurveTo(-13, 5, -12, -2); c.fill(); c.fillStyle = 'rgba(255,255,255,0.4)'; el(-2, -4, 6, 1.6); break;
+    case 'tteok': rr(-10, -4.5, 20, 9, 4.5); c.fillStyle = x2 || 'rgba(0,0,0,0.08)'; el(9, 0, 2.2, 3.6); c.fillStyle = 'rgba(255,255,255,0.55)'; rr(-8, -3.4, 13, 1.6, 1); break;
+    case 'jorang': el(-4, 0, 5, 4.4); el(4, 0, 5, 4.4); c.fillStyle = 'rgba(255,255,255,0.6)'; el(-5, -2, 2, 1); el(3, -2, 2, 1); break;
+    case 'oval': for (const dx of [-5, 5]) { c.fillStyle = col; el(dx, 0, 7, 4.2, 0.3); c.fillStyle = 'rgba(0,0,0,0.06)'; el(dx + 1, 1, 5, 2.6, 0.3); } break;
+    case 'fuju': rr(-15, -3.5, 30, 7, 3); c.strokeStyle = 'rgba(150,90,20,0.6)'; c.lineWidth = 0.9; for (let i = -12; i < 14; i += 3.5) { c.beginPath(); c.moveTo(i, -3.5); c.quadraticCurveTo(i + 1.5, 0, i, 3.5); c.stroke(); } break;
+    case 'sheet': c.beginPath(); c.moveTo(-14, -6); c.quadraticCurveTo(0, -10, 14, -5); c.lineTo(13, 5); c.quadraticCurveTo(0, 1, -13, 6); c.closePath(); c.fill(); c.fillStyle = 'rgba(0,0,0,0.12)'; c.beginPath(); c.moveTo(-13, 6); c.quadraticCurveTo(0, 1, 13, 5); c.lineTo(13, 2); c.quadraticCurveTo(0, -2, -13, 3); c.fill(); break;
+    case 'cube': rr(-7, -7, 14, 14, 2.5); c.fillStyle = 'rgba(120,60,0,0.35)'; for (let i = 0; i < 6; i++) el(-4 + R() * 8, -4 + R() * 8, 0.9, 0.7); c.fillStyle = 'rgba(255,240,180,0.4)'; rr(-6, -6, 10, 2.5, 1); break;
+    case 'cubeH': rr(-7, -7, 14, 14, 2); c.fillStyle = 'rgba(150,130,90,0.45)'; for (let i = 0; i < 9; i++) el(-5 + R() * 10, -5 + R() * 10, 1.1, 0.8); break;
+    case 'soft': c.beginPath(); c.moveTo(-10, 3); c.bezierCurveTo(-12, -8, 10, -10, 11, 1); c.bezierCurveTo(10, 6, -8, 7, -10, 3); c.fill(); c.fillStyle = 'rgba(255,255,255,0.6)'; el(-1, -4, 5, 1.6); break;
+    case 'pouch': c.beginPath(); c.moveTo(-8, 6); c.quadraticCurveTo(-11, -4, -2, -6); c.lineTo(2, -6); c.quadraticCurveTo(11, -4, 8, 6); c.closePath(); c.fill(); c.fillStyle = '#4a8a3a'; rr(-3, -8, 6, 2.4, 1); c.fillStyle = col; el(0, -10, 3, 2); break;
+    case 'leaf': c.beginPath(); c.moveTo(-15, 0); c.quadraticCurveTo(-2, -10, 14, -2); c.quadraticCurveTo(0, 8, -15, 0); c.fill(); c.fillStyle = x2; c.beginPath(); c.moveTo(-15, 0); c.quadraticCurveTo(-8, -3, -2, -1); c.quadraticCurveTo(-8, 3, -15, 0); c.fill(); c.beginPath(); c.moveTo(-6, -0.5); c.lineTo(12, -2); st(0.8, x2); break;
+    case 'frill': for (let i = -2; i <= 2; i++) { c.fillStyle = col; el(i * 5, -Math.abs(i) * 0.8, 4, 3, i * 0.4); } c.beginPath(); c.moveTo(-12, 1); c.lineTo(12, -1); st(1, '#9ad07a'); break;
+    case 'sprout': c.lineCap = 'round'; for (let k = 0; k < 4; k++) { const a = -0.4 + k * 0.25; c.beginPath(); c.moveTo(-12, -3 + k * 2); c.quadraticCurveTo(0, -8 + k * 3, 12 * Math.cos(a), -2 + k * 2.5); st(1.6, col); if (x2) { c.fillStyle = x2; el(-12, -3 + k * 2, 2.2, 1.5); } } c.lineCap = 'butt'; break;
+    case 'lotus': el(0, 0, 9, 7); c.fillStyle = 'rgba(160,130,100,0.6)'; el(0, 0, 1.6, 1.4); for (let k = 0; k < 7; k++) { const a = k / 7 * P; el(Math.cos(a) * 5.2, Math.sin(a) * 4, 1.5, 1.3); } break;
+    case 'disc': el(0, 0, 9, 6.5); if (x2) { c.beginPath(); c.ellipse(0, 0, 9, 6.5, 0, 0, P); st(1.2, x2); } c.fillStyle = 'rgba(255,255,255,0.35)'; el(-2, -2, 4.5, 1.6); break;
+    case 'wedge': c.beginPath(); c.moveTo(-12, 4); c.quadraticCurveTo(0, -12, 12, 4); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-12, 4); c.quadraticCurveTo(0, -12, 12, 4); st(1.6, x2); break;
+    case 'corn': rr(-8, -6, 16, 12, 5); c.fillStyle = 'rgba(200,140,0,0.5)'; for (let i = -6; i <= 6; i += 3) for (let j = -4; j <= 4; j += 3) el(i, j, 1.2, 1.1); break;
+    case 'bamboo': c.beginPath(); c.moveTo(-6, 7); c.lineTo(0, -9); c.lineTo(6, 7); c.closePath(); c.fill(); c.strokeStyle = 'rgba(160,130,60,0.6)'; c.lineWidth = 0.8; for (let y = -4; y < 7; y += 3) { c.beginPath(); c.moveTo(-5 + (7 - y) * 0.1, y); c.lineTo(5, y); c.stroke(); } break;
+    case 'broc': c.fillStyle = '#a8d070'; rr(-2, 0, 4, 8, 1.5); c.fillStyle = col; for (const [x, y, r] of [[-5, -2, 4.5], [5, -2, 4.5], [0, -5, 5], [0, 0, 4]]) el(x, y, r, r); c.fillStyle = 'rgba(0,40,0,0.3)'; for (let i = 0; i < 8; i++) el(-6 + R() * 12, -7 + R() * 7, 0.9, 0.9); break;
+    case 'scallion': for (const [x, y] of [[-6, 0], [1, -3], [7, 2]]) { c.beginPath(); c.ellipse(x, y, 3.2, 2.4, 0, 0, P); st(1.6, col); } break;
+    case 'ring': for (const r of [8, 5.5]) { c.beginPath(); c.ellipse(0, 0, r, r * 0.7, 0, 0, P); st(1.8, col); } break;
+    case 'woodear': c.beginPath(); for (let i = 0; i <= 14; i++) { const a = i / 14 * P, r = 9 + Math.sin(a * 5) * 2; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.6) : c.moveTo(Math.cos(a) * r, Math.sin(a) * r * 0.6); } c.fill(); c.fillStyle = 'rgba(255,255,255,0.18)'; el(-2, -2, 5, 1.6); break;
+    case 'enoki': c.lineCap = 'round'; for (let k = 0; k < 6; k++) { const y = -5 + k * 2; c.beginPath(); c.moveTo(-13, y * 0.4); c.lineTo(11, y); st(1.2, col); c.fillStyle = col; el(12, y, 1.8, 1.4); } c.lineCap = 'butt'; break;
+    case 'king': c.beginPath(); c.moveTo(-7, 8); c.lineTo(-5, -3); c.quadraticCurveTo(-9, -9, 0, -10); c.quadraticCurveTo(9, -9, 5, -3); c.lineTo(7, 8); c.closePath(); c.fill(); c.strokeStyle = 'rgba(160,130,80,0.5)'; c.lineWidth = 0.8; for (let i = -3; i <= 3; i += 3) { c.beginPath(); c.moveTo(i, -2); c.lineTo(i * 1.2, 7); c.stroke(); } break;
+    case 'oyster': c.beginPath(); c.moveTo(0, 6); c.quadraticCurveTo(-14, -2, -6, -8); c.quadraticCurveTo(0, -11, 6, -8); c.quadraticCurveTo(14, -2, 0, 6); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 0.7; for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(0, 5); c.lineTo(k * 3.5, -7); c.stroke(); } break;
+    case 'shiitake': el(0, 0, 10, 7); c.fillStyle = 'rgba(255,240,210,0.85)'; c.beginPath(); c.moveTo(-5, -3); c.lineTo(5, 3); c.moveTo(5, -3); c.lineTo(-5, 3); st(1.8, 'rgba(255,240,210,0.9)'); break;
+    case 'shimeji': for (let k = 0; k < 4; k++) { const x = -9 + k * 6; c.fillStyle = '#f4ecdc'; rr(x - 1, -2, 2, 9, 1); c.fillStyle = col; el(x, -3, 3.6, 2.6); } break;
+    case 'ball': el(0, 0, 7, 7); c.fillStyle = x2 || 'rgba(0,0,0,0.1)'; if (x2) for (let i = 0; i < 4; i++) el(-3 + R() * 6, -3 + R() * 6, 1.3, 1.3); c.fillStyle = 'rgba(255,255,255,0.55)'; el(-2.5, -3, 2.4, 1.4); break;
+    case 'fishcake': c.beginPath(); c.moveTo(-14, -4); for (let i = 0; i <= 6; i++) c.quadraticCurveTo(-12 + i * 4.6, i % 2 ? -8 : 0, -10 + i * 4.6, -4); c.lineTo(14, 4); c.lineTo(-14, 4); c.closePath(); c.fill(); c.fillStyle = 'rgba(120,60,0,0.25)'; rr(-14, 1, 28, 3, 1); break;
+    case 'crab': c.fillStyle = '#fbf6ee'; rr(-13, -3, 26, 6, 2); c.fillStyle = col; rr(-13, -3, 26, 2.6, 1.5); break;
+    case 'sausage': rr(-11, -4, 22, 8, 4); c.strokeStyle = 'rgba(80,20,0,0.6)'; c.lineWidth = 1; for (let i = -6; i <= 6; i += 4) { c.beginPath(); c.moveTo(i, -4); c.lineTo(i + 2, 4); c.stroke(); } c.fillStyle = 'rgba(255,255,255,0.4)'; rr(-8, -3, 12, 1.4, 1); break;
+    case 'spam': rr(-9, -6, 18, 12, 1.5); c.fillStyle = 'rgba(200,110,50,0.75)'; rr(-9, -6, 18, 3, 1.5); c.fillStyle = 'rgba(255,230,230,0.7)'; for (let i = 0; i < 5; i++) el(-6 + R() * 12, -1 + R() * 5, 0.8, 0.8); break;
+    case 'bacon': c.beginPath(); c.moveTo(-15, -3); for (let i = 0; i <= 6; i++) c.lineTo(-15 + i * 5, -3 + (i % 2 ? -2 : 1)); c.lineTo(15, 4); for (let i = 6; i >= 0; i--) c.lineTo(-15 + i * 5, 4 + (i % 2 ? -2 : 1)); c.closePath(); c.fill(); c.fillStyle = '#fbe0d0'; rr(-14, -0.5, 28, 1.6, 0.8); break;
+    case 'dumpling': c.beginPath(); c.moveTo(-11, 4); c.quadraticCurveTo(-10, -8, 0, -8); c.quadraticCurveTo(10, -8, 11, 4); c.quadraticCurveTo(0, 7, -11, 4); c.fill(); c.strokeStyle = x2 || 'rgba(160,140,110,0.5)'; c.lineWidth = 1; for (let i = -6; i <= 6; i += 3) { c.beginPath(); c.moveTo(i, -7.5); c.lineTo(i + 1, -4.5); c.stroke(); } if (x2) { c.fillStyle = x2; rr(-10, 2, 20, 2.6, 1.3); } break;
+    case 'meat': c.beginPath(); c.moveTo(-15, -2); c.quadraticCurveTo(-6, -9, 4, -6); c.quadraticCurveTo(15, -4, 14, 3); c.quadraticCurveTo(2, 8, -12, 5); c.closePath(); c.fill(); c.strokeStyle = x2; c.lineWidth = 1.4; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(-12 + k * 3, -1 + k * 2); c.quadraticCurveTo(0, -5 + k * 3, 12, -2 + k * 2); c.stroke(); } break;
+    case 'chicken': c.beginPath(); c.moveTo(-9, -5); c.quadraticCurveTo(0, -9, 9, -5); c.quadraticCurveTo(11, 4, 0, 6); c.quadraticCurveTo(-11, 5, -9, -5); c.fill(); c.strokeStyle = 'rgba(180,140,100,0.5)'; c.lineWidth = 0.8; for (let i = -5; i <= 5; i += 2.5) { c.beginPath(); c.moveTo(i, -5); c.lineTo(i + 1, 5); c.stroke(); } break;
+    case 'shrimp': c.beginPath(); c.arc(0, 0, 7, Math.PI * 0.15, Math.PI * 1.65); st(5, col); c.beginPath(); c.arc(0, 0, 7, Math.PI * 0.15, Math.PI * 1.65); st(1, '#fff0e0'); c.fillStyle = '#e83a1a'; c.beginPath(); c.moveTo(6, -4); c.lineTo(11, -8); c.lineTo(10, -2); c.closePath(); c.fill(); break;
+    case 'squid': for (const dx of [-5, 5]) { c.beginPath(); c.ellipse(dx, 0, 5.5, 4.2, 0, 0, P); st(2.6, col); } c.fillStyle = 'rgba(255,170,150,0.5)'; el(-5, -3.4, 2, 0.8); break;
+    case 'pinecone': rr(-9, -7, 18, 14, 5); c.strokeStyle = 'rgba(220,120,100,0.8)'; c.lineWidth = 0.9; for (let i = -8; i <= 8; i += 3.5) { c.beginPath(); c.moveTo(i, -7); c.lineTo(i + 6, 7); c.moveTo(i + 6, -7); c.lineTo(i, 7); c.stroke(); } break;
+    case 'octo': el(0, -3, 6, 5); c.strokeStyle = col; c.lineWidth = 2; c.lineCap = 'round'; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-4 + k * 2.6, 1); c.quadraticCurveTo(-8 + k * 5, 7, -6 + k * 4.5, 9); c.stroke(); } c.lineCap = 'butt'; c.fillStyle = 'rgba(255,255,255,0.4)'; el(-2, -5, 2, 1); break;
+    case 'mussel': c.beginPath(); c.moveTo(-10, 2); c.quadraticCurveTo(-6, -8, 10, -3); c.quadraticCurveTo(4, 7, -10, 2); c.fill(); c.fillStyle = x2; c.beginPath(); c.moveTo(-7, 1.5); c.quadraticCurveTo(-3, -5, 7, -2); c.quadraticCurveTo(2, 4, -7, 1.5); c.fill(); break;
+    case 'clam': c.beginPath(); c.moveTo(-8, 4); c.quadraticCurveTo(0, -10, 8, 4); c.closePath(); c.fill(); c.strokeStyle = 'rgba(90,70,50,0.6)'; c.lineWidth = 0.8; for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(0, -3); c.lineTo(k * 3, 4); c.stroke(); } c.fillStyle = x2; el(0, 3, 6, 2); break;
+    case 'tripe': c.beginPath(); for (let i = 0; i <= 8; i++) c.lineTo(-13 + i * 3.25, -5 + (i % 2) * 2); for (let i = 8; i >= 0; i--) c.lineTo(-13 + i * 3.25, 5 - (i % 2) * 2); c.closePath(); c.fill(); c.strokeStyle = 'rgba(40,40,30,0.4)'; c.lineWidth = 0.8; for (let i = -10; i <= 10; i += 4) { c.beginPath(); c.moveTo(i, -4); c.lineTo(i, 4); c.stroke(); } break;
+  }
+}
 const FOOD_DRAW = {
   danmuji(c) { // 노란 반달 단무지 세 조각 + 작은 접시
     c.fillStyle = '#e8eef4'; c.beginPath(); c.ellipse(0, -6, 62, 14, 0, 0, Math.PI * 2); c.fill();
@@ -9367,6 +9437,22 @@ const FOOD_DRAW = {
     if (left > 0.1) { c.fillStyle = rg(c, -4, -46, 2, 30 * left + 6, [[0, '#4a3020'], [1, '#1a0e08']]); c.beginPath(); c.ellipse(0, -44, 30 * left + 6, 8 * left + 2, 0, 0, Math.PI * 2); c.fill(); gloss(c, -14 * left, -50, 18 * left + 4, 3, 0.5); }
     if (left > 0.5) { c.fillStyle = '#7ad04a'; for (let i = 0; i < 8; i++) c.fillRect(-6 + i * 2, -54, 1.6, 8); c.fillStyle = '#5ab02a'; for (const [x, y] of [[-14, -44], [12, -46], [4, -40]]) { c.beginPath(); c.arc(x, y, 2.6, 0, Math.PI * 2); c.fill(); } }
   },
+  malatang(c, t, left = 1) { // 마라탕: 넓은 그릇 · 고추기름 동동 빨간 국물 · 고른 토핑을 수북하게 · 산초 · 고춧가루 · 김
+    bowl(c, 64, 46, ['#2a2a2e', '#4a4a52', '#1a1a1e'], '#8a1a14');
+    c.fillStyle = rg(c, -6, -48, 4, 62, [[0, '#ff4a1a'], [0.6, '#d0200a'], [1, '#8a0e04']]); c.beginPath(); c.ellipse(0, -46, 58, 12.5, 0, 0, Math.PI * 2); c.fill(); // 얼얼한 빨간 국물
+    const R0 = seeded(919); c.fillStyle = 'rgba(255,170,40,0.5)'; for (let i = 0; i < 14; i++) { c.beginPath(); c.ellipse(-48 + R0() * 96, -50 + R0() * 9, 2 + R0() * 4, 1 + R0() * 1.4, 0, 0, Math.PI * 2); c.fill(); } // 고추기름 방울
+    const names = (malaCur && malaCur.length ? malaCur : malaCur ? [] : MALA_DEFAULT).filter(n => MALA_BY[n]);
+    const per = names.length <= 6 ? 3 : names.length <= 14 ? 2 : 1, pcs = [];
+    names.forEach((n, i) => { for (let k = 0; k < per; k++) pcs.push(n); });
+    const Rp = seeded(431 + names.length), list = pcs.slice(0, 42).map((n, i) => { const a = Rp() * Math.PI * 2, r = Math.sqrt(Rp()); const x = Math.cos(a) * r * 44, y = -47 + Math.sin(a) * r * 8; return { n, x, y: y - 9 * (1 - r * r), rot: (Rp() - 0.5) * 1.6, s: 0.72 + Rp() * 0.18, o: Rp(), seed: (i * 7919) % 997 }; });
+    const keep = list.filter(p => p.o < left + 0.001).sort((a, b) => a.y - b.y); // 먹을수록 하나씩 사라짐
+    for (const p of keep) { const [, kind, col, x2] = MALA_BY[p.n]; c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(p.s, p.s * 0.82); malaPiece(c, kind, col, x2, seeded(p.seed)); c.restore(); }
+    c.fillStyle = 'rgba(255,90,30,0.28)'; c.beginPath(); c.ellipse(0, -44, 56, 8, 0, 0, Math.PI); c.fill(); // 앞쪽 국물에 살짝 잠김
+    const R = seeded(77); for (let i = 0; i < 22; i++) { c.fillStyle = R() < 0.45 ? '#5a2a14' : R() < 0.5 ? '#ff2a10' : '#f8e8c0'; c.beginPath(); c.arc(-44 + R() * 88, -52 + R() * 12, R() < 0.5 ? 1.4 : 1, 0, Math.PI * 2); c.fill(); } // 산초 · 고춧가루 · 깨
+    if (left > 0.3) for (const [x, y, a] of [[-30, -58, 0.5], [26, -60, -0.4]]) { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#c81a0a'; c.beginPath(); c.ellipse(0, 0, 7, 2.4, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#3a8a2a'; c.fillRect(6, -1, 3, 2); c.restore(); } // 마른 고추
+    gloss(c, -34, -56, 50, 4, 0.25);
+    steam(c, t, -62, 4);
+  },
   jjamppong(c, t, left = 1) { // 짬뽕: 얼큰한 빨간 국물 · 홍합 · 오징어 · 새우 · 면
     bowl(c, 58, 44, ['#f0f0f0', '#ffffff', '#d8d8d8'], '#c82a2a');
     c.fillStyle = rg(c, 0, -44, 4, 56, [[0, '#ff5a1a'], [1, '#b81a0a']]); c.beginPath(); c.ellipse(0, -44, 52, 11, 0, 0, Math.PI * 2); c.fill();
@@ -9505,7 +9591,7 @@ const FOOD_SIDE = { // 깨물어도 사라지지 않는 곁들임 (예: 찍먹 �
     for (const [x, col] of [[38, '#3ab04a'], [48, '#ff7a2a'], [54, '#e8301a']]) { c.fillStyle = col; c.fillRect(x, -28, 6, 3); } gloss(c, 34, -30, 16, 3, 0.7);
   },
 };
-const FOOD_CONTAINER = { gukbap: 1, cupRamen: 1, bananaMilk: 1, tteokbokki: 1, tonkotsu: 1, gyudon: 1, bibimbap: 1, kimchiJjigae: 1, jjajang: 1, jjamppong: 1 }; // 그릇 · 병: 그릇은 그대로, 내용물만 줄어듦
+const FOOD_CONTAINER = { malatang: 1, gukbap: 1, cupRamen: 1, bananaMilk: 1, tteokbokki: 1, tonkotsu: 1, gyudon: 1, bibimbap: 1, kimchiJjigae: 1, jjajang: 1, jjamppong: 1 }; // 그릇 · 병: 그릇은 그대로, 내용물만 줄어듦
 function drawFoodBitten(c, id, x, y, sc, left, t) {
   const f = FOOD_DRAW[id]; if (!f) return false;
   const W = 260, H = 260, oc = drawFoodBitten.oc || (drawFoodBitten.oc = document.createElement('canvas')); oc.width = W; oc.height = H;
@@ -9567,22 +9653,51 @@ function sushiRender() {
       <div id="sushiStage" style="display:${sushi.eating ? 'block' : 'none'};margin-bottom:10px"><canvas id="sushiCv" width="520" height="230" style="width:100%;border-radius:12px;background:#120604"></canvas></div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px">${[['sushi', '🍣 김치스시'], ['resto', '🍽 레스토랑'], ['snack', '🍪 간식'], ['cvs', '🏪 편의점'], ['jp', '🍱 일식'], ['kr', '🍚 한식'], ['cn', '🥢 중식'], ['us', '🍔 미식']].map(([t, l]) => `<button data-sx="tab" data-t="${t}" style="flex:1;padding:6px 2px;font-size:11px;font-weight:700;border-radius:8px;border:2px solid ${sushi.tab === t ? '#ffcf5a' : '#5a2a20'};background:${sushi.tab === t ? ({ cvs: '#0a3a5a', resto: '#3a2a5a', snack: '#5a2a4a', jp: '#5a1a2a', kr: '#1a4a3a', cn: '#6a1a0a', us: '#1a2a5a' }[t] || '#5a1a10') : '#2a120c'};color:#f8e8d8">${l}</button>`).join('')}</div>
       <div style="font-weight:700;color:#ffd8a0;margin-bottom:4px">${({ cvs: '편의점 메뉴 <span style="color:#9fd8ff;font-weight:400">(김치스시 옆 편의점에서 사 왔어요)</span>', resto: '레스토랑 메뉴 <span style="color:#c8b0ff;font-weight:400">(오늘은 근사하게 썰어 볼까요)</span>', snack: '간식 <span style="color:#ffb0d8;font-weight:400">(입이 심심할 때 하나씩)</span>', jp: '일식 <span style="color:#ffb0b0;font-weight:400">(이랏샤이마세~)</span>', kr: '한식 <span style="color:#a0f0c8;font-weight:400">(밥심으로 싸우자)</span>', cn: '중식 <span style="color:#ffc890;font-weight:400">(배달 왔습니다~)</span>', us: '미식 <span style="color:#a0c8ff;font-weight:400">(아메리칸 스타일로 크게 한 입)</span>' })[sushi.tab] || '메뉴'} <span style="color:#c8a890;font-weight:400">보유 🪙 ${save.coins.toLocaleString()}</span></div>
-      ${SUSHI_MENU.filter(m => (m.cat || (m.cvs ? 'cvs' : 'sushi')) === sushi.tab).map(m => `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;border-radius:10px;background:#2a120c;border:1px solid #5a2a20">
+      ${sushi.malaPick ? malaPickHtml() : ''}${(sushi.malaPick ? [] : SUSHI_MENU.filter(m => (m.cat || (m.cvs ? 'cvs' : 'sushi')) === sushi.tab)).map(m => `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;border-radius:10px;background:#2a120c;border:1px solid #5a2a20">
         <img src="${foodIcon(m.id)}" style="width:46px;height:46px;flex:none" alt=""><div style="flex:1"><b>${m.name}</b> <span style="color:#ff8aa8">♥ +${m.aff}</span><br><span style="color:#c8a890">${m.desc}${sushi.choose === m.id ? '<br><b style="color:#ffd860">부먹? 찍먹? 골라 주세요!</b>' : ''}</span></div>
         ${sushi.choose === m.id ? `<div style="display:flex;flex-direction:column;gap:4px"><button data-sx="buy" data-m="${m.id}" data-v="pour" style="padding:5px 9px;font-weight:700;border-radius:8px;border:none;background:linear-gradient(90deg,#ff9a5a,#ff5a2a);color:#2a0a00">🥄 부먹</button><button data-sx="buy" data-m="${m.id}" data-v="dip" style="padding:5px 9px;font-weight:700;border-radius:8px;border:none;background:linear-gradient(90deg,#ffe07a,#ffb02a);color:#2a0a00">🥢 찍먹</button><button data-sx="cancelChoose" style="padding:2px;font-size:10px;border-radius:6px;background:#0004;border:1px solid #5a2a20;color:#c8a890">취소</button></div>` : ''}
-        <button data-sx="buy" data-m="${m.id}" ${sushi.eating ? 'disabled' : ''} style="padding:6px 10px;font-weight:700;border-radius:8px;border:none;background:linear-gradient(90deg,#ffcc33,#ff7a3a);color:#2a0a00;opacity:${sushi.eating ? 0.4 : 1}">🪙 ${m.price.toLocaleString()}</button></div>`).join('')}
+        <button data-sx="buy" data-m="${m.id}" ${sushi.eating ? 'disabled' : ''} style="padding:6px 10px;font-weight:700;border-radius:8px;border:none;background:linear-gradient(90deg,#ffcc33,#ff7a3a);color:#2a0a00;opacity:${sushi.eating ? 0.4 : 1}">🪙 ${m.price.toLocaleString()}${m.mala ? '~' : ''}</button></div>`).join('')}
       ${a >= AFF_MAX ? '<div style="color:#ff8aa8;text-align:center">♥ 호감도가 최대예요! 그래도 함께 먹을 수 있어요</div>' : ''}
     </div></div>`;
 }
+// 마라탕 토핑 고르기 창: 버튼을 눌러 담고 빼기 · 그릇 미리보기 · 합계 가격
+const malaChip = on => `padding:4px 8px;margin:0 4px 4px 0;font-size:11px;border-radius:14px;border:1.5px solid ${on ? '#ffcf5a' : '#5a2a20'};background:${on ? 'linear-gradient(90deg,#c8321a,#8a1a0a)' : '#2a120c'};color:${on ? '#fff4d8' : '#e8c8b0'};font-weight:${on ? 700 : 400}`;
+function malaSumText() { const n = sushi.malaPick.size; return `토핑 <b style="color:#ffd860">${n}개</b> · 합계 <b style="color:#ffd860">🪙 ${malaPrice(n).toLocaleString()}</b> · 호감도 <b style="color:#ff8aa8">♥ +${malaAff(n)}</b>`; }
+function malaPickHtml() {
+  const S = sushi.malaPick;
+  return `<div style="border:2px solid #c8321a;border-radius:12px;background:#1e0a06;padding:8px 10px;margin-bottom:8px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;color:#ffd8a0">🌶 마라탕 토핑 고르기</b><span style="color:#c8a890;font-size:10px">기본 🪙 ${MALA_BASE.toLocaleString()} · 토핑 하나당 +${MALA_TOP.toLocaleString()} · 5개마다 ♥ +1</span></div>
+    <div style="display:flex;gap:8px;align-items:center;margin:6px 0"><canvas id="malaPv" width="300" height="150" style="width:150px;height:75px;flex:none;border-radius:10px;background:#120604"></canvas><div id="malaSum" style="flex:1;line-height:1.6">${malaSumText()}</div></div>
+    <div style="max-height:42vh;overflow:auto;padding-right:2px">${MALA_TOPS.map(g => `<div style="margin:6px 0 3px;color:#ffb070;font-weight:700">${g.icon} ${g.cat}</div><div>${g.items.map(([n]) => `<button data-sx="malaT" data-n="${n}" style="${malaChip(S.has(n))}">${n}</button>`).join('')}</div>`).join('')}</div>
+    <div style="display:flex;gap:6px;margin-top:8px"><button data-sx="malaClear" style="padding:6px 10px;border-radius:8px;background:#0004;border:1px solid #5a2a20;color:#e8c8b0">전체 빼기</button><button data-sx="malaCancel" style="padding:6px 10px;border-radius:8px;background:#0004;border:1px solid #5a2a20;color:#e8c8b0">취소</button><button data-sx="malaOrder" style="flex:1;padding:7px;font-weight:800;border-radius:8px;border:none;background:linear-gradient(90deg,#ffcc33,#ff5a2a);color:#2a0a00">🌶 주문하고 먹기</button></div></div>`;
+}
+function malaPreview() {
+  const cv = document.getElementById('malaPv'); if (!cv || !sushi.malaPick) return; const c = cv.getContext('2d');
+  c.clearRect(0, 0, 300, 150); const keep = malaCur; malaCur = [...sushi.malaPick];
+  c.save(); c.translate(150, 140); c.scale(1.6, 1.6); try { FOOD_DRAW.malatang(c, 0.5, 1); } catch (e) {} c.restore(); malaCur = keep;
+}
+function malaRefresh() { const el = document.getElementById('malaSum'); if (el) el.innerHTML = malaSumText(); document.querySelectorAll('#sushiShop [data-sx="malaT"]').forEach(b => { b.style.cssText = malaChip(sushi.malaPick.has(b.dataset.n)); }); malaPreview(); }
 function sushiClick(e) {
   const b = e.target.closest('button'); if (!b) { if (e.target.id === 'sushiShop' && !sushi.eating) sushiClose(); return; }
   const x = b.dataset.sx;
   if (x === 'close') return sushiClose();
-  if (x === 'sel' && !sushi.eating) { sushi.sel = b.dataset.k; return sushiRender(); }
-  if (x === 'tab' && !sushi.eating) { sushi.tab = b.dataset.t; return sushiRender(); }
+  if (x === 'sel' && !sushi.eating) { sushi.sel = b.dataset.k; sushiRender(); return malaPreview(); }
+  if (x === 'tab' && !sushi.eating) { sushi.tab = b.dataset.t; sushi.malaPick = null; return sushiRender(); }
+  if (x === 'malaT' && sushi.malaPick) { const n = b.dataset.n; sushi.malaPick.has(n) ? sushi.malaPick.delete(n) : sushi.malaPick.add(n); return malaRefresh(); }
+  if (x === 'malaClear' && sushi.malaPick) { sushi.malaPick.clear(); return malaRefresh(); }
+  if (x === 'malaCancel') { sushi.malaPick = null; return sushiRender(); }
+  if (x === 'malaOrder' && sushi.malaPick && !sushi.eating) {
+    const tops = [...sushi.malaPick], n = tops.length, price = malaPrice(n), m = SUSHI_MENU.find(v => v.id === 'malatang'), k = sushi.sel;
+    if (!n) return toast('토핑을 하나 이상 골라 주세요!');
+    if (save.coins < price) return toast(`코인이 부족해요 (필요 ${price.toLocaleString()}, 보유 ${save.coins.toLocaleString()})`);
+    save.coins -= price; save.malaLast = tops; persist(); try { renderStones(); } catch (e2) {}
+    malaCur = tops; sushi.malaPick = null;
+    return sushiEat(k, Object.assign({}, m, { price, aff: malaAff(n), name: `마라탕 (토핑 ${n}개)` }));
+  }
   if (x === 'buy') {
     const m = SUSHI_MENU.find(v => v.id === b.dataset.m), k = sushi.sel; if (!m || sushi.eating) return;
     if (save.coins < m.price) return toast(`코인이 부족해요 (필요 ${m.price.toLocaleString()}, 보유 ${save.coins.toLocaleString()})`);
+    if (m.mala) { sushi.malaPick = new Set((save.malaLast || []).filter(n => MALA_BY[n])); sushi.choose = null; sushiRender(); return malaPreview(); } // 마라탕: 토핑 고르기 창
     if (m.id === 'tangsuyuk' && !b.dataset.v) { sushi.choose = m.id; return sushiRender(); } // 탕수육: 부먹 · 찍먹 고르기
     save.coins -= m.price; persist(); try { renderStones(); } catch (e2) {}
     sushi.choose = null;
