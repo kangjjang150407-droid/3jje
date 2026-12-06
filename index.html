@@ -3147,7 +3147,7 @@ function jtFollow(u, mt) { // 패시브 연결: 이어진 실을 보유한 아�
 }
 
 function makeUse(f, key) {
-  if (key === 'gnClass' && !gnLinked(f)) key = 'gnPres'; // 따르릉따르릉: 백하임이 전장 이탈 · 사망이면 가온그룹의회장의품격
+  if (key === 'gnClass' && !gnLinked(f) && !window.BALLFIGHT_SHOWCASE) key = 'gnPres'; // 따르릉따르릉: 백하임이 전장 이탈 · 사망이면 가온그룹의회장의품격
   const S = SKILLS[key];
   const u = { f, sk: key, lost: false, base: S.base + (f.qBoost || 0) + (f.permPow || 0), coinPow: S.coinPow + buffVal(f, 'coinPowUp'), coins: S.coins, ub: !!S.unbreakable,
     minus: !!S.minus || !!f.allMinus || (f.type === 'jiho' && up('jiho', f)), clashBonus: 0, pct: (f.permPct || 0) + (f.yhPct || 0), notes: [], cola30: false, reuse: 0, ubStart: S.ubIdx ? S.ubIdx[0] : null };
@@ -10881,13 +10881,14 @@ requestAnimationFrame(frame);
 
 // ================== 연출 구경 서버 (showcase/index.html) ==================
 if (window.BALLFIGHT_SHOWCASE) (function () {
-  const EXTRA = { marksman: ['hyungtan'], queen: ['arcana'], despair: ['emptyDespair'], darkwooju: ['dwWalk'], targetking: ['kingcounter'] }; // 조건부 · 반격 전용 스킬도 미리보기
+  const EXTRA = { marksman: ['hyungtan'], queen: ['arcana'], despair: ['emptyDespair'], darkwooju: ['dwWalk'], targetking: ['kingcounter'], gaon: ['gnPres'] }; // 조건부 · 반격 전용 스킬도 미리보기
   const SKIP = { dummy: 1, dgdummy: 1, clone: 1, yoru: 1 };
   const types = Object.keys(CHAR).filter(k => !SKIP[k]);
   const skillsOf = t => [...new Set([].concat(T_SKILLS[t] || [], CHAR[t].pool || [], EXTRA[t] || [], ['tearSword']))].filter(k => SKILLS[k]); // 눈물로 벼려낸 검: 잿빛 별자리의 가호 강화 스킬 (누구나 미리보기)
   const SPECIAL = {
     juwon: [['🔥 2페이즈 각성', f => transformJuwon2(f, true)], ['🌀 전장 이탈 (포탈)', f => { leaveField(f); setTimeout(() => { if (f.alive && f.away) { f.away = false; timeFx.push({ x: f.x, y: f.y, r: f.r, life: 0.9, max: 0.9, kind: 'portalOut', seed: 1 }); } }, 2200); }]],
     pastjuwon: [['⏩ 시간 재가동', f => pjReleaseFx(f)], ['⏪ 쓰러짐 → 되감기 부활', f => { f.god = false; f.timeUsed = false; const d = fighters.find(a => a.team === 1 && a.alive); dealDamage(d || f, f, f.hp + 100, 'true', '연출'); setTimeout(() => { f.god = true; }, 3500); }]],
+    gaon: [['📞 백하임 전장 이탈 (품격 파괴불가 코인 +1 · 피해량 +50%)', f => { if (gnHaim(f)) { toast('이미 백하임이 이탈해 있어요 — 품격을 눌러 보세요'); return; } const h = new Fighter('haim', f.team, f.x, f.y, '백하임'); h.away = true; h.god = true; fighters.push(h); floatText(f.x, f.y - f.r - 46, '백하임 — 전장 이탈', '#ffd84a', 18); toast('백하임 이탈 상태 — 가온그룹의회장의품격을 눌러 보세요'); }]],
     marksman: [['🎯 2페이즈 패턴', f => { f.msPhase2 = false; marksmanPattern(f); }]],
     despair: [['👑 증오의 여왕 소환', f => { f.queenSpawned = false; spawnQueen(f); }], ['🗡 자결 (하나 남은 정의)', f => { f.wornKnight = true; f.lastJustice = true; despairTurn(f); setTimeout(() => { const bt = document.querySelector('#scChars button[data-t="despair"]'); if (bt) bt.click(); }, 3200); }]], // 자결 연출 뒤 다시 등장
   };
