@@ -1490,6 +1490,7 @@ const ARTIFACTS = {
   redMask: { name: '황제의 붉은 가면', color: '#ff2a3a', how: '🛒 상점에서 구매 (🪙 10,000)', desc: '장착한 볼의 팀 전체에 적용 · 소속이 황제인 모든 아군 (강우주 - 황제 · 황제 자아 변경권 볼)의 공격 스킬 코인 위력 +1 · 전투 시작 시 모든 적에게 출혈 5, 출혈 횟수 3 · 아군에 황제 소속이 있으면 매 턴 모든 적의 출혈을 1회 발동시키고 출혈 횟수 1 감소' },
   yeonseong: { name: '연성진동', color: '#ffcf5a', how: '🛒 상점에서 구매 (🪙 80,000)', desc: '장착한 볼의 팀 전체에 적용 · 턴 시작 시 (전투 시작 포함), 진동 · 특수 진동을 부여하는 공격 스킬을 가진 볼이 아군 출전 인원 중 5명 이상이면 이번 전투 동안 발동 (대기 인원 제외) · 첫 턴 시작 시 적 전체에 진동 5, 횟수 5 · 진동폭발이 일어난 적에게 이번 턴 · 다음 턴 진동 위력 5, 취약 2 (공격 스킬당 1회) · 한 턴에 같은 적에게 진동폭발 3회 시 다음 턴 시작에 흐트러뜨리고 현재 체력 66% · 33%에 흐트러짐 구간 추가 (전투당 1회) · 진폭 변환 시 취약 1 (턴당 3회)' },
   yejian: { name: '예지안', color: '#ffb040', how: '🛒 상점에서 구매 (🪙 100,000)', desc: '<b>정선우 - 전성기 전용</b>: 합 진행 시 코인 위력 +1 · 합 승리 시 대상의 진동을 진동 - 작열로 진폭 변환 후 진동폭발 1회 · 대상의 진동 + 화상 10당 기본 위력 +1 · 대상의 진동 10당 수비 스킬 위력 +3 · 화상 부여량 ×2' },
+  tentacle: { name: '떨어져나간 촉수', color: '#c8203a', how: '🛒 상점에서 구매 (🪙 50,000)', desc: '장착한 아군이 기본 공격 스킬의 스킬 효과 · 코인 효과로 체력을 회복하면 50%만큼 추가 회복 (턴 당 3회 · 소수점 버림)<br><b>이건민 - 뒤틀린 맥동 전용</b>: 강우주 - 황제가 함께 전장에 있으면 턴 시작 시 단단해지기 1을 얻고 단단해지기 상태가 됨 (전투당 1회 · 이때 단단해지기의 체력 피해 무효는 발동하지 않음)' },
   ibul: { name: '이불', color: '#d84a5a', how: '🛒 상점에서 구매 (🪙 10,000)', desc: '<b>이건민 - 이불 전용</b>: 출혈 부여량 ×20 · 공격 적중 시 대상의 출혈만큼 진동 부여 · 대상의 진동이 99 이상이면 적중 시 진동 - 과다출혈로 진폭 변환 · 이불 획득량 ×2 · 대상의 출혈 5당 합 위력 +1' },
   welcomeBand: { name: '환영하는 붕대', color: '#e8c8a0', how: '레이드 6단계 - 묶인 왕 클리어 시 획득', desc: '장착한 대상이 대기에서 풀려 전투에 나올 때: 합 위력 +1 · 정신력 -5 · 모든 코인이 마이너스 코인으로 변경 (이번 전투 동안)' },
   pendant: { name: '찢어진 펜던트', color: '#ff4a2a', how: '흉탄의 사수 처치 시 획득', desc: '장착한 대상의 아군을 지정하는 스킬 피해량 +100% · 이 스킬로 아군이 사망하지 않았다면 이번 전투 동안 합 위력 -5' },
@@ -2457,6 +2458,9 @@ function onTurnEnd() {
     changeSp(f, -5 * f.obsess, '시술 - 강박'); floatText(f.x, f.y - f.r - 46, `시술 - 강박 ${f.obsess} — 정신력 -${5 * f.obsess}`, '#ff5ad8', 14);
   }
   for (const f of fighters) if (f.paralysis) f.paralysis = 0;
+  for (const f of fighters) if (f.alive && !f.away && f.type === 'gunminT' && !f.tenUsed && hasArt(f, 'tentacle') && f.gtPat !== 'hard' && fighters.some(a => a.alive && !a.away && a.type === 'woojuA' && a.team === f.team)) { // 떨어져나간 촉수 (이건민 - 뒤틀린 맥동 전용)
+    f.tenUsed = true; gtEnterHard(f); f.gtArt = true; log(`💍 ${nm(f)} <b style="color:#c8203a">떨어져나간 촉수</b>: 강우주 - 황제와 함께 — 단단해지기 상태 (체력 피해 무효 없음)`, 'skill');
+  }
   for (const f of fighters) if (f.alive && f.nextPara) { f.paralysis = (f.paralysis || 0) + f.nextPara; f.nextPara = 0; markPops.push({ x: f.x, y: f.y - f.r - 20, life: 0.9, max: 0.9, img: paralysisImg }); } // 앙갚음: 다음 턴 마비
   for (const f of fighters) if (f.alive && f.type === 'dasom') { // 김다솜 부회장 · 앙갚음 · 아이씨
     for (const a of fighters) if (a.alive && !a.away && a.team === f.team) changeSp(a, 10, '부회장');
@@ -2796,7 +2800,7 @@ function dealDamage(src, t, amount, kind, srcName, extra = '') {
   if (bleedDmg && t.wjRage > 0 && t.hp - dmg < 1) dmg = Math.max(0, Math.floor(t.hp - 1)); // 폭주 - [강우주]: 출혈 피해로 사망하지 않음
   if (t.type === 'gunminT') {
     gtOnHit(t, src, srcName);
-    if (t.gtHardN > 0 && dmg > 0) { floatText(t.x, t.y - t.r - 20, '단단해지기 — 피해 없음', '#ff6a7a', 14, { life: 0.7 }); dmg = 0; } // 단단해지기: 체력 피해를 받지 않음
+    if (t.gtHardN > 0 && dmg > 0 && !t.gtArt) { floatText(t.x, t.y - t.r - 20, '단단해지기 — 피해 없음', '#ff6a7a', 14, { life: 0.7 }); dmg = 0; } // 단단해지기: 체력 피해를 받지 않음
     if (dmg > 0 && t.capcut > 0 && !t.gtSaveUsed && t.hp - dmg < 10) { // 그게 뭔데: 체력이 10 미만이 되는 피해 무효 (전투당 1회)
       t.gtSaveUsed = true; dmg = 0; t.permPow = (t.permPow || 0) + 2;
       showBig('그게 뭔데', '#ff2a4a', 1.4); log(`${nm(t)} 패시브 <b style="color:#ff2a4a">그게 뭔데</b>: 체력 10 미만이 되는 피해 무효 · 최대 체력 30% 회복 · 턴 종료 · 단단해지기 패턴 · 이번 전투 공격 위력 +2`, 'skill');
@@ -2913,6 +2917,7 @@ function heal(f, v, why) {
   if (f.type === 'juwonT' && f.jtThread === 'blue') { const hs = jtHolders(f).filter(a => a !== f); if (hs.length) { for (const a of hs) heal(a, v, `안락의 푸른 실 (${nm(f)} 회복량 ${v})`); } } // 안락의 푸른 실: 회복량만큼 이어진 실 아군 회복 (초과값 포함)
   const before = f.hp; f.hp = Math.min(f.maxHp, f.hp + v);
   if (f.hp - before <= 0) return;
+  if (hasArt(f, 'tentacle') && curUse && curUse.f === f && SKILLS[curUse.sk] && SKILLS[curUse.sk].type && why !== '떨어져나간 촉수') { if (f.tenT !== turnNo) { f.tenT = turnNo; f.tenN = 0; } if (f.tenN < 3) { f.tenN++; const ex = Math.floor(v * 0.5); if (ex > 0) heal(f, ex, '떨어져나간 촉수'); } } // 떨어져나간 촉수: 스킬 · 코인 효과 회복 시 50% 추가 회복 (턴 당 3회)
   floatText(f.x, f.y - f.r - 10, `+${Math.round((f.hp - before) * 100) / 100}`, '#7dff9a', 26);
   burst(f.x, f.y, '#7dff9a', 30, 260, 10, 0.8, { g: -120 });
   log(`${nm(f)} 체력 ${Math.round((f.hp - before) * 100) / 100} 회복 <span style="color:#777">(${why})</span>`);
@@ -3055,7 +3060,7 @@ function wjManqueCheck(a) { // 아군이 피해로 흐트러지면 그 아군에
 // ---- 이건민 - 뒤틀린 맥동: 캡컷 패턴 ↔ 단단해지기 패턴 ----
 const GT_HIT_RE = /출혈|화상|진동|파열|침잠|혈주|스티치/;
 function gtEnterCap(f) { // 캡컷 패턴: 단단해지기 · 믿음 제거, 캡컷 얻음
-  f.gtPat = 'cap'; f.gtHardN = 0; f.faith = 0; if (f.shield) f.shield.v = 0; f.gtExiting = false; f.capcut = Math.max(1, f.capcut || 0);
+  f.gtArt = false; f.gtPat = 'cap'; f.gtHardN = 0; f.faith = 0; if (f.shield) f.shield.v = 0; f.gtExiting = false; f.capcut = Math.max(1, f.capcut || 0);
   markPops.push({ x: f.x, y: f.y - f.r - 20, life: 1.0, max: 1.0, img: capcutImg }); floatText(f.x, f.y - f.r - 46, '캡컷 패턴', '#ffffff', 18, { life: 1.3 });
   log(`${nm(f)} 패시브 <b>그게 뭔데</b>: 캡컷 패턴 — 단단해지기 · 믿음 제거, 캡컷 얻음`, 'skill');
   if (f.ready === 'gtHard') f.ready = pickReady(f);
@@ -8621,6 +8626,7 @@ const SHOP = [
   { id: 'vial', art: true, name: '💍 아티팩트 — 생체 맹독 바이알', price: 10000, desc: '진동을 보유한 적이 사망하면, 그 적이 가진 (진동 위력 + 진동 횟수) × 1.25만큼 다음 턴 시작에 무작위 적 하나에게 물리 피해 (장착한 볼의 팀 전체에 적용 · 모든 진동 종류 포함)' },
   { id: 'yeonseong', art: true, name: '💍 아티팩트 — 연성진동', price: 80000, desc: '아군 팀 전체 효과 · 턴 시작 시 (전투 시작 포함), 진동 · 특수 진동을 부여하는 공격 스킬을 가진 볼이 아군 출전 인원 중 5명 이상이면 이번 전투 동안 발동 (대기 인원 제외) · 첫 턴 시작 시 적 전체에 진동 5, 횟수 5 · 진동폭발이 일어난 적에게 이번 턴 · 다음 턴 진동 위력 5, 취약 2 (공격 스킬당 1회) · 한 턴에 같은 적에게 진동폭발 3회 시 다음 턴 시작에 흐트러뜨리고 현재 체력 66% · 33%에 흐트러짐 구간 추가 (전투당 1회) · 진폭 변환 시 취약 1 (턴당 3회)' },
   { id: 'yejian', art: true, name: '💍 아티팩트 — 예지안', price: 100000, desc: '<b>정선우 - 전성기 전용</b>: 합 진행 시 코인 위력 +1 · 합 승리 시 대상의 진동을 진동 - 작열로 진폭 변환 후 진동폭발 1회 · 대상의 진동 + 화상 10당 기본 위력 +1 · 대상의 진동 10당 수비 스킬 위력 +3 · 화상 부여량 ×2' },
+  { id: 'tentacle', art: true, name: '💍 아티팩트 — 떨어져나간 촉수', price: 50000, desc: '기본 공격 스킬의 스킬 · 코인 효과로 체력 회복 시 50% 추가 회복 (턴 당 3회) · 이건민 - 뒤틀린 맥동 전용: 강우주 - 황제와 함께면 턴 시작 시 단단해지기 상태 (전투당 1회)' },
   { id: 'ibul', art: true, name: '💍 아티팩트 — 이불', price: 10000, desc: '<b>이건민 - 이불 전용</b>: 출혈 부여량 ×20 · 공격 적중 시 대상의 출혈만큼 진동 부여 · 대상의 진동이 99 이상이면 적중 시 진동 - 과다출혈로 진폭 변환 · 이불 획득량 ×2 · 대상의 출혈 5당 합 위력 +1' },
   { id: 'redMask', art: true, name: '💍 아티팩트 — 황제의 붉은 가면', price: 10000, desc: '아군 팀 전체 효과 · 소속이 <b style="color:#ff2a3a">황제</b>인 모든 아군 (강우주 - 황제 · 황제 자아 변경권 볼)의 공격 스킬 코인 위력 +1 · 전투 시작 시 모든 적에게 출혈 5, 출혈 횟수 3 · 아군에 황제 소속이 있으면 매 턴 모든 적의 출혈을 1회 발동시키고 출혈 횟수 1 감소' },
   { id: 'ego_emperor_juwon', ego: 'emperor', egoBall: 'juwon', name: '🎭 강주원 - 자아 변경권 [황제]', price: 50000, desc: '<b>강우주 - 황제 보유 시 구매 가능</b> · 강주원에게 장착하면 <b style="color:#d8303a">강주원 - 타래둥지</b>로 싸워요 (LV.70 · 체력 1350 · 매듭 짓기 · 바늘 구멍에 실 넣기 · 흠질 · 패시브 황제 · 연결) · 레드 팀 아래 🎭 자아 변경에서 장착' },
@@ -8704,6 +8710,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '27.0', date: '2026-12-06', items: ['🛒 새 상점 아티팩트: 떨어져나간 촉수 (🪙 50,000) — 기본 공격 스킬의 스킬 · 코인 효과로 회복 시 50% 추가 회복 (턴 당 3회)', '이건민 - 뒤틀린 맥동 전용: 강우주 - 황제와 함께 전장에 있으면 턴 시작 시 단단해지기 1 · 단단해지기 상태 (전투당 1회 · 체력 피해 무효는 발동하지 않음)'] },
   { v: '26.9', date: '2026-12-06', items: ['🕶 복수 대상: 김다솜 · 사슬 과녁에게 받는 피해량 +(수치 × 100)%'] },
   { v: '26.8', date: '2026-12-06', items: ['🌐 새 서버 레이드: 김다솜 (+ 사슬 과녁 6마리) — 접속하면 강주원 · 김하리 서버 레이드 창을 부수고 보랏빛으로 등장', '김다솜 LV.195 · 체력 3,000,000 · 아이씨 / 야 / 야 - [진지] · 반격 왜 때려 이씨 · 패시브 부회장 · 의리 · 앙갚음 (공격자에게 복수 대상 부여)', '사슬 과녁 LV.90 · 체력 17,600 · 명치 후리기 · 반격 앙갚음', '💍 처치 보상 아티팩트 의리: 같은 소속 볼 피격 시 타격 피해량 +5% (턴 당 15%) · 물리 스킬 2개 이상이면 공격 레벨 +1 · 물리 피해량 +10% (턴 당 3 · 30%)', '🎬 VFX: 노란 사슬이 묶인 붉은 주먹 · 🖼 복수 대상 아이콘'] },
   { v: '26.7', date: '2026-12-06', items: ['🔫 백하임 가온아히히: 기본 위력 30 → 100 · 코인 위력 12 → 500'] },
@@ -9154,7 +9161,7 @@ document.getElementById('autoTeam').onclick = autoTeam;
 const ART_TAGS = { song: ['poise', 'crit'], songA: ['poise', 'crit', 'bleed'], jiho: ['bleed'], juwon: ['burn'], wooju: ['burn', 'charge', 'tremor'], woojuA: ['bleed', 'emperor'], gunmin: ['burn', 'tremor'], gunminA: ['bleed', 'tremor'],
   doyun: ['poise', 'tremor', 'crit'], sunwoo: ['poise', 'tremor', 'crit'], sunwooA: ['burn', 'tremor', 'poise', 'crit'], kwak: ['burn', 'bleed'], yuhwan: ['tremor', 'poise', 'crit'], noyun: ['sinking', 'bleed'] };
 const ART_PREF = { // only: 전용 · best: 특히 잘 맞음 · tag: 맞는 특성 · dmg: 피해량 아티팩트 (강한 공격수) · team: 팀 전체 효과 (출전만 하면 됨) · reserve: 대기 인원용
-  rageblade: { only: ['juwon'] }, inyeon: { only: ['noyun'] }, ibul: { only: ['gunminA'] }, yejian: { only: ['sunwooA'] },
+  rageblade: { only: ['juwon'] }, inyeon: { only: ['noyun'] }, ibul: { only: ['gunminA'] }, tentacle: { best: ['gunminT'] }, yejian: { only: ['sunwooA'] },
   potential: { best: ['wooju'], tag: 'charge' }, hatred: { tag: 'charge' }, chickLeg: { tag: 'burn' }, chickBreast: { tag: 'rupture' }, hwan: { tag: 'rupture', dmg: true },
   mirror: { tag: 'crit', dmg: true }, dirtyNeedle: { tag: 'bleed' }, needle: { dmg: true }, soulstone: { dmg: true }, crown: { dmg: true }, tango: { speed: true }, ashstar: { weak: true },
   vial: { team: true, tag: 'tremor' }, yeonseong: { team: true, tag: 'tremor' }, redMask: { team: true, tag: 'emperor' }, welcomeBand: { reserve: true }, pendant: { dmg: true }, dgAvocado: { dmg: true }, dgLantern: { dmg: true }, getStrong: { dmg: true }, carPart: { tank: true }, loyalty: { team: true }, dgTorch: { dmg: true }, dgBoots: { dmg: true }, dgHourglass: { weak: true }, dgSeal: { dmg: true } };
