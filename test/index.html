@@ -591,7 +591,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
       <b>가온그룹의회장의품격</b> 물리 · 코인 1 (파괴불가) · 공격 95 · 60 / +20 · 크리티컬 피해량 +20% · 호흡 횟수 +2 · 소모할 탄환 1당 기본 위력 +1 · 호흡 5 · 합 승리 / 패배 효과 동일 · 탄환 1: 진동 폭발, 진동 횟수 -1 · 크리티컬 피해량 +100% · 피해량 10% 흐트러짐 손상 · 호흡 위력 ×10 고정 피해<br>
       <b>패시브</b> 따르릉따르릉 (백하임이 이탈 · 사망이면 수업 → 품격) · 망상 (탄환이 없어도 공격은 취소되지 않고 적중시 효과만 없음) · 보급 (탄환 0이면 다음 턴 재장전, 전투당 1회) · 가온그룹 - 자동차부품포함뇌 (물리 피해량 +10% · 공격 레벨 +20 · 방어 레벨 +50)<br>
       <b>백하임</b> LV.45 · 체력 2234 · 방어 레벨 55 · 내성 전부 2배 · 흐트러짐 60%<br>
-      <b>가온아히히</b> 물리 · 코인 1 · 공격 60 · 30 / +12 · 체력 1% 미만인 적에게만 사용 · 적중 시 대상 사망<br>
+      <b>가온아히히</b> 물리 · 코인 1 · 공격 60 · 100 / +500 · 체력 1% 미만인 적에게만 사용 · 적중 시 대상 사망<br>
       <b>이히후힣히핳히우</b> 물리 · 코인 1 · 공격 45 · 3 / +12 · 합 불가 · 대상 변경 불가 · 수비 스킬 발동 안 함 · 피해 0 · 최가온 지정 · 정신력 +5 · 호흡 7<br>
       <b>패시브 지원</b>: 체력 50% 미만이면 다음 턴 전장 이탈 → 최가온 가하는 피해량 +50% · 매 턴 최가온에게 탄환 1 보급 · 품격에 파괴불가 코인 +1 (적중 시 정신력 -10) · 최가온 사망 시 함께 사망<br><br>
       <b style="color:#ff6a3a;font-size:12px">레이드 6단계 — 묶인 왕</b> (도플갱어 - 곽시율 · 노윤 · 강우주 · 강주원 · 이건민이 먼저 · 모두 쓰러지면 묶인 왕 참여 · LV.85 · 체력 8079 · 방어 레벨 90 · 내성 전부 1배 · 흐트러짐 50%)<br>
@@ -1290,7 +1290,7 @@ const SKILLS = {
   gnTv:      { name: '안녕하세요어린애들티비입니다', color: '#c8c8d0', type: 'physical', lvMod: 25, base: 20, coinPow: 10, coins: 1, cast: 0.8 },
   gnClass:   { name: '수업에열심히임하지아니함', color: '#ffffff', type: 'physical', lvMod: 30, base: 40, coinPow: 30, coins: 1, unbreakable: true, ammo: [1], cast: 0.9 },
   gnPres:    { name: '가온그룹의회장의품격', color: '#f0f0ff', type: 'physical', lvMod: 35, base: 60, coinPow: 20, coins: 1, unbreakable: true, ammo: [1], cast: 1.0 },
-  hmAhihi:   { name: '가온아히히', color: '#ff3a2a', type: 'physical', lvMod: 15, base: 30, coinPow: 12, coins: 1, cast: 0.8 },
+  hmAhihi:   { name: '가온아히히', color: '#ff3a2a', type: 'physical', lvMod: 15, base: 100, coinPow: 500, coins: 1, cast: 0.8 },
   hmIhihu:   { name: '이히후힣히핳히우', color: '#ffd84a', type: 'physical', lvMod: 0, base: 3, coinPow: 12, coins: 1, noClash: true, noDefense: true, noGuard: true, cast: 0.6 },
   fcHit:     { name: '너 맞을래? 매우!', color: '#ff3a3a', type: 'physical', lvMod: 10, base: 50, coinPow: 50, coins: 1, cast: 0.9 },
   svStamp:   { name: '스탬핑', color: '#c8302a', type: 'physical', lvMod: 5, base: 12, coinPow: 5, coins: 3, cast: 0.7 },
@@ -8559,6 +8559,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '26.7', date: '2026-12-06', items: ['🔫 백하임 가온아히히: 기본 위력 30 → 100 · 코인 위력 12 → 500'] },
   { v: '26.6', date: '2026-12-06', items: ['⏩ 64배속 추가'] },
   { v: '26.5', date: '2026-12-06', items: ['➖ 마이너스 코인 볼 (노윤 · 강화한 윤지호 · 이건민 - 뒤틀린 맥동)은 합 승리 시 정신력이 10 감소해요'] },
   { v: '26.4', date: '2026-12-06', items: ['📞 백하임 전장 이탈 추가 효과: 매 턴 최가온에게 탄환 1 보급 (최대 8)'] },
