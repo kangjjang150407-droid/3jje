@@ -3898,7 +3898,7 @@ function stepEngagement(e) {
         log(`🛡 ${nm(Wn.f)} ${sk(Wn.sk)} 방어 성공`, 'skill');
         { const wp = winA ? ra.p : rb.p; if (L.f.alive && wp > 0) staggerDmg(L.f, wp, `${SKILLS[Wn.sk].name} 방어 성공 — 마지막 합 위력 ${wp}`); } // 합 가능 가드 [합 승리]: 마지막 합 위력만큼 흐트러짐 손상
         if (Wn.sk === 'sGuard') addStack(Wn.f, 'poise', 0, 1, '호흡', '#9fe8ff'); // 수비 태세 [합 승리시] 호흡 횟수 1
-        changeSp(Wn.f, Wn.f.type === 'jiho' && up('jiho', Wn.f) ? -10 : 10, '합 승리');
+        changeSp(Wn.f, minusWin(Wn.f) ? -10 : 10, '합 승리');
         e.mode = 'attack'; e.t = 0.4;
         return;
       }
@@ -3909,7 +3909,7 @@ function stepEngagement(e) {
         ring(Wn.f.x, Wn.f.y, ES.color, Wn.f.r * 4, 0.6, 8);
         burst(Wn.f.x, Wn.f.y, ES.color, 30, 400, 9, 0.6, { kind: 'spark' });
         log(`💨 ${nm(Wn.f)} ${sk(Wn.sk)} 회피 성공`, 'skill');
-        changeSp(Wn.f, Wn.f.type === 'jiho' && up('jiho', Wn.f) ? -10 : 10, '합 승리');
+        changeSp(Wn.f, minusWin(Wn.f) ? -10 : 10, '합 승리');
         if (Wn.sk === 'evade') addStack(Wn.f, 'poise', 9, 0, '호흡', '#9fe8ff'); // 쉽다: 호흡 9
         else if (Wn.sk === 'juEvade') heal(Wn.f, Wn.f.maxHp * 0.15, '터헣 회피 성공'); // 체력 15% 회복
         else if (Wn.sk === 'swPredict') { // 예상: 회피 성공 → 호흡 3 (턴당 2회) · 정신력 2 (턴당 5회) · 공격한 대상에게 체르보로 일방 공격
@@ -3925,7 +3925,7 @@ function stepEngagement(e) {
       ring(Wn.f.x, Wn.f.y, '#fff27a', Wn.f.r * 4, 0.6, 8);
       log(`🏅 ${nm(Wn.f)} 합 승리 (${e.round}합)`, 'skill');
       questEvent('clash');
-      changeSp(Wn.f, Wn.f.type === 'jiho' && up('jiho', Wn.f) ? -10 : 10, '합 승리');
+      changeSp(Wn.f, minusWin(Wn.f) ? -10 : 10, '합 승리');
       if (Wn.sk === 'sAng') addStack(Wn.f, 'poise', 1, 0, '호흡', '#9fe8ff'); // 앙 [합 승리시] 호흡 1
       if (L.sk === 'pjSmoke') { L.f.smokeLoss = (L.f.smokeLoss || 0) + 1; log(`${nm(L.f)} ${sk('pjSmoke')} 합 패배 → 가중치 -2`); }
       if ((Wn.sk === 'hrStep' || Wn.sk === 'hrStepB') && L.f.alive) addRupture(L.f, 0, 1, Wn.f); // 순보: 합 승리 시 파열 횟수 +1
@@ -8558,6 +8558,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '26.5', date: '2026-12-06', items: ['➖ 마이너스 코인 볼 (노윤 · 강화한 윤지호 · 이건민 - 뒤틀린 맥동)은 합 승리 시 정신력이 10 감소해요'] },
   { v: '26.4', date: '2026-12-06', items: ['📞 백하임 전장 이탈 추가 효과: 매 턴 최가온에게 탄환 1 보급 (최대 8)'] },
   { v: '26.3', date: '2026-12-06', items: ['🏰 던전 48층 레이드 보스 추가: 최가온 · 백하임 (체력 · 레벨 · 방어 던전 강화 적용 · 최가온이 쓰러지면 백하임도 함께 쓰러짐)'] },
   { v: '26.2', date: '2026-12-06', items: ['🔫 최가온 · 백하임 레이드를 7단계로 정정 (레이드 6단계 다음)'] },
@@ -9491,6 +9492,7 @@ const SUSHI_MENU = [
 if (!save.aff) save.aff = {};
 // 마이너스 코인 볼 (정신력이 낮을수록 강함): 강화한 윤지호 (모든 코인이 마이너스) · 노윤 (굿 다이노 · 스스로 정신력을 낮춤)
 const MINUS_SP_FLOOR = 35;
+function minusWin(f) { return baseOf(f.type) === 'jiho' ? up('jiho', f) : minusBall(f.type); } // 마이너스 코인 볼: 합 승리 시 정신력 감소
 function minusBall(type) { const b = baseOf(type); return (b === 'jiho' && up('jiho')) || b === 'noyun' || type === 'gunminT'; } // 이건민 - 뒤틀린 맥동: 마이너스 코인 볼
 function affEffect(type) { const a = affOf(type); if (!minusBall(type)) return `시작 정신력 +${a}`; const ex = Math.max(0, a - MINUS_SP_FLOOR); return `마이너스 코인 볼 · 시작 정신력 -${Math.min(MINUS_SP_FLOOR, a)}${ex ? ` · 첫 턴 위력 +${ex}` : ''}`; }
 function affOf(type) { try { return Math.min(AFF_MAX, (save.aff || {})[baseOf(type)] || 0); } catch (e) { return 0; } }
