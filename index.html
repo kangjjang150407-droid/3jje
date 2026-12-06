@@ -422,7 +422,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
     <div id="raid6Info" style="font-size:11px;color:var(--dim);margin-top:4px"></div>
     <button id="raid7Btn" class="big" style="margin-top:8px;background:linear-gradient(90deg,#2a0a06,#8a3a2a,#e8c8a0);border:none;color:#fff;text-shadow:0 0 6px #300">👑 레이드 6단계: 묶인 왕</button>
     <div id="raid7Info" style="font-size:11px;color:var(--dim);margin-top:4px"></div>
-    <button id="raid8Btn" class="big" style="margin-top:8px;background:linear-gradient(90deg,#3a3a44,#d8d8e0,#ff5a4a);border:none;color:#fff;text-shadow:0 0 6px #000">🔫 레이드 8단계: 최가온 · 백하임</button>
+    <button id="raid8Btn" class="big" style="margin-top:8px;background:linear-gradient(90deg,#3a3a44,#d8d8e0,#ff5a4a);border:none;color:#fff;text-shadow:0 0 6px #000">🔫 레이드 7단계: 최가온 · 백하임</button>
     <div id="raid8Info" style="font-size:11px;color:var(--dim);margin-top:4px"></div>
     <button id="srBtn" class="big" style="margin-top:8px;background:linear-gradient(90deg,#3a0010,#ff2a6a,#ffe14d,#2affe0);border:none;color:#fff;text-shadow:0 0 6px #000,1px 0 #ff2a6a,-1px 0 #00ffff">🌐 서버 레이드: 과다 폭주 - 과거의 강주원</button>
     <div id="srInfo" style="font-size:11px;color:var(--dim);margin-top:4px"></div>
@@ -582,7 +582,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
       <b>아보카도 흠질</b> 물리 · 코인 3 · 공격 70 · 13 / +5 · 체력 50% 미만이면 모든 코인 파괴불가 · [합 패배] 흐트러뜨리지 않음 · 모든 코인: 파괴되지 않고 적중 시 출혈 4 · 적중 시 충전 횟수 +2, 코인 피해량만큼 체력 회복<br>
       <b>완성 - [아보카도]</b> 물리 · 코인 1 · 공격 75 · 34 / +16 · [장착시] 체력 50% 미만이면 파괴불가 · 방어 레벨 -3 · 충전 횟수 +6 · [합 패배] 피해량 -80%, 흐트러뜨리지 않음 · 충전 1당 피해량 +10% (최대 30%) · 파괴되지 않고 적중 시 출혈 4, 출혈 횟수 +2, 피해량만큼 체력 회복 (스킬당 최대 100) · 적중 시 충전 횟수 3 소모해 재사용 (최대 3회) · 재사용 적중 시 출혈 발동, 출혈 횟수 -1<br>
       <b>패시브 황제에게 올려야하는 아보카도</b> 충전 위력 1당 피해량 +1% (최대 10%) · 스킬 사용 시 체력 50% 미만이면 그 스킬로 얻는 충전 횟수 +2 · 잃은 체력 1%당 피해량 +1%<br><br>
-      <b style="color:#e8e8f0;font-size:12px">레이드 8단계 — 최가온 · 백하임</b> (둘 다 상대 · 클리어 아티팩트 <b style="color:#a8b0c0">망가진 자동차 부품</b>)<br>
+      <b style="color:#e8e8f0;font-size:12px">레이드 7단계 — 최가온 · 백하임</b> (둘 다 상대 · 클리어 아티팩트 <b style="color:#a8b0c0">망가진 자동차 부품</b>)<br>
       <b>최가온</b> LV.80 · 체력 5543 · 방어 레벨 80 (+50) · 물리 1배 · 마법 2배 · 흐트러짐 70% · 30% · 탄환 8<br>
       <b>가온그룹</b> 물리 · 코인 3 · 공격 80 · 10 / +3 · 호흡 횟수 +3 · 1코인 탄환 1: 호흡 3 · 2코인 탄환 2: 진동 4 · 3코인 탄환 1: 진동 횟수 5<br>
       <b>안녕하세요어린애들티비입니다</b> 물리 · 코인 1 · 공격 85 · 20 / +10 · 크리티컬 피해량 +20% · 호흡 횟수 +2 · 적중 시 진동 폭발, 대상 진동 횟수 · 자신 호흡 횟수 -1<br>
@@ -924,8 +924,8 @@ const deferImg = new Image(); deferImg.src = IMG_DEFER;
 const rockImg = new Image(); rockImg.src = IMG_ROCK;
 const wingImg = new Image(); wingImg.src = IMG_WING;
 const pastJuwonImg = new Image(); pastJuwonImg.src = IMG_PASTJUWON;
-const gaonImg = new Image(); gaonImg.src = IMG_GAON; // 최가온 (레이드 8단계)
-const haimImg = new Image(); haimImg.src = IMG_HAIM; // 백하임 (레이드 8단계)
+const gaonImg = new Image(); gaonImg.src = IMG_GAON; // 최가온 (레이드 7단계)
+const haimImg = new Image(); haimImg.src = IMG_HAIM; // 백하임 (레이드 7단계)
 const exhaustImg = new Image(); exhaustImg.src = IMG_EXHAUST;
 // 이미지가 없는 상태 아이콘은 글자로 만들어 씀
 function glyphIcon(ch, bg) {
@@ -1145,7 +1145,7 @@ const CHAR = {
     name: '과녁 [황제의 하인]', maxHp: 421, radius: 38, color: '#6a9a2a', speed: 150, mass: 1.4,
     resist: { physical: 0.5, magic: 0.5, true: 0.5 }, ai: true, level: 60, defMod: 10, pool: ['svStamp', 'svAvo', 'svDone'], staggerAt: [0.7],
   },
-  // 레이드 8단계: 최가온 · 백하임
+  // 레이드 7단계: 최가온 · 백하임
   gaon: {
     name: '최가온', maxHp: 5543, radius: 42, color: '#d8d8e0', speed: 150, mass: 1.6, maxAmmo: 8,
     resist: { physical: 1, magic: 2, true: 1 }, ai: true, level: 80, defMod: 50, pool: ['gnGroup', 'gnTv', 'gnClass'], staggerAt: [0.7, 0.3],
@@ -1376,7 +1376,7 @@ function applyRaidDiff() {
   for (const f of fighters) if (f.team === 1) raidScale(f);
   log(`⚠ 레이드 난이도 <b style="color:${d.color}">${d.name}</b>: 적 체력 ×${d.hp} · 레벨 +${d.lv} · 클리어 코인 ×${d.coin}`, 'kill');
 }
-const raidNo = () => raidStage === 6 ? 5 : raidStage === 7 ? 6 : raidStage; // 8단계는 그대로 8 // 화면에 보이는 레이드 단계 (내부 5번은 서버 레이드라 매워진 봉이 아빠는 내부 6번 · 표시 5단계)
+const raidNo = () => raidStage === 6 ? 5 : raidStage === 7 ? 6 : raidStage === 8 ? 7 : raidStage; // 내부 8번은 표시 7단계 // 화면에 보이는 레이드 단계 (내부 5번은 서버 레이드라 매워진 봉이 아빠는 내부 6번 · 표시 5단계)
 let raidStage = 1; // 레이드 단계 (1: 과녁의 왕, 2: 파멸의 케로베로스)
 // 던전: 1~50층, 클리어 시 층 × 100 코인 (레이드와 같은 제한: 테스트 모드·적 편집 불가)
 let dungeonFloor = 0;
@@ -1436,7 +1436,7 @@ const ARTIFACTS = {
   dgHourglass: { name: '층계참의 모래시계', color: '#e8d08a', how: '🏰 던전 상점에서 구매 (🪙 12,000 · 던전 전용)', desc: '<b>던전 전용</b> (던전에서만 발동): 턴 종료 시 최대 체력의 6% 회복', shop: 12000 },
   dgSeal: { name: '보스 사냥꾼의 인장', color: '#ff6a8a', how: '🏰 던전 상점에서 구매 (🪙 15,000 · 던전 전용)', desc: '<b>던전 전용</b> (던전에서만 발동): 과녁의 왕 · 레이드 보스에게 가하는 피해량 +40%', shop: 15000 },
   dgAvocado: { name: '황제에게 올리지 못한 아보카도', color: '#9ad040', how: '던전에서 과녁 [황제의 하인] 처음 처치 시 획득 (던전 전용)', desc: '<b>던전 전용</b> (던전에서만 발동): 적에게 가한 피해량의 15%만큼 체력 회복 (스킬당 최대 60) · 체력 50% 미만이면 가하는 피해량 +20%' },
-  carPart: { name: '망가진 자동차 부품', color: '#a8b0c0', how: '레이드 8단계 (최가온 · 백하임) 클리어 시 획득', desc: '장착한 볼의 받는 피해량 10% 감소<br>체력이 1 미만이 되는 피해를 받으면 피해를 받지 않고, 다음 턴에 체력을 모두 회복한 뒤 <b>시술</b> 1 얻음 (시술 25가 되면 모두 소모하고 사망)' },
+  carPart: { name: '망가진 자동차 부품', color: '#a8b0c0', how: '레이드 7단계 (최가온 · 백하임) 클리어 시 획득', desc: '장착한 볼의 받는 피해량 10% 감소<br>체력이 1 미만이 되는 피해를 받으면 피해를 받지 않고, 다음 턴에 체력을 모두 회복한 뒤 <b>시술</b> 1 얻음 (시술 25가 되면 모두 소모하고 사망)' },
   getStrong: { name: '강해져!!!!!!', color: '#ff5ad8', how: '던전 50층 히든 보스 공장 과녁 처치 시 획득 (던전 전용)', desc: '<b>던전 전용</b> (던전에서만 발동): 장착한 볼이 턴 시작 시 <b>시술 - 강박</b> 1 얻음<br>시술 - 강박 (최댓값 9): 턴 시작 시 수치당 정신력 5 감소 · 수치당 공격 스킬 기본 위력 +1' },
   dgLantern: { name: '심연의 등불', color: '#8a7aff', how: '던전 40층 클리어 시 획득 (던전 전용)', desc: '<b>던전 전용</b> (던전에서만 발동): 가하는 피해량 +20% · 받는 피해량 -20%' },
   redMask: { name: '황제의 붉은 가면', color: '#ff2a3a', how: '🛒 상점에서 구매 (🪙 10,000)', desc: '장착한 볼의 팀 전체에 적용 · 소속이 황제인 모든 아군 (강우주 - 황제 · 황제 자아 변경권 볼)의 공격 스킬 코인 위력 +1 · 전투 시작 시 모든 적에게 출혈 5, 출혈 횟수 3 · 아군에 황제 소속이 있으면 매 턴 모든 적의 출혈을 1회 발동시키고 출혈 횟수 1 감소' },
@@ -5331,7 +5331,7 @@ function checkWin() {
       addCoins(c, `레이드 ${raidNo()}단계 ${d.name} 클리어`);
       log(`🪙 레이드 ${raidNo()}단계 <b style="color:${d.color}">${d.name}</b> 클리어 코인 +${c.toLocaleString()}`, 'kill');
     }
-    if (raidMode && !dungeonFloor && !pvpOpp && raidStage === 8 && w === 0) { const first = !save.artifacts.carPart; save.raid8 = true; save.artifacts.carPart = true; persist(); renderArtifacts(); updateRaidInfo(); log(`💍 레이드 8단계 클리어 보상: 아티팩트 <b style="color:#a8b0c0">망가진 자동차 부품</b> ${first ? '획득!' : '(이미 보유 중)'}`, 'kill'); if (first) toast('💍 아티팩트 망가진 자동차 부품 획득!'); }
+    if (raidMode && !dungeonFloor && !pvpOpp && raidStage === 8 && w === 0) { const first = !save.artifacts.carPart; save.raid8 = true; save.artifacts.carPart = true; persist(); renderArtifacts(); updateRaidInfo(); log(`💍 레이드 7단계 클리어 보상: 아티팩트 <b style="color:#a8b0c0">망가진 자동차 부품</b> ${first ? '획득!' : '(이미 보유 중)'}`, 'kill'); if (first) toast('💍 아티팩트 망가진 자동차 부품 획득!'); }
     if (raidMode && !dungeonFloor && !pvpOpp && raidStage === 7 && w === 0) { const first = !save.artifacts.welcomeBand; save.raid7 = true; save.artifacts.welcomeBand = true; persist(); renderArtifacts(); updateRaidInfo(); log(`💍 레이드 6단계 클리어 보상: 아티팩트 <b style="color:#e8c8a0">환영하는 붕대</b> ${first ? '획득!' : '(이미 보유 중)'}`, 'kill'); if (first) toast('💍 아티팩트 환영하는 붕대 획득!'); }
     if (raidMode && !dungeonFloor && !pvpOpp && raidStage === 6 && w === 0) {
       // 레이드 5단계 클리어 보상: 보통 닭가슴살 · 하드 닭다리 · 익스트림 탱고 닭양념장 / 오염된 실과 바늘 중 하나 (50%)
@@ -7917,8 +7917,8 @@ document.getElementById('raid8Btn').onclick = () => {
   if (!team.length) { toast('레드 팀에 레이드에 도전할 캐릭터를 넣어주세요.'); return; }
   roster = team.concat([{ type: 'gaon', team: 1 }, { type: 'haim', team: 1 }]);
   pvpOpp = null; dungeonFloor = 0; raidMode = true; raidStage = 8; renderRoster(); setTestLock(true); start(); applyRaidDiff(); questEvent('raidTry');
-  showBig('레이드 8단계: 최가온 · 백하임', '#e8e8f0', 2.2); doFlash('#ffffff', 0.5); shake = Math.max(shake, 18);
-  log('🔫 <b style="color:#e8e8f0">레이드 8단계 — 최가온 · 백하임</b> 시작! 둘 다 상대해요 · 최가온이 쓰러지면 백하임도 함께 쓰러져요.', 'kill');
+  showBig('레이드 7단계: 최가온 · 백하임', '#e8e8f0', 2.2); doFlash('#ffffff', 0.5); shake = Math.max(shake, 18);
+  log('🔫 <b style="color:#e8e8f0">레이드 7단계 — 최가온 · 백하임</b> 시작! 둘 다 상대해요 · 최가온이 쓰러지면 백하임도 함께 쓰러져요.', 'kill');
 };
 document.getElementById('raid6Btn').onclick = () => {
   let done4 = false; try { done4 = !!save.raid4; } catch (e) {}
@@ -8557,7 +8557,8 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
-  { v: '26.1', date: '2026-12-05', items: ['🔫 레이드 8단계 추가: 최가온 · 백하임 (레이드 6단계 클리어 후 도전 · 둘을 함께 상대)', '최가온 LV.80 · 체력 5543 · 탄환 8 · 가온그룹 / 안녕하세요어린애들티비입니다 / 수업에열심히임하지아니함 / 가온그룹의회장의품격 · 패시브 따르릉따르릉 · 망상 · 보급 · 자동차부품포함뇌', '백하임 LV.45 · 체력 2234 · 가온아히히 (체력 1% 미만인 적에게만) · 이히후힣히핳히우 (최가온에게 정신력 +5 · 호흡 7) · 패시브 지원 (체력 50% 미만이면 전장 이탈)', '💍 클리어 아티팩트 망가진 자동차 부품: 받는 피해량 -10% · 치명적인 피해를 무효로 하고 다음 턴 체력 모두 회복 + 시술 1', '🎬 VFX: 최가온 하얗고 회색인 총알 · 백하임 바람을 두른 붉은 투척 (지원은 노란색)'] },
+  { v: '26.2', date: '2026-12-06', items: ['🔫 최가온 · 백하임 레이드를 7단계로 정정 (레이드 6단계 다음)'] },
+  { v: '26.1', date: '2026-12-05', items: ['🔫 레이드 7단계 추가: 최가온 · 백하임 (레이드 6단계 클리어 후 도전 · 둘을 함께 상대)', '최가온 LV.80 · 체력 5543 · 탄환 8 · 가온그룹 / 안녕하세요어린애들티비입니다 / 수업에열심히임하지아니함 / 가온그룹의회장의품격 · 패시브 따르릉따르릉 · 망상 · 보급 · 자동차부품포함뇌', '백하임 LV.45 · 체력 2234 · 가온아히히 (체력 1% 미만인 적에게만) · 이히후힣히핳히우 (최가온에게 정신력 +5 · 호흡 7) · 패시브 지원 (체력 50% 미만이면 전장 이탈)', '💍 클리어 아티팩트 망가진 자동차 부품: 받는 피해량 -10% · 치명적인 피해를 무효로 하고 다음 턴 체력 모두 회복 + 시술 1', '🎬 VFX: 최가온 하얗고 회색인 총알 · 백하임 바람을 두른 붉은 투척 (지원은 노란색)'] },
   { v: '26.0', date: '2026-12-05', items: ['👥 레이드 6단계 도플갱어에는 이펙트 스킨이 적용되지 않아요 (기본 연출로 공격)'] },
   { v: '25.9', date: '2026-12-05', items: ['🏭 공장 과녁에도 던전 층별 강화 적용 (체력 배수 · 공격 레벨 · 방어 레벨 증가)'] },
   { v: '25.8', date: '2026-12-05', items: ['🏰 던전 레이드 보스 (지옥견 · 암흑 강우주 · 과거 강주원 · 매워진 봉이 아빠 · 묶인 왕)도 층별 체력 배수 적용', '🏭 공장 과녁 체력 200000 → 2000', '🎖 칭호 추가: 공장을 멈춘 자 (던전 50층 히든 보스 공장 과녁 처치)', '🎬 공장 과녁 VFX 개선: 덩어리 페인트 · 붓자국 결 · 젖은 광택 · 흘러내리는 물방울 · 맞은 자리로 튀어 번지는 페인트'] },
