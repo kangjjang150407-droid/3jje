@@ -824,7 +824,7 @@ let turnBase = 0, turnNo = 1, turnBanner = 0; // 현재 턴 번호 · 턴 전환
 // 강우주 - 암흑진화 패시브 [나를 우구라 불러주어서 고마워]: 체력 10% 미만
 const uguLow = f => f && f.type === 'darkwooju' && f.alive && f.hp < f.maxHp * 0.1;
 const turnIdx = () => Math.floor((simTime - turnBase) / TURN);
-let tremorPops = [], bleedPops = [], colaPops = [], obPops = [], preyPops = [], ammoPops = [], reloadPops = [], chargePops = [], cryPops = [], panicPops = [], tremorBasePops = [], staggerPops = [], tonguePops = [], overheatPops = [], markPops = [], scorchPops = [], linkPops = [], dawnfirePops = [], slashes = [], gourdFx = [], threadFx = [], lastTurnIdx = 0;
+let tremorPops = [], bleedPops = [], colaPops = [], obPops = [], preyPops = [], ammoPops = [], reloadPops = [], chargePops = [], cryPops = [], panicPops = [], tremorBasePops = [], staggerPops = [], tonguePops = [], overheatPops = [], markPops = [], nmPins = [], scorchPops = [], linkPops = [], dawnfirePops = [], slashes = [], gourdFx = [], threadFx = [], lastTurnIdx = 0;
 const jihoImg = new Image(); jihoImg.src = IMG_JIHO;
 const juwonImg = new Image(); juwonImg.src = IMG_JUWON;
 const juwon2Img = new Image(); juwon2Img.src = IMG_JUWON2;
@@ -1017,6 +1017,25 @@ const reloadImg = new Image(); reloadImg.src = IMG_RELOAD;
 const chargeImg = new Image(); chargeImg.src = IMG_CHARGE;
 const poiseImg = new Image(); poiseImg.src = IMG_POISE;
 const sinkingImg = new Image(); sinkingImg.src = IMG_SINKING;
+// 노윤 - 맥동: 바늘못이 날아와 대상에게 꽂힘 (비행 → 박힘 · 떨림 → 사라짐)
+function drawNmPin(pn) {
+  if (!nnailImg.complete || !nnailImg.naturalWidth) return;
+  const el = pn.max - pn.life - pn.delay; if (el < 0) return;
+  const t = pn.t, tx = (t ? t.x : pn.tx) + pn.ox, ty = (t ? t.y : pn.ty) + pn.oy, fly = 0.16;
+  let x, y, a = 1, sc = pn.sz, wob = 0;
+  if (el < fly) { const p = el / fly, e = p * p; x = tx - Math.cos(pn.ang) * pn.d * (1 - e); y = ty - Math.sin(pn.ang) * pn.d * (1 - e); a = 0.4 + 0.6 * p; }
+  else { const q = el - fly, rest = pn.max - pn.delay - fly; const dig = Math.min(1, q / 0.08) * pn.sz * 0.22; x = tx + Math.cos(pn.ang) * dig; y = ty + Math.sin(pn.ang) * dig; wob = Math.sin(q * 60) * Math.exp(-q * 9) * 0.18; a = Math.min(1, (rest - q) / 0.25);
+    if (!pn.hit) { pn.hit = true; burst(tx, ty, '#ffe14d', 8, 260, 6, 0.3, { kind: 'spark' }); ring(tx, ty, '#ffd84a', pn.sz * 0.6, 0.25, 4); } }
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(pn.ang - Math.PI / 4 + wob);
+  ctx.drawImage(nnailImg, -sc * 0.92, -sc * 0.92, sc, sc); ctx.restore();
+  if (el < fly) { const L = sc * 2.2, g = ctx.createLinearGradient(x, y, x - Math.cos(pn.ang) * L, y - Math.sin(pn.ang) * L); g.addColorStop(0, 'rgba(255,230,90,0.7)'); g.addColorStop(1, 'rgba(255,230,90,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - Math.cos(pn.ang) * sc * 0.6, y - Math.sin(pn.ang) * sc * 0.6); ctx.lineTo(x - Math.cos(pn.ang) * L, y - Math.sin(pn.ang) * L); ctx.stroke(); ctx.restore(); }
+}
+function nmPinFx(f, t, n, big) {
+  const base = Math.atan2(t.y - f.y, t.x - f.x);
+  for (let k = 0; k < n; k++) { const ang = base + rand(-0.9, 0.9), rr = t.r * rand(0.1, 0.6), oa = Math.random() * TAU, life = 0.9 + k * 0.06;
+    nmPins.push({ t, tx: t.x, ty: t.y, ox: Math.cos(oa) * rr, oy: Math.sin(oa) * rr, ang, d: rand(180, 300), sz: big ? rand(70, 90) : rand(52, 66), delay: k * 0.06, life, max: life }); }
+}
 function drawIcon(img, x, y, size, alpha = 1) {
   if (!img.complete || !img.naturalWidth) return;
   const w = size * img.naturalWidth / img.naturalHeight;
@@ -2094,8 +2113,8 @@ function chooseTarget(f, key) {
 // ---- 레벨 / 버프 / 정신력 ----
 function buffVal(f, key) { const b = f.buffs[key]; return b && b.until > simTime ? b.v : 0; }
 function addBuff(f, key, v) { f.buffs[key] = { v: buffVal(f, key) + v, until: simTime + TURN }; }
-function offLv(f, sk) { if (f.type === 'pastjuwon' && SKILLS[sk].glitch) return SKILLS[sk].glitch[f.glIdx || 0] + (f.overdrive ? 60 : 0) + buffVal(f, 'offUp') - buffVal(f, 'offDown'); return f.level + (SKILLS[sk].lvMod || 0) + (sk === 'gmSpace' ? (f.blanket || 0) : 0) + (f.offPerm || 0) - (uguLow(f) ? 50 : 0) + buffVal(f, 'offUp') - buffVal(f, 'offDown') - (f.useless ? 3 : 0) + (f.wedgeSpear || 0) + (f.wing || 0) * 3 + (f.needle || 0); } // 바늘: 수치 1당 공격 레벨 +1 · 쐐기의 창: 수치 1당 공격 레벨 +1
-function defLv(f) { if (f.type === 'pastjuwon') return (f.glDef || 80) + buffVal(f, 'defUp'); return (f.goldSkein ? 3 : 0) + (f.blanket || 0) + (f.defPerm || 0) -(f.wing || 0) * 3 - Math.floor((f.rampage || 0) / 10) * 10 + f.level - buffVal(f, 'defDown') - (uguLow(f) ? 50 : 0) + CHAR[f.type].defMod + buffVal(f, 'defUp') - (f.useless ? 3 : 0) - (f.tremorBase && f.tremorBase.collapse ? Math.floor(f.tremorBase.pot / 4) : 0); } // 진동 - 붕괴: 진동 위력 4당 방어 레벨 -1
+function offLv(f, sk) { if (f.type === 'pastjuwon' && SKILLS[sk].glitch) return SKILLS[sk].glitch[f.glIdx || 0] + (f.overdrive ? 60 : 0) + (f.pjDg || 0) + buffVal(f, 'offUp') - buffVal(f, 'offDown'); return f.level + (SKILLS[sk].lvMod || 0) + (sk === 'gmSpace' ? (f.blanket || 0) : 0) + (f.offPerm || 0) - (uguLow(f) ? 50 : 0) + buffVal(f, 'offUp') - buffVal(f, 'offDown') - (f.useless ? 3 : 0) + (f.wedgeSpear || 0) + (f.wing || 0) * 3 + (f.needle || 0); } // 바늘: 수치 1당 공격 레벨 +1 · 쐐기의 창: 수치 1당 공격 레벨 +1
+function defLv(f) { if (f.type === 'pastjuwon') return (f.glDef || 80) + (f.pjDg || 0) + (f.pjDgDef || 0) + buffVal(f, 'defUp'); return (f.goldSkein ? 3 : 0) + (f.blanket || 0) + (f.defPerm || 0) -(f.wing || 0) * 3 - Math.floor((f.rampage || 0) / 10) * 10 + f.level - buffVal(f, 'defDown') - (uguLow(f) ? 50 : 0) + CHAR[f.type].defMod + buffVal(f, 'defUp') - (f.useless ? 3 : 0) - (f.tremorBase && f.tremorBase.collapse ? Math.floor(f.tremorBase.pot / 4) : 0); } // 진동 - 붕괴: 진동 위력 4당 방어 레벨 -1
 function headsChance(f) { return clamp(0.5 + f.sp / 100, 0, 1); }
 function flip(f) { if (f.bloodPour > 0 && f.alive) dealDamage(f.pourSrc && f.pourSrc.alive ? f.pourSrc : null, f, f.bloodPour, 'true', '혈주(血注) 출혈', `코인 판정 · 혈주 ${f.bloodPour} → `); return Math.random() < headsChance(f); } // 혈주: 공격 스킬 코인 판정 시 수치만큼 고정 피해
 function levelMult(ol, dl) { const d = ol - dl; return 1 + d / (Math.abs(d) + 25); }
@@ -4419,7 +4438,14 @@ function hitCoin(u, t, pow, i, heads, crit) {
     for (let k = 0; k < Math.round((big ? 34 : 22) * QUALITY) + 6; k++) { const a = ang + rand(-0.35, 0.35), sp = rand(400, big ? 1100 : 850); particles.push({ x: t.x + Math.cos(ang) * t.r * 0.6, y: t.y + Math.sin(ang) * t.r * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.25, 0.5), max: 0.5, size: rand(3, 7), color: Math.random() < 0.6 ? '#ffffff' : col, drag: 0.9, g: 0, kind: 'spark', rot: 0 }); }
     for (let k = 0; k < 8; k++) { const a = ang + Math.PI + rand(-1.2, 1.2), sp = rand(80, 220); particles.push({ x: t.x, y: t.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, max: 0.5, size: rand(10, 18), color: '#b8bcc8', drag: 0.92, g: -20, kind: 'smoke', rot: 0, a: 0.4 }); }
     shake = Math.max(shake, big ? 12 : 7);
-  } else if (f.type === 'noyun' || f.type === 'noyunT') {
+  } else if (f.type === 'noyunT') {
+    // 노윤 - 맥동: 바늘못이 쏟아져 꽂히고 노란 · 보라 번개
+    const big = u.sk === 'nmAng', mom = u.sk === 'nmMom';
+    nmPinFx(f, t, big ? 7 : mom ? 4 : 3, big);
+    for (let k = 0; k < (big ? 3 : 1); k++) { const a = Math.random() * TAU, d = t.r * rand(1.6, 2.6); lightning(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, t.x, t.y, k % 2 ? '#ffe14d' : '#9a4aff', big ? 8 : 5, 0.3); }
+    burst(t.x, t.y, '#b070ff', big ? 18 : 10, 380, 8, 0.45, { kind: 'spark' });
+    shake = Math.max(shake, big ? 16 : 7); if (big) doFlash('#c8a020', 0.18);
+  } else if (f.type === 'noyun') {
     // 노윤: 보라 기운이 감도는 대검 + 보라 번개 + 깨진 유리 조각
     const ang = Math.atan2(t.y - f.y, t.x - f.x), big = u.sk === 'nyRuin' || u.sk === 'nmAng', dir = Math.random() < 0.5 ? 1 : -1, R = t.r * 3 + (big ? 50 : 0), sw = sweepInfo(f);
     const fsl = { fire: true, great: true, pal: FIRE_PAL.noyun, img: null, x: t.x, y: t.y, ang, dir, r: R, life: 0.75, max: 0.75, big, seed: Math.random() * 10 };
@@ -5403,7 +5429,7 @@ function fxTick(dt) { // 이펙트(입자 · 베기 · 글자 등)만 진행 —
     p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 3;
   }
   if (particles.length > PARTICLE_CAP) particles.splice(0, particles.length - PARTICLE_CAP);
-  for (const arr of [rings, beams, pillars, usagiPops, tremorPops, bleedPops, colaPops, obPops, preyPops, ammoPops, reloadPops, chargePops, cryPops, panicPops, tremorBasePops, staggerPops, tonguePops, overheatPops, markPops, scorchPops, linkPops, dawnfirePops, slashes, gourdFx, threadFx]) for (let i = arr.length - 1; i >= 0; i--) { arr[i].life -= dt; if (arr[i].life <= 0) arr.splice(i, 1); }
+  for (const arr of [rings, beams, pillars, usagiPops, tremorPops, bleedPops, colaPops, obPops, preyPops, ammoPops, reloadPops, chargePops, cryPops, panicPops, tremorBasePops, staggerPops, tonguePops, overheatPops, markPops, nmPins, scorchPops, linkPops, dawnfirePops, slashes, gourdFx, threadFx]) for (let i = arr.length - 1; i >= 0; i--) { arr[i].life -= dt; if (arr[i].life <= 0) arr.splice(i, 1); }
   for (let i = texts.length - 1; i >= 0; i--) {
     const t = texts[i]; t.life -= dt; t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
     if (t.life <= 0) texts.splice(i, 1);
@@ -6253,7 +6279,7 @@ function drawFighter(f) {
   ctx.save();
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.closePath();
   ctx.save(); ctx.clip();
-  const _ft = f.type; if (f.egoFrom && f.type !== 'juwonT' && f.type !== 'gunminT') f.type = f.egoFrom; // 자아 변경: 얼굴은 원래 볼 그대로
+  const _ft = f.type; if (f.egoFrom && f.type !== 'juwonT' && f.type !== 'gunminT') f.type = f.egoFrom; if (f.type === 'noyunT') f.type = 'noyun'; // 자아 변경: 얼굴은 원래 볼 그대로 (노윤 - 맥동은 연출 구경 서버 등 egoFrom 없이도 노윤 얼굴)
   const pimg = isDespairPanic(f) ? despairImg : (f.type === 'song' || f.type === 'yoru' || f.type === 'clone') ? songImg : f.type === 'jiho' ? jihoImg : f.type === 'juwon' ? juwonImg : f.type === 'juwon2' ? juwon2Img : f.type === 'wooju' ? woojuImg : f.type === 'songA' ? songImg : f.type === 'woojuA' ? woojuImg : f.type === 'boundKing' ? boundKingImg : f.type === 'gunminA' ? gunminAImg : f.type === 'juwonT' ? juwonTImg : f.type === 'gunminT' ? gunminTImg : f.type === 'gunmin' ? gunminImg : f.type === 'doyun' ? doyunImg : (f.type === 'sunwoo' || f.type === 'sunwooA') ? sunwooImg : f.type === 'kwak' ? kwakImg : f.type === 'marksman' ? marksmanImg : f.type === 'despair' ? despairImg : f.type === 'queen' ? queenImg : f.type === 'cerberus' ? cerberusImg : f.type === 'darkwooju' ? darkWoojuImg : f.type === 'yuhwan' ? yuhwanImg : f.type === 'noyun' ? noyunImg : f.type === 'hari' ? hariImg : f.type === 'bongdad' ? bongdadImg : f.type === 'pastjuwon' ? pastJuwonImg : f.type === 'gaon' ? gaonImg : f.type === 'haim' ? haimImg : f.type === 'dasom' ? dasomImg : null;
   f.type = _ft;
   if (pimg) {
@@ -7350,6 +7376,7 @@ function render() {
   for (const lp of linkPops) { const k = lp.life / lp.max, p = 1 - k; drawIcon(linkImg, lp.x, lp.y - p * 20, 40 + p * 30, k); }
   for (const sc of scorchPops) { const k = sc.life / sc.max, p = 1 - k, sz = 50 + p * 70; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * 0.7; ctx.drawImage(glow('#ff5a1a'), sc.x - sz, sc.y - sz, sz * 2, sz * 2); ctx.restore(); drawIcon(scorchImg, sc.x, sc.y, sz, k); }
   for (const mp of markPops) { const k = mp.life / mp.max, p = 1 - k; drawIcon(mp.img, mp.x, mp.y - p * 25, 56 + p * 30, k); }
+  for (const pn of nmPins) drawNmPin(pn);
   for (const gf of gourdFx) drawGourd(gf);
   for (const tf of threadFx) drawThreadFx(tf);
   for (const oh of overheatPops) { const k = oh.life / oh.max, p = 1 - k; drawIcon(overheatImg, oh.x, oh.y - p * 25, 50 + p * 30, k); }
@@ -7958,7 +7985,7 @@ function build() {
   resize();
   winInfo = null;
   fighters = []; projectiles = []; particles = []; rings = []; texts = []; beams = []; pillars = []; respawns = [];
-  usagiPops = []; gourdFx = []; threadFx = []; tremorPops = []; bleedPops = []; colaPops = []; obPops = []; preyPops = []; ammoPops = []; reloadPops = []; chargePops = []; cryPops = []; panicPops = []; tremorBasePops = []; staggerPops = []; tonguePops = []; overheatPops = []; markPops = []; scorchPops = []; linkPops = []; dawnfirePops = []; slashes = []; lastTurnIdx = 0; turnBase = 0; engagements = []; bigText = null; shake = 0; flash.a = 0; darkenT = 0; darken = 0; slowmo = 0; simTime = 0; turnNo = 1; turnBanner = 0; ended = false; running = false;
+  usagiPops = []; gourdFx = []; threadFx = []; tremorPops = []; bleedPops = []; colaPops = []; obPops = []; preyPops = []; ammoPops = []; reloadPops = []; chargePops = []; cryPops = []; panicPops = []; tremorBasePops = []; staggerPops = []; tonguePops = []; overheatPops = []; markPops = []; nmPins = []; scorchPops = []; linkPops = []; dawnfirePops = []; slashes = []; lastTurnIdx = 0; turnBase = 0; engagements = []; bigText = null; shake = 0; flash.a = 0; darkenT = 0; darken = 0; slowmo = 0; simTime = 0; turnNo = 1; turnBanner = 0; ended = false; running = false;
   logEl.innerHTML = ''; logQueue = [];
   document.getElementById('overlay').classList.remove('show');
   const counts = {}, totals = {};
@@ -8311,7 +8338,7 @@ function weekStr(t) { const d = t ? new Date(t) : new Date(); d.setDate(d.getDat
 // ---- 던전: 적 강화 — 층이 높을수록 적의 체력 · 공격 레벨 · 방어 레벨 상승 (1층 체력 ×1.44 · 레벨 +5 · 방어 +3 → 15층 체력 ×2 · 레벨 +19 · 방어 +10) ----
 const dgBuffOf = fl => fl <= 15 ? { hp: 1.4 + fl * 0.04, lv: 4 + fl, def: 3 + Math.floor(fl / 2) } : { hp: +(2 + (fl - 15) * 0.02).toFixed(2), lv: 19 + Math.floor((fl - 15) / 4), def: 10 + Math.floor((fl - 15) / 5) }; // 16층부터 완만하게 (50층 체력 ×2.7 · 레벨 +27 · 방어 +17)
 function dgBuff(f) { if (!f || f.team !== 1 || f.type === 'clone' || f.dgBuffed) return; const d = dgBuffOf(dungeonFloor); f.dgBuffed = true;
-  f.hpBase = Math.floor((f.hpBase || f.maxHp) * d.hp); f.level += d.lv; f.defPerm = (f.defPerm || 0) + d.def; lvHp(f, true); // 레이드 보스는 체력 배수 없이 레벨 · 방어만
+  f.hpBase = Math.floor((f.hpBase || f.maxHp) * d.hp); f.level += d.lv; f.defPerm = (f.defPerm || 0) + d.def; lvHp(f, true); if (f.type === 'pastjuwon') { f.pjDg = dgAllyLv(dungeonFloor) + d.lv; f.pjDgDef = d.def; } // 과거의 강주원: 고정 레벨(글리치)이라 던전 강화가 안 먹던 것 → 유저 볼 레벨 증가량 + 적 강화 레벨만큼 공격 · 방어 레벨 추가 · 레이드 보스는 체력 배수 없이 레벨 · 방어만
   if (f.shield) { f.shield.v = Math.round(f.shield.v * d.hp); f.shield.max = f.shield.v; } }
 // ---- 던전: 유저 볼 강화 — 도전하는 층 × 5만큼 레벨 증가 (1층 +5 · 10층 +50 · 50층 +250) · 던전 상점 아티팩트 ----
 const DG_ALLY_LV = 5, dgAllyLv = fl => DG_ALLY_LV * fl;
@@ -8794,6 +8821,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '27.2', date: '2026-12-07', items: ['💀 던전의 과거의 강주원 강화: 고정 레벨이라 던전 레벨 상승이 적용되지 않던 문제 수정 → 층마다 (유저 볼 레벨 증가량 + 적 강화 레벨)만큼 공격 · 방어 레벨 상승 (35층 기준 공격 +199 · 방어 +213)', '🎭 노윤 - 맥동 연출: 바늘못이 날아와 대상에게 꽂혀요 (앙은 더 많이 · 더 크게)'] },
   { v: '27.1', date: '2026-12-07', items: ['🎭 새 자아 변경권: 노윤 - 자아 변경권 [황제] (🛒 상점 🪙 50,000 · 강우주 - 황제 보유 시 구매) → <b style="color:#9a3aff">노윤 - 맥동</b> (LV.89 · 체력 1812 · 방어 레벨 100 · 물리 1.2배 추가 피해 · 마법 2배 절감 · 흐트러짐 60%)', '· 병신임? (코인 3 · 20/+20) · 니엄마 (코인 4 · 30/+10) · 앙 (코인 1 · 50/+40 · 코인 재사용 2회 · 재사용 적중 시 출혈 위력 × 10 고정 피해)', '· 패시브 하하하하하하하하 · 아흥 (강우주 - 황제가 있을 때) · 새 상태: 바늘 · 바늘못 · 작고 뾰족한 못 (전용 아이콘)'] },
   { v: '27.0', date: '2026-12-06', items: ['🛒 새 상점 아티팩트: 떨어져나간 촉수 (🪙 50,000) — 기본 공격 스킬의 스킬 · 코인 효과로 회복 시 50% 추가 회복 (턴 당 3회)', '이건민 - 뒤틀린 맥동 전용: 강우주 - 황제와 함께 전장에 있으면 턴 시작 시 단단해지기 1 · 단단해지기 상태 (전투당 1회 · 체력 피해 무효는 발동하지 않음)'] },
   { v: '26.9', date: '2026-12-06', items: ['🕶 복수 대상: 김다솜 · 사슬 과녁에게 받는 피해량 +(수치 × 100)%'] },
