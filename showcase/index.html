@@ -2852,7 +2852,7 @@ function dealDamage(src, t, amount, kind, srcName, extra = '') {
   }
   if (dmg > 0 && t.hp - dmg < 1 && hasArt(t, 'carPart')) { if (!t.cpRevive) { t.cpRevive = true; floatText(t.x, t.y - t.r - 46, '망가진 자동차 부품 — 피해 무효', '#a8b0c0', 16); } dmg = 0; } // 망가진 자동차 부품: 치명적인 피해를 받지 않고 다음 턴 회복
   t.hp -= dmg; t.hitFlash = 1;
-  playHit(kind, dmg + absorbed);
+  playHit(kind, dmg + absorbed, t.x, /크리티컬/.test(srcName || ''));
   const big = dmg >= 100;
   const shown = Math.round(dmg * 100) / 100;
   if (dmg > 0) floatText(t.x + rand(-14, 14), t.y - t.r - 6, (big ? '💥' : '-') + shown, DMG_COLOR[kind], big ? 38 : 20 + Math.min(16, dmg / 3));
@@ -4031,7 +4031,7 @@ function stepEngagement(e) {
     lightning(B.f.x, B.f.y, mx, my, SKILLS[B.sk].color, 6, 0.3);
     burst(mx, my, '#ffffff', 25, 450, 9, 0.4, { kind: 'spark' });
     ring(mx, my, '#ffffff', 70, 0.3, 4);
-    shake = Math.max(shake, 7); playHit('physical', 5);
+    shake = Math.max(shake, 7); playClash(mx, Math.abs(ra.p - rb.p) <= 2);
     let loser = null;
     if (ra.p > rb.p) { e.cb--; loser = B; } else if (rb.p > ra.p) { e.ca--; loser = A; }
     else floatText(mx, my - 30, '동점', '#ddd', 18, { life: 0.6 });
@@ -7657,32 +7657,87 @@ function getNoise() {
   }
   return noiseBuf;
 }
-function playHit(kind, dmg) {
+// ---- 전투 효과음 버스: 컴프레서 · 리미터 · 짧은 공간 잔향 (Web Audio 합성) ----
+let hitBus = null, hitVerb = null, hitShaper = null, hitVoices = 0;
+function hitOut() {
+  if (hitBus) return hitBus;
+  const comp = actx.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 8; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.15;
+  const lim = actx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
+  const air = actx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 6000; air.gain.value = 2;
+  const mud = actx.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 320; mud.Q.value = 1; mud.gain.value = -3;
+  hitBus = actx.createGain(); hitBus.gain.value = 2;
+  hitBus.connect(mud); mud.connect(air); air.connect(comp); comp.connect(lim); lim.connect(sfxGain);
+  const len = Math.floor(actx.sampleRate * 1.1), ir = actx.createBuffer(2, len, actx.sampleRate); // 작은 홀 느낌의 잔향 (생성한 임펄스)
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let k = 0; k < len; k++) { const x = k / len; d[k] = (Math.random() * 2 - 1) * Math.pow(1 - x, 3.2) * (k < 200 ? k / 200 : 1); } }
+  const cv2 = actx.createConvolver(); cv2.buffer = ir; const vf = actx.createBiquadFilter(); vf.type = 'lowpass'; vf.frequency.value = 4200;
+  hitVerb = actx.createGain(); hitVerb.gain.value = 1; hitVerb.connect(vf); vf.connect(cv2); cv2.connect(comp);
+  hitShaper = actx.createWaveShaper(); const cur = new Float32Array(1024); for (let k = 0; k < 1024; k++) { const x = k / 511.5 - 1; cur[k] = Math.tanh(x * 2.6) / Math.tanh(2.6); } hitShaper.curve = cur; /* 소리마다 이 곡선으로 살짝 찌그러뜨림 */
+  return hitBus;
+}
+function sfxVoice(pan, verb) { // 소리 하나의 출력: 좌우 위치 + 잔향 양
+  const g = actx.createGain(), p = actx.createStereoPanner ? actx.createStereoPanner() : null;
+  if (p) { p.pan.value = Math.max(-0.8, Math.min(0.8, pan)); g.connect(p); p.connect(hitOut()); } else g.connect(hitOut());
+  if (verb > 0) { const s2 = actx.createGain(); s2.gain.value = verb; g.connect(s2); s2.connect(hitVerb); }
+  hitVoices++; setTimeout(() => { hitVoices--; }, 900);
+  return g;
+}
+function sNoise(out, t, dur, type, f, q, vol, f2, atk = 0.001) {
+  const n = actx.createBufferSource(), fl = actx.createBiquadFilter(), g = actx.createGain();
+  n.buffer = getNoise(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  n.connect(fl); fl.connect(g); g.connect(out); n.start(t, Math.random() * 0.3); n.stop(t + dur + 0.02);
+}
+function sTone(out, t, dur, f1, f2, vol, type = 'sine', atk = 0.002, det = 0) {
+  const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.detune.value = det;
+  o.frequency.setValueAtTime(f1, t); if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t + dur * 0.85);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+}
+const sfxPan = x => (x == null ? 0 : (x / W) * 2 - 1);
+// 적중 효과음: 물리 = 찰진 타격 (어택 + 묵직한 몸통 + 파열음) · 마법 = 반짝이는 종소리 + 마력 파동 · 고정 = 깊은 충격파 · 큰 피해와 크리티컬은 층을 더 쌓음
+function playHit(kind, dmg, x, crit) {
   if (muted || !actx || actx.state !== 'running') return;
-  const now = actx.currentTime;
-  if (now - lastHitSfx < 0.03) return; // 동시에 너무 많이 겹치지 않게
+  const now = actx.currentTime, heavy = dmg >= 100 || kind === 'true';
+  if (now - lastHitSfx < (heavy || crit ? 0.02 : 0.035) || hitVoices > 28) return; // 동시에 너무 많이 겹치지 않게
   lastHitSfx = now;
-  const heavy = dmg >= 100 || kind === 'true';
-  const out = actx.createGain(); out.connect(sfxGain);
-  const pv = 0.9 + Math.random() * 0.2;
-  // 노이즈 타격음
-  const n = actx.createBufferSource(); n.buffer = getNoise();
-  const f = actx.createBiquadFilter();
-  f.type = heavy ? 'lowpass' : 'bandpass';
-  f.frequency.value = heavy ? 900 : (kind === 'magic' ? 3200 : 1800) * pv; f.Q.value = heavy ? 0.7 : 1.2;
-  const ng = actx.createGain();
-  const nd = heavy ? 0.35 : 0.09;
-  ng.gain.setValueAtTime(heavy ? 0.9 : 0.6, now); ng.gain.exponentialRampToValueAtTime(0.001, now + nd);
-  n.connect(f); f.connect(ng); ng.connect(out); n.start(now); n.stop(now + nd + 0.02);
-  // 톤 (피치가 떨어지는 '퍽' / 마법은 '띵')
-  const o = actx.createOscillator(), og = actx.createGain();
-  o.type = heavy ? 'sine' : (kind === 'magic' ? 'triangle' : 'square');
-  const f0 = (heavy ? 180 : kind === 'magic' ? 1100 : 420) * pv, f1 = heavy ? 35 : kind === 'magic' ? 380 : 90;
-  const od = heavy ? 0.5 : 0.14;
-  o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(f1, now + od);
-  og.gain.setValueAtTime(heavy ? 0.9 : 0.35, now); og.gain.exponentialRampToValueAtTime(0.001, now + od);
-  o.connect(og); og.connect(out); o.start(now); o.stop(now + od + 0.02);
-  out.gain.value = heavy ? 0.8 : 0.5;
+  const pv = 0.92 + Math.random() * 0.16, amt = Math.min(1, Math.log10(Math.max(1, dmg)) / 3), pan = sfxPan(x);
+  const t = now + 0.003;
+  if (kind === 'magic') {
+    const o = sfxVoice(pan, 0.55); o.gain.value = 0.55 + amt * 0.35;
+    sNoise(o, t, 0.05, 'highpass', 4500, 0.7, 0.35);
+    const f0 = (700 + Math.random() * 500) * pv;
+    for (const [r, v, d] of [[1, 0.32, 0.5], [2.76, 0.14, 0.32], [5.4, 0.07, 0.2]]) { sTone(o, t, d + amt * 0.3, f0 * r, f0 * r * 0.985, v, 'sine', 0.003, -6); sTone(o, t, d + amt * 0.3, f0 * r, f0 * r * 0.985, v * 0.7, 'sine', 0.003, 7); }
+    sNoise(o, t, 0.25 + amt * 0.25, 'bandpass', 2600 * pv, 3, 0.18, 900);
+    sTone(o, t, 0.16, 220 * pv, 70, 0.4);
+    if (heavy) { sTone(o, t, 0.6, 110, 38, 0.55); sNoise(o, t, 0.5, 'lowpass', 1400, 0.8, 0.35, 200, 0.01); }
+  } else if (kind === 'true') {
+    const o = sfxVoice(pan * 0.6, 0.6); o.gain.value = 0.8;
+    sNoise(o, t, 0.02, 'highpass', 3000, 0.7, 0.5);
+    sTone(o, t, 0.75, 95 * pv, 28, 0.9); sTone(o, t, 0.3, 190 * pv, 60, 0.4, 'triangle');
+    sNoise(o, t, 0.6, 'lowpass', 1800, 0.9, 0.55, 160, 0.004);
+    for (const r of [1, 1.51, 2.32]) sTone(o, t, 0.9, 520 * r * pv, 515 * r * pv, 0.06, 'sine', 0.01);
+  } else {
+    const o = sfxVoice(pan, heavy ? 0.35 : 0.14); o.gain.value = 0.85 + amt * 0.4;
+    sNoise(o, t, 0.012, 'highpass', 2500, 0.6, 0.7); /* 어택 */
+    const pre = actx.createWaveShaper(); pre.curve = hitShaper.curve; pre.connect(o);
+    sTone(pre, t, heavy ? 0.32 : 0.13, (heavy ? 150 : 230) * pv, heavy ? 42 : 70, heavy ? 0.85 : 0.6); /* 몸통 (살짝 찌그러뜨려 찰지게) */
+    sNoise(o, t, heavy ? 0.22 : 0.08, 'bandpass', 1500 * pv, 1.1, heavy ? 0.55 : 0.45, heavy ? 500 : 800); /* 파열음 */
+    sNoise(o, t + 0.004, 0.05, 'bandpass', 3800 * pv, 2, 0.18);
+    if (heavy) { sTone(o, t, 0.55, 70, 30, 0.6); sNoise(o, t + 0.01, 0.4, 'lowpass', 900, 0.7, 0.3, 120, 0.01); }
+  }
+  if (crit) { const o = sfxVoice(pan, 0.5); o.gain.value = 0.5; sNoise(o, t, 0.12, 'highpass', 6000, 0.8, 0.35, 9000); for (const r of [1, 1.5, 2]) sTone(o, t + 0.01, 0.3, 1480 * r, 1500 * r, 0.09, 'triangle', 0.002); }
+}
+// 합 충돌음: 금속이 부딪치는 쨍 소리 (비정수배 배음 + 금속성 잡음 + 잔향)
+let lastClashSfx = 0;
+function playClash(x, big) {
+  if (muted || !actx || actx.state !== 'running') return;
+  const now = actx.currentTime; if (now - lastClashSfx < 0.05) return; lastClashSfx = now;
+  const t = now + 0.003, pv = 0.94 + Math.random() * 0.12, o = sfxVoice(sfxPan(x), 0.6); o.gain.value = big ? 0.8 : 0.6;
+  sNoise(o, t, 0.02, 'highpass', 3500, 0.7, 0.8);
+  const f0 = 620 * pv;
+  for (const [r, v, d] of [[1, 0.22, 0.55], [1.83, 0.16, 0.45], [2.71, 0.12, 0.38], [3.92, 0.08, 0.3], [5.33, 0.05, 0.22]]) sTone(o, t, d * (big ? 1.4 : 1), f0 * r, f0 * r * 0.995, v, 'triangle', 0.001, (Math.random() - 0.5) * 14);
+  sNoise(o, t, 0.25, 'bandpass', 4800 * pv, 6, 0.25, 2600);
+  sTone(o, t, 0.12, 180, 70, 0.4);
 }
 function stopAllSfx() { [...liveSfx].forEach(stopSfx); }
 // 브라우저 자동재생 정책: 첫 터치/클릭/키 입력 때 오디오 활성화
@@ -8822,6 +8877,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '27.3', date: '2026-12-08', items: ['🔊 전투 효과음 개선: 물리는 찰진 타격 (어택 + 묵직한 몸통 + 파열음) · 마법은 반짝이는 종소리 + 마력 파동 · 고정 피해는 깊은 충격파', '· 합 충돌 시 금속이 부딪치는 쨍 소리 (위력이 비슷할수록 더 길게) · 크리티컬은 날카로운 반짝임이 추가돼요', '· 맞은 위치에 따라 좌우로 들리고, 짧은 공간 잔향과 컴프레서로 소리가 겹쳐도 깨지지 않아요'] },
   { v: '27.2', date: '2026-12-07', items: ['💀 던전의 과거의 강주원 강화: 고정 레벨이라 던전 레벨 상승이 적용되지 않던 문제 수정 → 층마다 (유저 볼 레벨 증가량 + 적 강화 레벨)만큼 공격 · 방어 레벨 상승 (35층 기준 공격 +199 · 방어 +213)', '🎭 노윤 - 맥동 연출: 바늘못이 날아와 대상에게 꽂혀요 (앙은 더 많이 · 더 크게)'] },
   { v: '27.1', date: '2026-12-07', items: ['🎭 새 자아 변경권: 노윤 - 자아 변경권 [황제] (🛒 상점 🪙 50,000 · 강우주 - 황제 보유 시 구매) → <b style="color:#9a3aff">노윤 - 맥동</b> (LV.89 · 체력 1812 · 방어 레벨 100 · 물리 1.2배 추가 피해 · 마법 2배 절감 · 흐트러짐 60%)', '· 병신임? (코인 3 · 20/+20) · 니엄마 (코인 4 · 30/+10) · 앙 (코인 1 · 50/+40 · 코인 재사용 2회 · 재사용 적중 시 출혈 위력 × 10 고정 피해)', '· 패시브 하하하하하하하하 · 아흥 (강우주 - 황제가 있을 때) · 새 상태: 바늘 · 바늘못 · 작고 뾰족한 못 (전용 아이콘)'] },
   { v: '27.0', date: '2026-12-06', items: ['🛒 새 상점 아티팩트: 떨어져나간 촉수 (🪙 50,000) — 기본 공격 스킬의 스킬 · 코인 효과로 회복 시 50% 추가 회복 (턴 당 3회)', '이건민 - 뒤틀린 맥동 전용: 강우주 - 황제와 함께 전장에 있으면 턴 시작 시 단단해지기 1 · 단단해지기 상태 (전투당 1회 · 체력 피해 무효는 발동하지 않음)'] },
