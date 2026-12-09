@@ -3313,7 +3313,7 @@ function makeUse(f, key) {
 }
 
 // ---- 윤지호 - 맥동 ----
-const jmRemakeTgts = f => fighters.filter(a => a !== f && a.alive && !a.away && a.team === f.team && isEmperorBall(a) && a.type !== 'woojuA');
+const jmRemakeTgts = f => { const al = fighters.filter(a => a !== f && a.alive && !a.away && a.team === f.team && isEmperorBall(a) && a.type !== 'woojuA'); return al.length || !window.BALLFIGHT_SHOWCASE ? al : enemies(f).filter(e => !e.away); }; /* 연출 구경 서버: 황제 소속 아군이 없으면 과녁을 대상으로 미리보기 */
 const empWelOf = team => fighters.reduce((s2, a) => s2 + (a.alive && a.type === 'jihoT' && a.team === team ? (a.empWel || 0) : 0), 0);
 const empDmgMul = f => { if (!f || !isEmperorBall(f)) return 1; const w = empWelOf(f.team); return w ? 1 + Math.min(2, w * 0.05) : 1; }; // 황제 맞이: 수치 1당 피해량 +5% (최대 +200%)
 const empClash = f => (f && isEmperorBall(f) ? Math.min(3, Math.floor(empWelOf(f.team) / 10)) : 0); // 황제 맞이: 수치 10당 합 위력 +1 (최대 +3)
@@ -3372,7 +3372,7 @@ function jmHit(u, t, dealt, i) { // 윤지호 - 맥동 코인 적중
       if (!u.jmRe && t.alive && f.alive) { u.jmRe = 1; floatText(f.x, f.y - f.r - 40, '격한 분노 — 코인 재사용', '#ff2a3a', 15); return true; }
     }
   }
-  if (u.sk === 'jmRemake' && t.alive && t.team === f.team && t !== f && isEmperorBall(t) && t.type !== 'woojuA') { // 최대 체력 120% 고정 피해 · 대상 사망 (외부 효과보다 우선)
+  if (u.sk === 'jmRemake' && t.alive && t !== f && jmRemakeTgts(f).includes(t)) { // 최대 체력 120% 고정 피해 · 대상 사망 (외부 효과보다 우선)
     const pct = Math.max(0, (t.hp + Math.max(0, dealt)) / t.maxHp);
     dealDamage(f, t, t.maxHp * 1.2, 'true', '리메이크', '최대 체력 × 120% → ');
     if (t.alive) { t.hp = 0; kill(t, f, '리메이크'); }
@@ -3385,7 +3385,7 @@ function jmRemakeEnd(u) { // [공격 종료시] 처치한 아군 1명당 황제 
   let g = 0; for (const p of u.jmKills) g += 1 + Math.min(4, Math.floor(p * 100 / 25));
   const b = f.empWel || 0; f.empWel = Math.min(40, b + g);
   markPops.push({ x: f.x, y: f.y - f.r - 20, life: 1.2, max: 1.2, img: empWelImg }); floatText(f.x, f.y - f.r - 46, `황제 맞이 +${f.empWel - b}`, '#ff2a3a', 20, { life: 1.4 });
-  log(`${nm(f)} ${sk('jmRemake')} [공격 종료시]: 아군 ${u.jmKills.length}명 처치 → <b style="color:#ff2a3a">황제 맞이</b> ${b} → ${f.empWel}`, 'kill');
+  log(`${nm(f)} ${sk('jmRemake')} [공격 종료시]: ${window.BALLFIGHT_SHOWCASE ? '과녁' : '아군'} ${u.jmKills.length}명 처치 → <b style="color:#ff2a3a">황제 맞이</b> ${b} → ${f.empWel}`, 'kill');
 }
 // ---- 노윤 - 맥동 ----
 const nmWooju = f => fighters.some(a => a.alive && !a.away && a.type === 'woojuA' && a.team === f.team);
@@ -11367,9 +11367,22 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
 #scInfo{font-size:12px;line-height:1.55;color:#cfc4ee}#left>*:not(#scPanel){display:none!important}
 @media (max-width:900px), (orientation:portrait) and (max-width:1100px){#stage{position:fixed!important;top:0;left:0;right:0;height:52vh!important;min-height:0!important;z-index:20}#app{padding-top:52vh}#right{display:none}}`;
   document.head.appendChild(st);
+  const SC_PATCH_NOTES = [ // 연출 구경 서버 전용 패치 노트 (본 서버 패치 노트와 별개)
+    { v: '1.9', date: '2026-12-09', items: ['🎭 윤지호 - 맥동 추가 (지원 · 강력한 분노 · 격한 분노 · 리메이크)', '🩸 리메이크 미리보기: 황제 소속 아군이 없으면 과녁을 대상으로 촉수로 끌어와 흡수하는 연출을 볼 수 있어요', '📋 연출 구경 서버 패치 노트 추가'] },
+    { v: '1.8', date: '2026-12-08', items: ['🔊 전투 효과음 개선 (물리 · 마법 · 고정 피해 · 크리티컬 · 합 충돌음)'] },
+    { v: '1.7', date: '2026-12-07', items: ['🎭 노윤 - 맥동 추가 · 바늘못이 날아와 꽂히는 연출', '노윤 - 맥동이 과녁 얼굴로 나오던 문제 수정'] },
+    { v: '1.6', date: '2026-12-06', items: ['가온그룹의회장의품격 · 백하임 전투 이탈 연출 추가'] },
+    { v: '1.5', date: '2026-12-03', items: ['🎞 게임 광고 영상 (720p · 47초 · BGM) 재생 · 다운로드'] },
+    { v: '1.4', date: '2026-12-01', items: ['절망의 기사 자결 (하나 남은 정의) 컷신 버튼'] },
+    { v: '1.3', date: '2026-11-26', items: ['조건부 · 반격 스킬 추가 (자랑스럽게 걸어나가라 · 과녁들은 힘을 합쳐라!)'] },
+    { v: '1.2', date: '2026-11-24', items: ['눈물로 벼려낸 검 스킬 · 절망 패닉 버튼'] },
+    { v: '1.1', date: '2026-11-21', items: ['칭호 연출 모아보기 · 심연의 해변 스킨 미리보기'] },
+    { v: '1.0', date: '2026-11-20', items: ['🎬 연출 구경 서버 오픈: 모델 미리보기 · 스킬 · 컷신 재생'] },
+  ];
   const P = document.createElement('div'); P.id = 'scPanel';
   P.innerHTML = `<h3>🎬 연출 구경 서버</h3>
 <div style="color:#a8a0c8;font-size:11px;margin-bottom:6px">캐릭터를 고르고 스킬·연출 버튼을 누르면 과녁에 바로 써요. 저장 데이터와 무관해요.</div>
+<button id="scPatchBtn" style="width:100%;margin-bottom:4px">📋 연출 구경 서버 패치 노트 <b id="scPatchNew" style="color:#ff5fa2"></b></button>
 <h4>🎞 광고 영상</h4><video id="scPromo" src="promo.mp4" poster="promo.jpg" controls playsinline preload="none" style="width:100%;border-radius:8px;background:#000;border:1px solid #4a3a7a"></video>
 <a href="promo.mp4" download="ballfight_promo.mp4" style="display:block;text-align:center;margin-top:5px;padding:7px;border-radius:8px;background:linear-gradient(90deg,#ff5fa2,#b06bff);color:#fff;font-weight:800;text-decoration:none">⬇ 광고 영상 다운로드 (MP4 · 720p · 47초)</a>
 <h4>캐릭터</h4><div class="chips" id="scChars"></div>
@@ -11382,6 +11395,13 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
 <h4>재생 속도</h4><div class="chips" id="scSpeed"></div>
 <h4>배경</h4><div class="chips"><button id="scReset">🔄 다시 배치</button><button id="scClear">🧹 이펙트 지우기</button></div>`;
   $('left').prepend(P);
+  { // 연출 구경 서버 패치 노트: 본 서버와 같은 창에 연출 구경 서버 기록만 표시 · 새 버전이면 🆕
+    const KEY = 'ballfight-sc-patch-seen'; let seen = null; try { seen = localStorage.getItem(KEY); } catch (e) {}
+    const show = last => { $('patchList').innerHTML = SC_PATCH_NOTES.map(n => { const nw = last === null ? n === SC_PATCH_NOTES[0] : last !== undefined && parseFloat(n.v) > parseFloat(last); return `<div class="ver${nw ? ' new' : ''}">v${n.v}${nw ? ' 🆕' : ''}<span>${n.date}</span></div><ul>${n.items.map(i => `<li>${i}</li>`).join('')}</ul>`; }).join(''); $('patchModal').classList.add('on'); try { localStorage.setItem(KEY, SC_PATCH_NOTES[0].v); } catch (e) {} $('scPatchNew').textContent = ''; };
+    if (seen !== SC_PATCH_NOTES[0].v) $('scPatchNew').textContent = '🆕';
+    $('scPatchBtn').onclick = () => show(seen);
+    if (seen !== SC_PATCH_NOTES[0].v) setTimeout(() => show(seen), 600); /* 업데이트 후 처음 들어오면 자동으로 표시 */
+  }
   let cur = null;
   const subj = () => fighters.find(f => f.team === 0 && f.type === cur && f.alive);
   const target = () => { const ds = fighters.filter(f => f.team === 1 && f.alive); return ds.find(d => d.scMid) || ds[0]; };
