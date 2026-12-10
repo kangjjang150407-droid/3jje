@@ -729,7 +729,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
       <b style="color:#c890ff">유예된 숨</b> 최대 1 · 처음 턴 동안 체력 1 유지, 턴 종료 시 체력 50% 회복 · 정신력 0 · 공격에 의해 사망 시 이번 턴 아군 공격 위력 +1, 마지막으로 공격한 대상 침잠 3 · 부활한 턴 종료 시 사망<br>
       <b style="color:#c8a8ff">바위 조각</b> 최대 10 · 턴 종료 시 다음 턴에 3당 피해량 증가 2 (최대 6) · 4당 속도 +1 (최대 2) · 5당 합 위력 +1 (최대 2)<br><br>
       <b style="color:#e8e8f0;font-size:12px">강우림</b> (🎰 뽑기 · 소속 황제 · LV.70 · 체력 503 · 방어 레벨 80 · 이동속도 살짝 빠름 · 내성 전부 1배 · 흐트러짐 70% / 40%)<br>
-      <b>파격</b> 물리 · 코인 2 · 공격 70 · 3 / +4 · 대상 부정적인 효과 5개 이상이면 합 위력 +1 · 대상 출혈 3당 기본 위력 +1 (최대 2) · 1코인 충전 8 · 2코인 충전 횟수 +3<br>
+      <b>힘내</b> 물리 · 코인 1 · 공격 70 · 7 / +8 · 합 불가 · 대상변경불가 · 가장 가까운 아군 지정 · 피해 대신 대상에게 합 위력 증가 1 · 충전 1당 공격 레벨 증가 1 (최대 5)<br>
       <b>화이팅</b> 물리 · 코인 1 · 공격 70 · 15 / +15 · 합 불가 · 대상변경불가 · 체력 비율이 가장 낮은 아군 지정 · 피해 대신 최종 위력만큼 대상 체력 회복<br>
       <b>아이씨</b> 물리 · 코인 3 · 공격 80 · 30 / +5 · 가중치 3 · 충전 횟수 10 이상이면 최대 10 소모 → 가중치 +2 · 코인 위력 +2 · 모든 코인 세례 [적] 1 · 출혈 횟수 +2<br>
       <b>패시브 황제의 동생</b> (강우주 - 황제 보유 시) 충전 +1 · 속도 +3 · 방어 레벨 +10 · 아이씨 코인 +1 · 아이씨 사용 시 충전 5 이상이면 가중치 +2 · 코인 위력 +(충전-3) · 화이팅 충전 2당 가중치 +1 (최대 2) · 화이팅 적중 시 최대 체력 (충전×2)% 추가 회복 · 정신력 +(충전×3) · 다음 턴 보호막 (최대 체력 50%) · 아군이 흐트러지면 화이팅 자동 사용 (흐트러짐 해제 · 보호막 50 · 턴당 1회) · 턴 종료 시 흐트러져 있으면 해제 · 최대 체력 50% 회복 (전투당 1회)<br>
@@ -1092,7 +1092,7 @@ const CHAR = {
   },
   woorim: {
     name: '강우림', maxHp: 503, radius: 37, color: '#e8e8f0', speed: 170, mass: 1.2,
-    resist: { physical: 1, magic: 1, true: 1 }, ai: true, level: 70, defMod: 10, pool: ['wrPagyeok', 'wrFight', 'wrAici'], staggerAt: [0.7, 0.4],
+    resist: { physical: 1, magic: 1, true: 1 }, ai: true, level: 70, defMod: 10, pool: ['wrHimnae', 'wrFight', 'wrAici'], staggerAt: [0.7, 0.4],
   },
   yuhwan: {
     name: '유환', cls: '4반', maxHp: 887, radius: 38, color: '#b08a5a', speed: 165, mass: 1.3,
@@ -1375,7 +1375,7 @@ const SKILLS = {
   jmRage:    { name: '강력한 분노', color: '#e8203a', type: 'physical', lvMod: 10, base: 50, coinPow: 5, coins: 2, cast: 0.7 },
   jmFury:    { name: '격한 분노', color: '#ff2a3a', type: 'physical', lvMod: 20, base: 60, coinPow: 3, coins: 4, unbreakable: true, cast: 0.9 },
   jmRemake:  { name: '리메이크', color: '#8a0018', type: 'physical', lvMod: 0, base: 1, coinPow: 0, coins: 1, noClash: true, noDefense: true, noGuard: true, cast: 1.0 },
-  wrPagyeok: { name: '파격', color: '#f0f0ff', type: 'physical', lvMod: 0, base: 3, coinPow: 4, coins: 2, cast: 0.6 },
+  wrHimnae:  { name: '힘내', color: '#ffd86a', type: 'physical', lvMod: 0, base: 7, coinPow: 8, coins: 1, noClash: true, noDefense: true, noGuard: true, cast: 0.6 },
   wrFight:   { name: '화이팅', color: '#ff9ac8', type: 'physical', lvMod: 0, base: 15, coinPow: 15, coins: 1, noClash: true, noDefense: true, noGuard: true, cast: 0.6 },
   wrAici:    { name: '아이씨', color: '#ff4a6a', type: 'physical', lvMod: 10, base: 30, coinPow: 5, coins: 3, cast: 0.7 },
   jtKnot:    { name: '매듭 짓기', color: '#ff4a5a', type: 'physical', lvMod: 0, base: 4, coinPow: 4, coins: 1, self: true, noClash: true },
@@ -2134,6 +2134,7 @@ function chooseTarget(f, key) {
   if (key === 'dsYa') { const es = enemies(f).filter(e => dsRev(e) > 0).sort((a, b) => dsRev(b) - dsRev(a)); if (es.length) return es[0]; } // 야: 복수 대상 수치가 가장 높은 대상 우선
   if (key === 'hmIhihu') return fighters.find(a => a.alive && !a.away && a.type === 'gaon' && a.team === f.team) || null; // 최가온을 우선 지정
   if (key === 'hmAhihi') { const lo = enemies(f).filter(e => e.hp < e.maxHp * 0.01); if (lo.length) return lo[0]; }
+  if (key === 'wrHimnae') { const al = fighters.filter(a => a !== f && a.alive && !a.away && a.team === f.team && a.type !== 'clone'); return al.length ? nearest(f, al) : f; } // 힘내: 가장 가까운 아군 (없으면 자신)
   if (key === 'wrFight') return wrFightTgts(f)[0] || f; // 화이팅: 체력 비율이 가장 낮은 아군 (없으면 자신)
   if (key === 'heuhaha') { const al = fighters.filter(a => a !== f && a.alive && !a.away && a.team === f.team && a.type !== 'clone'); return al.length ? nearest(f, al) : null; }
   if (key === 'tearSword' && isDespairPanic(f)) { const all = fighters.filter(a => a !== f && a.alive && !a.away && a.type !== 'clone'); if (all.length) return all[(Math.random() * all.length) | 0]; } // 절망: 피아식별 불가
@@ -3124,7 +3125,7 @@ function progressCast(f, dt) {
   if (c.t >= c.dur) {
     f.cast = null;
     let t = c.target;
-    if (c.skill === 'wrFight') t = chooseTarget(f, 'wrFight'); /* 화이팅: 항상 아군 지정 (연출 구경 서버에서 과녁을 넘겨도) */
+    if (c.skill === 'wrFight' || c.skill === 'wrHimnae') t = chooseTarget(f, c.skill); /* 화이팅: 항상 아군 지정 (연출 구경 서버에서 과녁을 넘겨도) */
     else if (c.skill === 'jmRemake') { if (!t || !jmRemakeTgts(f).includes(t)) t = jmRemakeTgts(f)[0] || null; } /* 리메이크: 황제 소속 아군(강우주 - 황제 제외)만 지정 */
     else if (!valid(t, f)) t = c.skill === 'ppung' ? ppungTarget(f) : chooseTarget(f, c.skill);
     if (t) beginEngagement(f, c.skill, t);
@@ -3354,10 +3355,6 @@ function wrNegCount(t) { // 부정적인 효과 개수
 function addBaptism(t, n) { if (!t || !t.alive || !n) return; const b = t.baptism || 0; t.baptism = Math.min(3, b + n); if (t.baptism !== b) { markPops.push({ x: t.x, y: t.y - t.r - 20, life: 0.7, max: 0.7, img: baptismImg }); floatText(t.x - 20, t.y - t.r - 36, `세례 [적] +${t.baptism - b}`, '#ff3a5a', 13, { life: 0.8 }); } }
 function wrOnUse(f, u) {
   const notes = [], t = u.tgt, emp = wrEmp(f), cp = wrPow(f);
-  if (u.sk === 'wrPagyeok' && t) {
-    const nc = wrNegCount(t); if (nc >= 5) { u.clashBonus = (u.clashBonus || 0) + 1; notes.push(`대상 부정적인 효과 ${nc}개 → 합 위력 +1`); }
-    const bp = t.bleed ? t.bleed.pot : 0, a = Math.min(2, Math.floor(bp / 3)); if (a) { u.base += a; notes.push(`대상 출혈 ${bp} → 기본 위력 +${a}`); }
-  }
   if (u.sk === 'wrAici') {
     u.extraTargets = (u.extraTargets || 0) + 2;
     if ((f.chargeCnt || 0) >= 10) { const c = Math.min(10, f.chargeCnt); f.chargeCnt -= c; spendCharge(f, c); u.extraTargets += 2; u.coinPow += 2; notes.push(`충전 횟수 ${c} 소모 → 가중치 +2 · 코인 위력 +2`); }
@@ -3374,6 +3371,16 @@ function wrFightHeal(f, t, pow, auto) { // 화이팅 [이 코인 공격 종료 �
   if (emp) { if (cp > 0) { heal(t, t.maxHp * cp * 2 / 100, '화이팅 (황제의 동생)'); changeSp(t, cp * 3, '화이팅'); notes.push(`최대 체력 ${cp * 2}% 추가 회복 · 정신력 +${cp * 3}`); }
     t.wrPendShield = Math.max(t.wrPendShield || 0, Math.round(t.maxHp * 0.5)); t.wrShTurn = turnNo + 1; notes.push('다음 턴 보호막 (최대 체력 50%)'); }
   log(`${nm(f)} ${sk('wrFight')}${auto ? ' (자동)' : ''} → ${nm(t)}: ${notes.join(' · ')}`, 'skill');
+}
+function wrHimnae(f, t) { // 힘내 [이 코인 공격 종료 시] 대상 합 위력 증가 1 · 충전 1당 공격 레벨 증가 1 (최대 5)
+  if (!t.alive) return; const cp = wrPow(f), lv = Math.min(5, cp);
+  addBuff(t, 'clashUp', 1); if (lv) addBuff(t, 'offUp', lv);
+  wrCheerFx(t); floatText(t.x, t.y - t.r - 40, `합 위력 +1${lv ? ` · 공격 레벨 +${lv}` : ''}`, '#ffd86a', 15, { life: 1.1 });
+  log(`${nm(f)} ${sk('wrHimnae')} → ${nm(t)}: 합 위력 증가 1${lv ? ` · 공격 레벨 증가 ${lv} (충전 ${cp})` : ''}`, 'skill');
+}
+function wrCheerFx(t) { /* 힘내: 금빛 고리 + 위로 솟는 화살표 빛 */
+  ring(t.x, t.y, '#ffd86a', t.r * 2.6, 0.45, 6); ring(t.x, t.y, '#fff2c0', t.r * 1.6, 0.35, 3); burst(t.x, t.y, '#ffe08a', 18, 300, 5, 0.7, { kind: 'spark', g: -220 });
+  for (let k = 0; k < 5; k++) wrFx.push({ kind: 'arrow', x: t.x + (k - 2) * t.r * 0.45, y: t.y + t.r * 0.3, delay: k * 0.05, life: 0.8 + k * 0.05, max: 0.8 + k * 0.05 });
 }
 function wrAutoFight(t) { // 황제의 동생: 아군이 흐트러지면 화이팅 자동 사용 → 흐트러짐 해제 · 보호막 50 (턴당 1회)
   for (const f of fighters) {
@@ -3442,6 +3449,7 @@ function drawWrFx(o) {
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * 0.75; ctx.fillStyle = g; ctx.fillRect(o.x - w / 2, o.y - 420, w, 420 + o.r * 0.6);
     for (let k = 0; k < 6; k++) { const yy = o.y - ((q3 * 1.4 + k / 6) % 1) * 300, xx = o.x + Math.sin(k * 2.3 + q3 * 6) * w * 0.3; ctx.globalAlpha = a; ctx.drawImage(glow('#ffe08a'), xx - 7, yy - 7, 14, 14); }
   }
+  else if (o.kind === 'arrow') { const yy = o.y - q * 90, a = q < 0.2 ? q / 0.2 : 1 - (q - 0.2) / 0.8; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.fillStyle = '#ffd86a'; ctx.beginPath(); ctx.moveTo(o.x, yy - 12); ctx.lineTo(o.x + 8, yy); ctx.lineTo(o.x + 3, yy); ctx.lineTo(o.x + 3, yy + 12); ctx.lineTo(o.x - 3, yy + 12); ctx.lineTo(o.x - 3, yy); ctx.lineTo(o.x - 8, yy); ctx.closePath(); ctx.fill(); ctx.globalAlpha = a * 0.5; ctx.drawImage(glow('#ffd86a'), o.x - 14, yy - 14, 28, 28); }
   else if (o.kind === 'heart') { const y = o.y - o.vy * el; ctx.globalAlpha = Math.min(1, (1 - q) * 1.6); ctx.fillStyle = '#ff7ab8'; ctx.font = `${18 + q * 8}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('♥', o.x, y); }
   else if (o.kind === 'claw') {
     const x = o.t.x, y = o.t.y, draw = Math.min(1, q / 0.25), a = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4, ca = Math.cos(o.ang), sa = Math.sin(o.ang), nx = -sa, ny = ca;
@@ -4699,7 +4707,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
     for (let k = 0; k < 8; k++) { const a = ang + Math.PI + rand(-1.2, 1.2), sp = rand(80, 220); particles.push({ x: t.x, y: t.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, max: 0.5, size: rand(10, 18), color: '#b8bcc8', drag: 0.92, g: -20, kind: 'smoke', rot: 0, a: 0.4 }); }
     shake = Math.max(shake, big ? 12 : 7);
   } else if (f.type === 'woorim') {
-    if (u.sk !== 'wrFight') wrAwlFx(f, t, u.sk === 'wrAici');
+    if (u.sk === 'wrAici') wrAwlFx(f, t, true);
   } else if (f.type === 'jihoT') {
     // 윤지호 - 맥동: 붉은 촉수로 내리침 (격한 분노는 여러 갈래 · 리메이크는 촉수로 끌어와 흡수)
     if (u.sk === 'jmRemake') jmAbsorbFx(f, t);
@@ -4812,7 +4820,8 @@ function hitCoin(u, t, pow, i, heads, crit) {
     floatText(t.x, t.y - t.r - 30, '정신력 +5 · 호흡 7', '#ffd84a', 15, { life: 1.1 }); log(`${nm(f)} ${sk(u.sk)} → ${nm(t)}: 피해 0 · 정신력 +5 · 호흡 7`);
     return false;
   }
-  if (u.sk === 'wrFight') { if (t.team === f.team) { wrFightHeal(f, t, pow); return false; } } // 화이팅: 아군에게는 피해 대신 회복
+  if (u.sk === 'wrFight') { if (t.team === f.team) { wrFightHeal(f, t, pow); return false; } }
+  if (u.sk === 'wrHimnae') { if (t.team === f.team) { wrHimnae(f, t); return false; } } // 힘내: 아군에게 합 위력 · 공격 레벨 증가 // 화이팅: 아군에게는 피해 대신 회복
   if (u.sk === 'heuhaha') {
     // 피해 0 고정: 최대 체력 25% 소모 · 합 위력 +1 · 피해량 +10% · 체력 10% 회복 · 정신력 5 회복
     const cost = t.maxHp * 0.25; t.hp = Math.max(1, t.hp - cost); t.yhClash = (t.yhClash || 0) + 1; t.yhPct = (t.yhPct || 0) + 10;
@@ -5029,10 +5038,6 @@ function hitCoin(u, t, pow, i, heads, crit) {
     if (t.alive) { if (t.stagger > 0) { t.stagger = 0; t.forcedStagger = false; floatText(t.x, t.y - t.r - 60, '흐트러짐 해제', '#ffe14d', 16); } heal(t, pow, `르 망카에트르: 최종 위력 ${Math.round(pow)}`); t.wjRage = Math.min(3, (t.wjRage || 0) + 1); floatText(t.x, t.y - t.r - 76, '폭주 - [강우주] +1', '#ff9a3a', 14); log(`${nm(t)} 흐트러짐 해제 · 폭주 - [강우주] 1 <span style="color:#777">(르 망카에트르)</span>`); }
   } else if (u.sk === 'gtMiss') {
     if (i === 0) addStack(t, 'bleed', 0, 2, '출혈', '#ff4060'); else addStack(t, 'bleed', 3, 0, '출혈', '#ff4060');
-  } else if (u.sk === 'wrPagyeok') {
-    wrGoldRev(f, t);
-    if ((u.rawCoin ?? i) === 0) { if (f.alive) { f.charge = Math.min(99, (f.charge || 0) + 8); chargePops.push({ x: f.x - 34, y: f.y - f.r - 12, life: 0.5, max: 0.5 }); floatText(f.x - 34, f.y - f.r, '충전 +8', '#7fe0ff', 14, { vy: -30, life: 0.8 }); } }
-    else if (f.alive) { f.chargeCnt = Math.min(99, (f.chargeCnt || 0) + 3); floatText(f.x - 34, f.y - f.r, '충전 횟수 +3', '#7fe0ff', 13, { vy: -30, life: 0.8 }); }
   } else if (u.sk === 'wrAici') {
     wrGoldRev(f, t);
     if (t.alive) { addBaptism(t, 1); addStack(t, 'bleed', 0, 2, '출혈', '#ff4060'); }
@@ -8137,7 +8142,7 @@ const T_SKILLS = {
   gunminT: ['gtMiss', 'gtMom', 'gtReal', 'gtUgu', 'gtHard'],
   noyunT: ['nmByung', 'nmMom', 'nmAng'],
   jihoT: ['jmSup', 'jmRage', 'jmFury', 'jmRemake'],
-  woorim: ['wrPagyeok', 'wrFight', 'wrAici'],
+  woorim: ['wrHimnae', 'wrFight', 'wrAici'],
   songA: ['saNak', 'saFall', 'saEnd', 'saTrue'],
   kwak: ['stomp', 'ttuk', 'kwEasy', 'bugcut', 'getout'],
   yuhwan: ['yeah', 'gamble', 'heuhaha', 'admit'],
@@ -9172,6 +9177,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '28.0', date: '2026-12-10', items: ['🐱 강우림 스킬 변경: 파격 삭제 → <b style="color:#ffd86a">힘내</b> (코인 1 · 7 / +8 · 합 불가 · 대상변경불가)', '· 가장 가까운 아군을 지정해 피해 대신 합 위력 증가 1 · 충전 1당 공격 레벨 증가 1 (최대 5) · 금빛 고리와 솟아오르는 화살표 연출'] },
   { v: '27.9', date: '2026-12-10', items: ['🐱 강우림 연출 강화: 발사 시 붉은·금빛 고리 · 송곳이 휘어지는 궤적으로 빛을 끌며 날아감 (일부 금빛 송곳) · 꽂힐 때마다 불꽃', '· 아이씨는 송곳 14개 + 마지막에 대상에서 붉은 폭발', '· 화이팅은 금빛 빛기둥과 떠오르는 반짝임'] },
   { v: '27.8', date: '2026-12-10', items: ['🐛 강우림 버그 수정: 패시브 맥동이 턴 시작에 한 번이 아니라 계속 발동해 충전 횟수가 바로 99가 되고 "맥동: 충전 횟수" 글자가 겹쳐 쌓이던 문제', '🐛 강우림 화이팅의 보호막이 다음 턴이 아니라 바로 들어가던 문제 수정'] },
   { v: '27.7', date: '2026-12-10', items: ['🐱 강우림: 움직일 때 생기던 잔상 대신 은은하게 일렁이는 황금빛 (움직이면 조금 더 밝게 · 잔상 끄기 설정과 상관없이 표시)'] },
@@ -11536,6 +11542,7 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
 @media (max-width:900px), (orientation:portrait) and (max-width:1100px){#stage{position:fixed!important;top:0;left:0;right:0;height:52vh!important;min-height:0!important;z-index:20}#app{padding-top:52vh}#right{display:none}}`;
   document.head.appendChild(st);
   const SC_PATCH_NOTES = [ // 연출 구경 서버 전용 패치 노트 (본 서버 패치 노트와 별개)
+    { v: '2.5', date: '2026-12-10', items: ['🐱 강우림: 파격 → 힘내 (금빛 고리 · 솟아오르는 화살표 연출)'] },
     { v: '2.4', date: '2026-12-10', items: ['🐱 강우림 연출 강화 (휘어지는 송곳 · 금빛 송곳 · 아이씨 마무리 폭발 · 화이팅 금빛 빛기둥)', '🐛 화이팅이 과녁을 공격하던 문제 수정 → 자신에게 회복'] },
     { v: '2.3', date: '2026-12-10', items: ['🐛 강우림 파격 사용 후 "맥동: 충전 횟수" 글자가 겹쳐 쌓이던 문제 수정'] },
     { v: '2.2', date: '2026-12-10', items: ['🐱 강우림: 잔상 대신 은은한 황금빛'] },
