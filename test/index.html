@@ -3124,7 +3124,8 @@ function progressCast(f, dt) {
   if (c.t >= c.dur) {
     f.cast = null;
     let t = c.target;
-    if (c.skill === 'jmRemake') { if (!t || !jmRemakeTgts(f).includes(t)) t = jmRemakeTgts(f)[0] || null; } /* 리메이크: 황제 소속 아군(강우주 - 황제 제외)만 지정 */
+    if (c.skill === 'wrFight') t = chooseTarget(f, 'wrFight'); /* 화이팅: 항상 아군 지정 (연출 구경 서버에서 과녁을 넘겨도) */
+    else if (c.skill === 'jmRemake') { if (!t || !jmRemakeTgts(f).includes(t)) t = jmRemakeTgts(f)[0] || null; } /* 리메이크: 황제 소속 아군(강우주 - 황제 제외)만 지정 */
     else if (!valid(t, f)) t = c.skill === 'ppung' ? ppungTarget(f) : chooseTarget(f, c.skill);
     if (t) beginEngagement(f, c.skill, t);
     else { f.cd = turnCd(f); }
@@ -3395,11 +3396,14 @@ function wrTurnEnd() {
 }
 function wrGoldRev(f, t) { if (!up('woorim', f) || !t.alive || t.team === f.team) return; const b = t.goldRev || 0; t.goldRev = Math.min(5, b + 1); if (t.goldRev !== b) { markPops.push({ x: t.x, y: t.y - t.r - 20, life: 0.7, max: 0.7, img: goldRevImg }); floatText(t.x + 20, t.y - t.r - 36, `황금계시 ${t.goldRev}/5`, '#ffd84a', 13, { life: 0.8 }); } } // 강화: 공격 적중 시 황금계시 1
 const wrFx = [];
-function wrHealFx(t) { ring(t.x, t.y, '#ff9ac8', t.r * 2.8, 0.5, 6); ring(t.x, t.y, '#fff0c8', t.r * 1.8, 0.4, 3); burst(t.x, t.y, '#ffc0e0', 16, 220, 7, 0.7, { g: -120 }); for (let k = 0; k < 4; k++) wrFx.push({ kind: 'heart', x: t.x + rand(-t.r, t.r), y: t.y + rand(-10, 10), vy: rand(50, 90), life: 0.9 + k * 0.1, max: 0.9 + k * 0.1 }); }
-function wrAwlFx(f, t, big) { // 붉고 작은 송곳들을 쏨: 강우림 주변에서 날아가 대상에 꽂힘
-  const n = big ? 10 : 6;
-  for (let k = 0; k < n; k++) { const a = Math.random() * TAU, sr = f.r * rand(0.6, 1.3), oa = Math.random() * TAU, rr = t.r * rand(0, 0.7), life = 0.75 + k * 0.035;
-    wrFx.push({ kind: 'awl', sx: f.x + Math.cos(a) * sr, sy: f.y + Math.sin(a) * sr, t, ox: Math.cos(oa) * rr, oy: Math.sin(oa) * rr, sz: big ? rand(16, 22) : rand(13, 18), delay: k * 0.035, life, max: life }); }
+function wrHealFx(t) { wrFx.push({ kind: 'pillar', x: t.x, y: t.y, r: t.r, w: t.r * 2.2, life: 1.0, max: 1.0 }); burst(t.x, t.y, '#ffe08a', 14, 260, 5, 0.8, { kind: 'spark', g: -160 }); ring(t.x, t.y, '#ff9ac8', t.r * 2.8, 0.5, 6); ring(t.x, t.y, '#fff0c8', t.r * 1.8, 0.4, 3); burst(t.x, t.y, '#ffc0e0', 16, 220, 7, 0.7, { g: -120 }); for (let k = 0; k < 4; k++) wrFx.push({ kind: 'heart', x: t.x + rand(-t.r, t.r), y: t.y + rand(-10, 10), vy: rand(50, 90), life: 0.9 + k * 0.1, max: 0.9 + k * 0.1 }); }
+function wrAwlFx(f, t, big) { // 붉고 작은 송곳들을 쏨: 발사 고리 → 휘어지는 궤적으로 날아가 꽂힘 (일부 금빛) → 아이씨는 마지막에 붉은 폭발
+  const n = big ? 14 : 8, base = Math.atan2(t.y - f.y, t.x - f.x);
+  ring(f.x, f.y, '#ff2a3a', f.r * 2.6, 0.35, 5); ring(f.x, f.y, '#ffd86a', f.r * 1.9, 0.3, 3);
+  burst(f.x, f.y, '#ff3a4a', big ? 18 : 10, 320, 5, 0.4, { kind: 'spark' }); burst(f.x, f.y, '#ffe08a', big ? 10 : 6, 260, 4, 0.35, { kind: 'spark' });
+  for (let k = 0; k < n; k++) { const a = base + Math.PI + rand(-1.6, 1.6), sr = f.r * rand(0.7, 1.5), oa = Math.random() * TAU, rr = t.r * rand(0, 0.75), life = 0.85 + k * 0.03;
+    wrFx.push({ kind: 'awl', sx: f.x + Math.cos(a) * sr, sy: f.y + Math.sin(a) * sr, t, ox: Math.cos(oa) * rr, oy: Math.sin(oa) * rr, bend: rand(-1, 1) * (big ? 120 : 90), gold: k % 4 === 3, sz: big ? rand(17, 24) : rand(14, 19), delay: k * 0.03, life, max: life }); }
+  if (big) wrFx.push({ kind: 'boom', t, delay: n * 0.03 + 0.16, life: n * 0.03 + 0.7, max: n * 0.03 + 0.7 });
 }
 function wrClawFx(f, t, big) { // 고양이 발톱: 3줄 할퀴기 (흰 털 + 붉은 자국)
   const ang = Math.atan2(t.y - f.y, t.x - f.x) + Math.PI / 2 + rand(-0.5, 0.5), n = big ? 2 : 1;
@@ -3410,17 +3414,33 @@ function drawWrFx(o) {
   const el = o.max - o.life - (o.delay || 0); if (el < 0) return; const dur = o.max - (o.delay || 0), q = el / dur;
   ctx.save();
   if (o.kind === 'awl') {
-    const fly = 0.13, tx = o.t.x + o.ox, ty = o.t.y + o.oy, ang = Math.atan2(ty - o.sy, tx - o.sx), ca = Math.cos(ang), sa = Math.sin(ang);
-    let x, y, a = 1;
-    if (el < fly) { const p = el / fly; x = o.sx + (tx - o.sx) * p; y = o.sy + (ty - o.sy) * p; }
-    else { const q2 = el - fly; x = tx + ca * Math.min(1, q2 / 0.05) * o.sz * 0.35; y = ty + sa * Math.min(1, q2 / 0.05) * o.sz * 0.35; a = Math.min(1, (dur - el) / 0.2);
-      if (!o.hit) { o.hit = true; burst(tx, ty, '#ff2a3a', 5, 200, 4, 0.3, { kind: 'spark' }); } }
+    const fly = 0.16, tx = o.t.x + o.ox, ty = o.t.y + o.oy, mx0 = (o.sx + tx) / 2, my0 = (o.sy + ty) / 2, dl = Math.hypot(tx - o.sx, ty - o.sy) || 1, cx = mx0 - (ty - o.sy) / dl * o.bend, cy = my0 + (tx - o.sx) / dl * o.bend;
+    const bz = p => { const a = 1 - p; return [a * a * o.sx + 2 * a * p * cx + p * p * tx, a * a * o.sy + 2 * a * p * cy + p * p * ty]; };
+    let x, y, ang, a = 1;
+    if (el < fly) { const p = el / fly, e = 1 - (1 - p) * (1 - p); [x, y] = bz(e); const [x0, y0] = bz(Math.max(0, e - 0.05)); ang = Math.atan2(y - y0, x - x0); }
+    else { const [x0, y0] = bz(0.95); ang = Math.atan2(ty - y0, tx - x0); const q2 = el - fly, dig = Math.min(1, q2 / 0.05) * o.sz * 0.35; x = tx + Math.cos(ang) * dig; y = ty + Math.sin(ang) * dig; a = Math.min(1, (dur - el) / 0.2);
+      if (!o.hit) { o.hit = true; burst(tx, ty, o.gold ? '#ffe08a' : '#ff2a3a', 6, 240, 4, 0.3, { kind: 'spark' }); ring(tx, ty, o.gold ? '#ffd86a' : '#ff4a5a', o.sz * 1.4, 0.2, 2); } }
     if (a <= 0) { ctx.restore(); return; }
-    if (el < fly) { const g = ctx.createLinearGradient(x, y, x - ca * o.sz * 3, y - sa * o.sz * 3); g.addColorStop(0, 'rgba(255,60,80,0.8)'); g.addColorStop(1, 'rgba(255,60,80,0)'); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ca * o.sz * 3, y - sa * o.sz * 3); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+    const ca = Math.cos(ang), sa = Math.sin(ang), col = o.gold ? '255,210,90' : '255,60,80';
+    if (el < fly) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55; ctx.drawImage(glow(o.gold ? '#ffd86a' : '#ff3a4a'), x - o.sz * 1.3, y - o.sz * 1.3, o.sz * 2.6, o.sz * 2.6);
+      ctx.globalAlpha = 1; ctx.lineCap = 'round'; ctx.lineWidth = 3; const p = el / fly; let px = x, py = y;
+      for (let k = 1; k <= 5; k++) { const [qx, qy] = bz(Math.max(0, (1 - (1 - p) * (1 - p)) - k * 0.05)); ctx.strokeStyle = `rgba(${col},${0.7 * (1 - k / 6)})`; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy); ctx.stroke(); px = qx; py = qy; }
+      ctx.globalCompositeOperation = 'source-over'; }
+    else if (el - fly < 0.12) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - (el - fly) / 0.12) * 0.8; ctx.drawImage(glow(o.gold ? '#ffd86a' : '#ff3a4a'), tx - o.sz * 1.6, ty - o.sz * 1.6, o.sz * 3.2, o.sz * 3.2); ctx.globalCompositeOperation = 'source-over'; }
     ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(ang); const L = o.sz, w = o.sz * 0.18;
-    ctx.fillStyle = '#7a0010'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-L, -w - 1.2); ctx.lineTo(-L * 1.15, 0); ctx.lineTo(-L, w + 1.2); ctx.closePath(); ctx.fill(); /* 테두리 */
-    ctx.fillStyle = '#ff2a3a'; ctx.beginPath(); ctx.moveTo(-1, 0); ctx.lineTo(-L, -w); ctx.lineTo(-L * 1.1, 0); ctx.lineTo(-L, w); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,200,205,0.85)'; ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(-L * 0.9, -w * 0.35); ctx.lineTo(-L * 0.9, 0); ctx.closePath(); ctx.fill(); /* 날 하이라이트 */
+    ctx.fillStyle = o.gold ? '#7a5000' : '#7a0010'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-L, -w - 1.2); ctx.lineTo(-L * 1.15, 0); ctx.lineTo(-L, w + 1.2); ctx.closePath(); ctx.fill(); /* 테두리 */
+    ctx.fillStyle = o.gold ? '#ffc23a' : '#ff2a3a'; ctx.beginPath(); ctx.moveTo(-1, 0); ctx.lineTo(-L, -w); ctx.lineTo(-L * 1.1, 0); ctx.lineTo(-L, w); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = o.gold ? 'rgba(255,250,210,0.95)' : 'rgba(255,200,205,0.85)'; ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(-L * 0.9, -w * 0.35); ctx.lineTo(-L * 0.9, 0); ctx.closePath(); ctx.fill(); /* 날 하이라이트 */
+  }
+  else if (o.kind === 'boom') { /* 아이씨 마무리: 꽂힌 송곳들이 한꺼번에 붉게 터짐 */
+    if (!o.done) { o.done = true; const t = o.t; ring(t.x, t.y, '#ff2a3a', t.r * 4.2, 0.5, 10); ring(t.x, t.y, '#ffd86a', t.r * 2.8, 0.4, 5); burst(t.x, t.y, '#ff2a3a', 30, 520, 7, 0.6, { kind: 'spark' }); burst(t.x, t.y, '#ffe08a', 14, 380, 5, 0.5, { kind: 'spark' }); burst(t.x, t.y, '#7a0010', 14, 260, 9, 0.7, { kind: 'smoke', drag: 0.9 }); shake = Math.max(shake, 12); doFlash('#ff2a3a', 0.15); }
+    const q3 = Math.min(1, el / 0.35), t = o.t; if (q3 < 1) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - q3) * 0.9; const R = t.r * (1.5 + q3 * 3); ctx.drawImage(glow('#ff3a4a'), t.x - R, t.y - R, R * 2, R * 2); }
+  }
+  else if (o.kind === 'pillar') { /* 화이팅: 금빛 빛기둥 */
+    const q3 = el / dur, a = q3 < 0.2 ? q3 / 0.2 : 1 - (q3 - 0.2) / 0.8, w = o.w * (0.7 + 0.3 * Math.sin(q3 * Math.PI)), g = ctx.createLinearGradient(o.x - w / 2, 0, o.x + w / 2, 0);
+    g.addColorStop(0, 'rgba(255,210,90,0)'); g.addColorStop(0.5, 'rgba(255,240,190,0.9)'); g.addColorStop(1, 'rgba(255,210,90,0)');
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * 0.75; ctx.fillStyle = g; ctx.fillRect(o.x - w / 2, o.y - 420, w, 420 + o.r * 0.6);
+    for (let k = 0; k < 6; k++) { const yy = o.y - ((q3 * 1.4 + k / 6) % 1) * 300, xx = o.x + Math.sin(k * 2.3 + q3 * 6) * w * 0.3; ctx.globalAlpha = a; ctx.drawImage(glow('#ffe08a'), xx - 7, yy - 7, 14, 14); }
   }
   else if (o.kind === 'heart') { const y = o.y - o.vy * el; ctx.globalAlpha = Math.min(1, (1 - q) * 1.6); ctx.fillStyle = '#ff7ab8'; ctx.font = `${18 + q * 8}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('♥', o.x, y); }
   else if (o.kind === 'claw') {
@@ -9152,6 +9172,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '27.9', date: '2026-12-10', items: ['🐱 강우림 연출 강화: 발사 시 붉은·금빛 고리 · 송곳이 휘어지는 궤적으로 빛을 끌며 날아감 (일부 금빛 송곳) · 꽂힐 때마다 불꽃', '· 아이씨는 송곳 14개 + 마지막에 대상에서 붉은 폭발', '· 화이팅은 금빛 빛기둥과 떠오르는 반짝임'] },
   { v: '27.8', date: '2026-12-10', items: ['🐛 강우림 버그 수정: 패시브 맥동이 턴 시작에 한 번이 아니라 계속 발동해 충전 횟수가 바로 99가 되고 "맥동: 충전 횟수" 글자가 겹쳐 쌓이던 문제', '🐛 강우림 화이팅의 보호막이 다음 턴이 아니라 바로 들어가던 문제 수정'] },
   { v: '27.7', date: '2026-12-10', items: ['🐱 강우림: 움직일 때 생기던 잔상 대신 은은하게 일렁이는 황금빛 (움직이면 조금 더 밝게 · 잔상 끄기 설정과 상관없이 표시)'] },
   { v: '27.6', date: '2026-12-10', items: ['🐱 강우림 연출 변경: 파격 · 아이씨가 붉고 작은 송곳들을 쏴서 대상에 꽂혀요 (아이씨는 더 많이)'] },
@@ -11515,6 +11536,7 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
 @media (max-width:900px), (orientation:portrait) and (max-width:1100px){#stage{position:fixed!important;top:0;left:0;right:0;height:52vh!important;min-height:0!important;z-index:20}#app{padding-top:52vh}#right{display:none}}`;
   document.head.appendChild(st);
   const SC_PATCH_NOTES = [ // 연출 구경 서버 전용 패치 노트 (본 서버 패치 노트와 별개)
+    { v: '2.4', date: '2026-12-10', items: ['🐱 강우림 연출 강화 (휘어지는 송곳 · 금빛 송곳 · 아이씨 마무리 폭발 · 화이팅 금빛 빛기둥)', '🐛 화이팅이 과녁을 공격하던 문제 수정 → 자신에게 회복'] },
     { v: '2.3', date: '2026-12-10', items: ['🐛 강우림 파격 사용 후 "맥동: 충전 횟수" 글자가 겹쳐 쌓이던 문제 수정'] },
     { v: '2.2', date: '2026-12-10', items: ['🐱 강우림: 잔상 대신 은은한 황금빛'] },
     { v: '2.1', date: '2026-12-10', items: ['🐱 강우림 연출 변경: 파격 · 아이씨가 붉고 작은 송곳들을 쏴요'] },
