@@ -55,7 +55,7 @@
   #recInd{position:absolute;top:10px;left:12px;font-size:13px;font-weight:700;color:#ff4d4d;display:none;pointer-events:none;text-shadow:0 0 8px #f00}
   #recInd.on{display:block}
   #coinBar{display:flex;align-items:center;gap:6px;background:#1a1608;border:1px solid #6a5a1a;border-radius:10px;padding:6px 8px;margin-bottom:10px}
-  #coinBar img{width:26px;height:26px} #coinBar b{font-size:17px;color:#ffd84a} #coinBar span{font-size:11px;color:#b8a860}
+  #coinBar img{width:26px;height:26px} #coinBar b{font-size:17px;color:#ffd84a;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #coinBar{min-width:0;max-width:100%;box-sizing:border-box} #coinBar span{font-size:11px;color:#b8a860}
   #coinBar button{margin-left:auto;font-size:11px;padding:5px 7px}
   #gachaPanel{display:none;border:1px solid #5a3a8a;border-radius:10px;padding:8px;margin-bottom:10px;background:#100a18}
   #gachaPanel.on{display:block}
@@ -8854,7 +8854,7 @@ function dgTab() { const f = dgUi.tab === 'floor'; document.getElementById('dgTa
 const DG_SHOP = ['dgTorch', 'dgBoots', 'dgHourglass', 'dgSeal'];
 function dgShopRender() { // 던전 상점: 던전에서만 효과가 나는 아티팩트
   const el = document.getElementById('dgTabShop'); if (!el) return;
-  el.innerHTML = `<div style="margin-bottom:8px;color:#c8c0ff">던전에서만 효과가 나는 <b style="color:#ffd860">던전 전용 아티팩트</b>를 팔아요 · 보유 <b style="color:#ffd860">🪙 ${(save.coins || 0).toLocaleString()}</b><br><span style="color:#9a98b8;font-size:11px">산 아티팩트는 💍 아티팩트 화면에서 볼에게 장착해요 · 황제에게 올리지 못한 아보카도 · 심연의 등불은 던전에서 얻어요</span></div>`
+  el.innerHTML = `<div style="margin-bottom:8px;color:#c8c0ff">던전에서만 효과가 나는 <b style="color:#ffd860">던전 전용 아티팩트</b>를 팔아요 · 보유 <b style="color:#ffd860">🪙 ${fmtCoin(save.coins || 0)}</b><br><span style="color:#9a98b8;font-size:11px">산 아티팩트는 💍 아티팩트 화면에서 볼에게 장착해요 · 황제에게 올리지 못한 아보카도 · 심연의 등불은 던전에서 얻어요</span></div>`
     + DG_SHOP.map(id => { const A = ARTIFACTS[id], own = !!(save.artifacts || {})[id], who = Object.keys(save.equip || {}).includes(id) ? CHAR[save.equip[id]] : null;
       return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;border-radius:10px;background:#12102a;border:1px solid ${own ? '#2a6a5a' : A.color + '88'}">
         <div style="width:10px;height:38px;border-radius:5px;background:${A.color};flex:none"></div>
@@ -8874,7 +8874,7 @@ document.getElementById('dgModal').addEventListener('click', e => {
   if (e.target.id === 'dgModal') return dgClose();
   const t = e.target.closest('[data-dgtab]'); if (t) { dgUi.tab = t.dataset.dgtab; return dgTab(); }
   const f = e.target.closest('[data-dgf]'); if (f && !f.disabled) { document.getElementById('dgFloor').value = f.dataset.dgf; return renderDungeon(+f.dataset.dgf); }
-  const by = e.target.closest('[data-dgbuy]'); if (by) { const id = by.dataset.dgbuy, A = ARTIFACTS[id]; if (!A || (save.artifacts || {})[id]) return; if ((save.coins || 0) < A.shop) return toast(`코인이 부족해요 (필요 ${A.shop.toLocaleString()}, 보유 ${(save.coins || 0).toLocaleString()})`); save.coins -= A.shop; save.artifacts[id] = true; persist(); try { renderStones(); renderArtifacts(); } catch (e2) {} toast(`💍 던전 전용 아티팩트 ${A.name} 구매! 💍 아티팩트에서 장착하세요`); return dgShopRender(); }
+  const by = e.target.closest('[data-dgbuy]'); if (by) { const id = by.dataset.dgbuy, A = ARTIFACTS[id]; if (!A || (save.artifacts || {})[id]) return; if ((save.coins || 0) < A.shop) return toast(`코인이 부족해요 (필요 ${A.shop.toLocaleString()}, 보유 ${fmtCoin(save.coins || 0)})`); save.coins -= A.shop; save.artifacts[id] = true; persist(); try { renderStones(); renderArtifacts(); } catch (e2) {} toast(`💍 던전 전용 아티팩트 ${A.name} 구매! 💍 아티팩트에서 장착하세요`); return dgShopRender(); }
   const a = e.target.closest('[data-dgach]'); if (a) { const A = DG_ACH.find(x => x.id === a.dataset.dgach); if (!A || !A.ok() || (save.dgAch || {})[A.id]) return; (save.dgAch || (save.dgAch = {}))[A.id] = Date.now(); addCoins(A.coin, `🏆 던전 업적 · ${A.name}`); persist(); toast(`🏆 ${A.name} — 🪙 ${A.coin.toLocaleString()} 받았어요!${A.id === 'fl50' ? ' · 🎖 칭호 심연의 정복자' : ''}`); try { renderStones(); } catch (e2) {} dgAchRender(); dgMiniRender(); }
 });
 document.getElementById('dgWeek').onchange = () => renderDungeon();
@@ -8927,6 +8927,14 @@ const QUESTS = [
   { id: 'raidTry', ev: 'raidTry', need: 1, coin: 100, name: '레이드 도전' },
   { id: 'raidClear', ev: 'raidClear', need: 1, coin: 300, name: '레이드 클리어' },
 ];
+// 큰 코인 수는 만 · 억 · 조 · 경 단위로 줄여서 표시 (화면 밖으로 튀어나오지 않게)
+function fmtCoin(v) {
+  v = +v || 0; const a = Math.abs(v); if (!isFinite(v)) return '∞'; if (a < 1e6) return Math.floor(v).toLocaleString();
+  const U = [[1e20, '해'], [1e16, '경'], [1e12, '조'], [1e8, '억'], [1e4, '만']];
+  if (a >= 1e24) return v.toExponential(2);
+  for (const [d, n] of U) if (a >= d) { const x = v / d; return (Math.abs(x) >= 1000 ? Math.floor(x).toLocaleString() : (+x.toFixed(Math.abs(x) >= 100 ? 0 : 2)).toString()) + n; }
+  return Math.floor(v).toLocaleString();
+}
 const dayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const save = { coins: 0, lastAttend: '', streak: 0, questDay: '', prog: {}, claimed: {}, stones: {}, upg: {}, owned: { song: true, juwon: true } };
 try { Object.assign(save, JSON.parse(localStorage.getItem('ballfight-save' + SV) || '{}')); } catch (e) {}
@@ -8947,7 +8955,7 @@ let questDirty = false;
 const attendReward = streak => 100 + 20 * (Math.min(7, streak) - 1);
 function renderQuests() {
   questDayCheck();
-  $('coinNum').textContent = save.coins.toLocaleString();
+  $('coinNum').textContent = fmtCoin(save.coins); $('coinNum').title = save.coins.toLocaleString() + ' 코인';
   const today = dayStr(), done = save.lastAttend === today;
   const y = new Date(); y.setDate(y.getDate() - 1);
   const nextStreak = done ? save.streak : (save.lastAttend === dayStr(y) ? save.streak % 7 + 1 : 1);
@@ -9048,7 +9056,7 @@ function admAcctHTML(u) {
   const a = u.acct; if (!a) return '<div style="margin-top:4px;padding:6px;border:1px dashed #4a4428;border-radius:6px;color:#887">아직 계정 상태가 올라오지 않았어요 (이 유저가 업데이트 후 접속하면 1분 안에 올라와요)</div>';
   const r = (k, v) => `<div style="display:flex;gap:6px"><span style="color:#998;min-width:70px">${k}</span><b style="color:#eee">${v}</b></div>`, n = x => (+x || 0).toLocaleString(), ch = a.chars || [];
   return `<div style="margin-top:4px;padding:6px 8px;border:1px solid #4a4428;border-radius:6px;background:#1c1a0e">
-    ${r('🪙 코인', n(a.coins))}${r('🏅 PVP', `${typeof pvpTier === 'function' ? escH(pvpTier(a.rp || 0).n) + ' ' : ''}${n(a.rp)}점 · 이번 시즌 ${n(a.w)}승 ${n(a.l)}패 · 통산 ${n(a.wTot)}승`)}
+    ${r('🪙 코인', `${fmtCoin(a.coins)}${(+a.coins || 0) >= 1e6 ? ` <span style="color:#776;font-weight:400">(${n(a.coins)})</span>` : ''}`)}${r('🏅 PVP', `${typeof pvpTier === 'function' ? escH(pvpTier(a.rp || 0).n) + ' ' : ''}${n(a.rp)}점 · 이번 시즌 ${n(a.w)}승 ${n(a.l)}패 · 통산 ${n(a.wTot)}승`)}
     ${r('🏰 던전', `최고 ${n(a.dg)}층`)}${r('🐉 레이드', `클리어 ${n(a.raid)}개`)}${r('🎟 뽑기권', n(a.tix))}${r('📅 출석', `${n(a.streak)}일 연속 · 마지막 ${escH(a.attend || '-')}`)}
     ${r('🏷 칭호', escH(a.title || '없음'))}${r('⭐ 강화', `${n(a.upg)}명 · 각성 ${n(a.awk)}명 · 자아 ${n(a.ego)}개`)}${r('💍 아티팩트', `${n(a.art)}개 · 스킨 ${n(a.skins)}개`)}
     <div style="color:#998;margin-top:3px">👥 보유 캐릭터 ${ch.length}명 <span style="color:#776">(★ 강화 · ✦ 각성)</span></div><div style="color:#ddd">${ch.map(escH).join(', ') || '-'}</div>
@@ -9130,7 +9138,7 @@ if (!save.skins) save.skins = {}; if (!save.skinOn) save.skinOn = {};
 const skinOn = id => { const it = SHOP.find(x => x.id === id); return !!(it && !it.art && save.skins[id] && save.skinOn[it.type] === id); };
 function renderShop() {
   const el = document.getElementById('shopPanel'); if (!el) return;
-  el.innerHTML = `<div style="font-weight:800;color:#7ad8e8;margin-bottom:6px">🛒 상점 <span style="color:#889;font-weight:400">보유 🪙 ${save.coins.toLocaleString()}</span></div>` + SHOP.map(it => {
+  el.innerHTML = `<div style="font-weight:800;color:#7ad8e8;margin-bottom:6px">🛒 상점 <span style="color:#889;font-weight:400">보유 🪙 ${fmtCoin(save.coins)}</span></div>` + SHOP.map(it => {
     const own = it.art ? !!save.artifacts[it.id] : !!save.skins[it.id], on = skinOn(it.id);
     if (it.ego) { const got = !!(save.egoOwned || {})[it.ego + ':' + it.egoBall], ok = EGO[it.ego].need();
       return `<div class="item" style="border-color:#6a2a3a"><b style="color:#ff8a9a">${it.name}</b><div style="color:#9ab">${it.desc}</div><div style="margin-top:5px">${got ? '<span style="color:#7dffb0">✔ 보유 중 — 레드 팀 아래 🎭 자아 변경에서 장착하세요</span>' : ok ? `<button data-buy="${it.id}" style="width:100%;padding:6px;font-weight:700">구매 🪙 ${it.price.toLocaleString()}</button>` : `<span style="color:#ff9a8a">🔒 ${EGO[it.ego].needText}</span>`}</div></div>`; }
@@ -9146,7 +9154,7 @@ document.getElementById('shopPanel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.buy) {
     const it = SHOP.find(x => x.id === b.dataset.buy); if (it && it.ego) { buyEgo(it.ego, it.egoBall); renderShop(); return; } if (!it || (it.upg ? (save.artUpg || {})[it.upg] || !save.artifacts[it.upg] : it.art ? save.artifacts[it.id] : save.skins[it.id])) return;
-    if (save.coins < it.price) return toast(`코인이 부족해요 (필요 ${it.price.toLocaleString()}, 보유 ${save.coins.toLocaleString()})`);
+    if (save.coins < it.price) return toast(`코인이 부족해요 (필요 ${it.price.toLocaleString()}, 보유 ${fmtCoin(save.coins)})`);
     save.coins -= it.price; if (it.upg) { save.artUpg = save.artUpg || {}; save.artUpg[it.upg] = true; } else if (it.art) { save.artifacts[it.id] = true; try { renderArtifacts(); } catch (e2) {} } else { save.skins[it.id] = true; save.skinOn[it.type] = it.id; } persist(); try { renderQuests(); renderStones(); } catch (e2) {}
     toast(it.upg ? `🛒 ${it.name} 완료!` : it.art ? `🛒 ${it.name} 구매 완료! 아티팩트 창에서 장착하세요` : `🛒 ${it.name} 구매 · 장착 완료!`); log(`🛒 상점: <b style="color:#9fe8f0">${it.name}</b> 구매 (🪙 -${it.price.toLocaleString()})`, 'kill');
   } else if (b.dataset.skin) {
@@ -9200,6 +9208,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '28.5', date: '2026-12-10', items: ['🪙 코인이 아주 많아도 화면 밖으로 튀어나오지 않게: 100만 이상은 만 · 억 · 조 · 경 · 해 단위로 줄여서 표시 (코인 숫자에 마우스를 올리면 정확한 수가 보여요)', '· 상점 · 던전 상점 · 코인 부족 안내 · 관리자 계정 상태도 같은 방식으로 표시'] },
   { v: '28.4', date: '2026-12-10', items: ['🛠 관리자 패널: 유저마다 「📋 상태」 버튼 추가 — 코인 · PVP 점수/승패 · 던전 최고 층 · 레이드 · 뽑기권 · 출석 · 칭호 · 강화/각성/자아 · 아티팩트 · 보유 캐릭터 · 편성을 볼 수 있어요', '· 계정 상태는 접속 중 1분마다 (바뀌었을 때만) 서버에 올라가요'] },
   { v: '28.3', date: '2026-12-10', items: ['⚔ 대기 인원 제한 없음: 편성 최대 14명 제한 삭제 · 앞의 7명이 싸우고 나머지는 모두 대기', '· 자동 편성은 보유한 캐릭터를 강한 순서로 모두 편성'] },
   { v: '28.2', date: '2026-12-10', items: ['⚔ 전투 인원 5명 → <b>7명</b> · 대기 인원 7명 (편성 최대 12명 → <b>14명</b>)', '· 자동 편성도 최대 14명 · 팀 전투력은 앞의 7명 100% · 대기 인원 50%'] },
@@ -10938,14 +10947,14 @@ function sushiClick(e) {
   if (x === 'malaOrder' && sushi.malaPick && !sushi.eating) {
     const tops = [...sushi.malaPick], n = tops.length, sp = sushi.malaSpice, price = malaPrice(n, sp), m = SUSHI_MENU.find(v => v.id === 'malatang'), k = sushi.sel;
     if (!n) return toast('토핑을 하나 이상 골라 주세요!');
-    if (save.coins < price) return toast(`코인이 부족해요 (필요 ${price.toLocaleString()}, 보유 ${save.coins.toLocaleString()})`);
+    if (save.coins < price) return toast(`코인이 부족해요 (필요 ${price.toLocaleString()}, 보유 ${fmtCoin(save.coins)})`);
     save.coins -= price; save.malaLast = tops; save.malaSpice = sp; persist(); try { renderStones(); } catch (e2) {}
     malaCur = tops; malaSpiceCur = sp; sushi.malaPick = null;
     return sushiEat(k, Object.assign({}, m, { price, aff: malaAff(n), name: `마라탕 (${sp}단계 · 토핑 ${n}개)` }));
   }
   if (x === 'buy') {
     const m = SUSHI_MENU.find(v => v.id === b.dataset.m), k = sushi.sel; if (!m || sushi.eating) return;
-    if (save.coins < m.price) return toast(`코인이 부족해요 (필요 ${m.price.toLocaleString()}, 보유 ${save.coins.toLocaleString()})`);
+    if (save.coins < m.price) return toast(`코인이 부족해요 (필요 ${m.price.toLocaleString()}, 보유 ${fmtCoin(save.coins)})`);
     if (m.mala) { sushi.malaPick = new Set((save.malaLast || []).map(n => n === '스팸(런천미트)' ? '수팸' : n).filter(n => MALA_BY[n])); sushi.malaSpice = MALA_SPICE.includes(save.malaSpice) ? save.malaSpice : 1; sushi.choose = null; sushiRender(); return malaPreview(); } // 마라탕: 토핑 고르기 창 (예전 이름 '스팸(런천미트)'으로 저장된 토핑은 수팸으로 이어서)
     if (m.id === 'tangsuyuk' && !b.dataset.v) { sushi.choose = m.id; return sushiRender(); } // 탕수육: 부먹 · 찍먹 고르기
     save.coins -= m.price; persist(); try { renderStones(); } catch (e2) {}
@@ -11476,7 +11485,7 @@ function renderPickup() {
 function pull(n, ticket) {
   const cost = ticket ? 0 : 200 * n;
   if (ticket) { if (!(save.tickets10 > 0)) { toast('10회 뽑기권이 없어요'); return; } save.tickets10--; }
-  else if (save.coins < cost) { toast(`코인이 부족해요 (필요 ${cost}, 보유 ${save.coins})`); return; }
+  else if (save.coins < cost) { toast(`코인이 부족해요 (필요 ${cost}, 보유 ${fmtCoin(save.coins)})`); return; }
   save.coins -= cost;
   const got = {}, fresh = [], seq = []; let refund = 0;
   for (let i = 0; i < n; i++) {
