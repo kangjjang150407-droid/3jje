@@ -8310,8 +8310,8 @@ function bandageOnDeath(t, src) { // 사망 시 모든 적에게 침잠 2 / 1 ·
   if (!nx) { const c = es.filter(e => !e.bandage); nx = c.length ? c[(Math.random() * c.length) | 0] : null; }
   if (nx) giveBandage(nx, '붕대가 옮겨 감');
 }
-// ---- 대기 편성: 편성은 최대 12명 · 앞의 5명이 먼저 싸우고, 사망 · 퇴각 · 전장 이탈로 자리가 비면 대기 인원이 순서대로 투입 ----
-const FIELD_N = 5, TEAM_MAX = 12;
+// ---- 대기 편성: 편성은 최대 14명 · 앞의 7명이 먼저 싸우고, 사망 · 퇴각 · 전장 이탈로 자리가 비면 대기 인원이 순서대로 투입 ----
+const FIELD_N = 7, TEAM_MAX = 14;
 let reserveQ = { 0: [], 1: [] };
 const usesReserve = team => team === 0 || !!pvpOpp; // 내 팀 (PVP에서는 상대 팀도)
 function kingWakeCheck() { // 묶인 왕: 도플갱어가 모두 사망하면 전투에 직접 참여
@@ -8360,7 +8360,7 @@ function build() {
   for (const r of roster) {
     if (!r.doppel) counts[r.type] = (counts[r.type] || 0) + 1;
     const label = CHAR[r.type].name + (totals[r.type] > 1 ? ' ' + counts[r.type] : '');
-    if (usesReserve(r.team) && onField[r.team] >= FIELD_N) { reserveQ[r.team].push({ type: r.type, label }); continue; } // 대기 편성: 앞의 5명이 먼저 싸움
+    if (usesReserve(r.team) && onField[r.team] >= FIELD_N) { reserveQ[r.team].push({ type: r.type, label }); continue; } // 대기 편성: 앞의 7명이 먼저 싸움
     onField[r.team]++;
     const eg = r.team === 0 && !window.BALLFIGHT_SHOWCASE ? egoOf(r.type) : null; // 자아 변경
     const f = new Fighter(eg ? egoKit(eg, r.type) : r.type, r.team, 0, 0, r.doppel ? '도플갱어 - ' + CHAR[r.type].name : eg ? CHAR[egoKit(eg, r.type)].name : label); f.fromRoster = true; if (r.doppel) f.doppel = true; if (eg) { f.egoFrom = r.type; f.ego = eg; }
@@ -8765,7 +8765,7 @@ function dgRecord(fl, wk, skip) { // 던전 클리어 기록 → 업적 조건 (
 }
 // ---- ⚔ 전투력 · 권장 전투력 · 전투 스킵 ----
 // 볼 전투력 = 레벨 × 10 + √체력 × 20 + 강화 100 + 장착 아티팩트당 200 + 자아 변경 200 + 호감도 × 5
-// 팀 전투력 = 전투력 높은 순으로 앞의 5명은 100% · 대기 인원은 50%
+// 팀 전투력 = 전투력 높은 순으로 앞의 7명은 100% · 대기 인원은 50%
 // 권장 전투력 = 그 층의 적 (던전 강화 포함) 전투력 합 × 0.6 · 16층부터 층당 +3%
 function ballPower(type) {
   if (!CHAR[type] || type === 'dummy') return 0;
@@ -8784,7 +8784,7 @@ function dgRec(fl) {
   if (dgRecCache[fl]) return dgRecCache[fl];
   const keep = dungeonFloor; dungeonFloor = fl; const d = dgBuffOf(fl); let sum = 0;
   try { for (const t of DUNGEON[fl]) { const f = new Fighter(t, 1, 0, 0); sum += ((f.level + d.lv) * 10 + Math.sqrt(f.maxHp * d.hp) * 20) * (t === 'servant' ? 2 : DG_RAID_TYPES.includes(t) ? 5 : (t === 'bongdad' && DG_RAID[fl]) ? 6 : 1); } } finally { dungeonFloor = keep; } // 황제의 하인은 2배로 계산 (회복 · 파괴불가 · 재사용)
-  return (dgRecCache[fl] = Math.round((sum * 0.6 * (1 + Math.max(0, fl - 15) * 0.03) + dgAllyLv(fl) * 10 * FIELD_N) / 10) * 10); // 아군 층 보너스 (5명분)도 권장에 포함 // 16층부터 층당 +3% (50층 ×2.05)
+  return (dgRecCache[fl] = Math.round((sum * 0.6 * (1 + Math.max(0, fl - 15) * 0.03) + dgAllyLv(fl) * 10 * FIELD_N) / 10) * 10); // 아군 층 보너스 (7명분)도 권장에 포함 // 16층부터 층당 +3% (50층 ×2.05)
 }
 function dgSkip() {
   const fl = clamp(+document.getElementById('dgFloor').value || 1, 1, Math.min(DUNGEON_MAX, (save.dungeon || 0) + 1));
@@ -9189,6 +9189,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '28.2', date: '2026-12-10', items: ['⚔ 전투 인원 5명 → <b>7명</b> · 대기 인원 7명 (편성 최대 12명 → <b>14명</b>)', '· 자동 편성도 최대 14명 · 팀 전투력은 앞의 7명 100% · 대기 인원 50%'] },
   { v: '28.1', date: '2026-12-10', items: ['🐱 강우림 새 패시브 <b style="color:#ff3a4a">막타</b>: 아이씨로 적을 처치하지 못하면 그 적에게 내가 끝낼게 사용 (턴당 1회)', '· 내가 끝낼게: 코인 1 · 공격 90 · 50 / +50 · 합 불가 · 대상 잃은 체력 1%당 피해량 +1% · 충전이 있으면 가중치 +1 · 적중 시 충전 6 · 코인 재사용 (1회)'] },
   { v: '28.0', date: '2026-12-10', items: ['🐱 강우림 스킬 변경: 파격 삭제 → <b style="color:#ffd86a">힘내</b> (코인 1 · 7 / +8 · 합 불가 · 대상변경불가)', '· 가장 가까운 아군을 지정해 피해 대신 합 위력 증가 1 · 충전 1당 공격 레벨 증가 1 (최대 5) · 금빛 고리와 솟아오르는 화살표 연출'] },
   { v: '27.9', date: '2026-12-10', items: ['🐱 강우림 연출 강화: 발사 시 붉은·금빛 고리 · 송곳이 휘어지는 궤적으로 빛을 끌며 날아감 (일부 금빛 송곳) · 꽂힐 때마다 불꽃', '· 아이씨는 송곳 14개 + 마지막에 대상에서 붉은 폭발', '· 화이팅은 금빛 빛기둥과 떠오르는 반짝임'] },
@@ -9465,7 +9466,7 @@ document.getElementById('patchModal').onclick = e => { if (e.target.id === 'patc
 const TUTORIAL = [
   { t: '볼 파이트 시뮬레이터에 오신 걸 환영해요!', d: '캐릭터 공들이 스스로 싸우는 <b>자동 전투 시뮬레이터</b>예요. 팀을 짜고 전투를 시작하면 나머지는 공들이 알아서 해요.<br>기본 사용법을 순서대로 알려드릴게요.' },
   { sel: '.team.t0', t: '① 팀 짜기', d: '<b>레드 팀</b>과 <b>블루 팀</b>에 <b>+ 이름</b> 버튼으로 캐릭터를 넣어요. ✕를 누르면 빠져요.<br>· 처음엔 <b>송재범·강주원</b>만 쓸 수 있고, 🔒 캐릭터는 뽑기에서 얻어요.<br>· 같은 캐릭터는 한 전투에 한 명만 넣을 수 있어요 (과녁은 여러 개 가능).' },
-  { sel: '#autoTeam', t: '② 자동 편성 · 대기 편성', d: '· <b>🤖 자동 편성</b>: 보유 캐릭터 중 강한 순서로 레드 팀을 짜 줘요. (각성 · 강화 · 초월 · 아티팩트 · 함께 쓰면 좋은 조합 반영)<br>· <b>대기 편성</b>: 편성은 최대 <b>12명</b>. 위에서부터 <b>5명</b>이 먼저 싸우고, 쓰러지거나 이탈하면 <b>⏳ 대기</b> 인원이 순서대로 나와요.' },
+  { sel: '#autoTeam', t: '② 자동 편성 · 대기 편성', d: '· <b>🤖 자동 편성</b>: 보유 캐릭터 중 강한 순서로 레드 팀을 짜 줘요. (각성 · 강화 · 초월 · 아티팩트 · 함께 쓰면 좋은 조합 반영)<br>· <b>대기 편성</b>: 편성은 최대 <b>14명</b>. 위에서부터 <b>7명</b>이 먼저 싸우고, 쓰러지거나 이탈하면 <b>⏳ 대기</b> 인원이 순서대로 나와요.' },
   { sel: '#startBtn, #tbStart', t: '③ 전투 시작', d: '양 팀에 1명 이상 넣고 <b>▶ 전투 시작</b>(모바일은 전투 화면 아래 <b>▶ 시작</b>)을 누르면 싸움이 시작돼요. 한 팀이 전멸하면 끝나요.<br>오른쪽(모바일은 아래) <b>전투 로그</b>에서 무슨 일이 일어났는지 볼 수 있어요.' },
   { t: '④ 턴', d: '전투는 <b>5초 = 1턴</b>으로 흘러가요. 화면 위에 <b>⏱ 턴 N</b>과 진행 막대가 보이고, 턴이 넘어가면 <b>턴 N</b> 배너와 로그 구분선이 나와요.<br>버프 · 상태이상 · 쿨타임은 대부분 턴 단위로 돌아가요.' },
   { t: '⑤ 전투 규칙 — 합과 코인', d: '· <b>합</b>: 두 캐릭터의 스킬이 부딪히면 코인을 던져 위력을 겨뤄요. 지면 코인이 하나씩 부서지고, 다 부서지면 패배해 일방적으로 맞아요.<br>· <b>코인</b>: 앞면이 나오면 코인 위력만큼 강해져요. <span style="color:#ff5050">붉은 코인</span>은 파괴불가라 합에서 져도 공격해요.<br>· <b>레벨</b>: 공격 레벨이 상대 방어 레벨보다 높을수록 피해가 커져요.<br>· 공격 · 합 중에는 볼 머리 위에 <b>스킬 이름</b>과 <b>⚔ 현재 위력</b>이 떠요. 코인을 던질 때마다 숫자가 바뀌어요.<br>· <b>합 가능 가드</b>: 공격과 합을 해서 이기면 마지막 합 위력만큼 상대에게 <b>흐트러짐 손상</b>을 줘요. 지면 맞을 때 가드의 최종 위력만큼 상대 스킬 위력이 줄어든 채로 맞아요.<br>· <b>강화 반격</b>: 공격과 합을 해서 이기면 그대로 반격해요.<br>· <b>가드</b>: 맞기 직전 코인을 굴려 최종 위력만큼 <b>보호막</b>을 얻고 피해를 받아요.<br>· <b>회피</b>: 합을 하지 않아요. 상대가 공격 코인을 쓸 때마다 코인을 굴려, 최종 위력이 상대 스킬 위력 이상이면 그 코인을 <b>무효화</b>해요.<br>· <b>반격</b>: 공격을 받은 뒤 흐트러지지 않았다면 바로 코인을 굴려 <b>일방 공격</b>해요.' },
@@ -9625,8 +9626,8 @@ function renderEgo() {
 }
 setTimeout(() => { try { renderEgo(); } catch (e) {} }, 0);
 document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.ego; if (!k) return; if (e.target.value) save.egoSet[k] = e.target.value; else delete save.egoSet[k]; persist(); toast(e.target.value ? `🎭 ${CHAR[k].name} → [${EGO[e.target.value].name}]` : `🎭 ${CHAR[k].name} 자아 변경 해제`); try { build(); } catch (e2) {} });
-// ---- 자동 편성: 보유 캐릭터 중 강한 순으로 최대 12명 (앞 5명 출전 · 나머지 대기)을 레드 팀에 (각성이 있으면 각성 · 강화 · 초월 · 아티팩트 · 시너지 반영) ----
-const AUTO_TEAM_N = 12; // 앞의 5명이 먼저 싸우고 나머지는 대기
+// ---- 자동 편성: 보유 캐릭터 중 강한 순으로 최대 14명 (앞 7명 출전 · 나머지 대기)을 레드 팀에 (각성이 있으면 각성 · 강화 · 초월 · 아티팩트 · 시너지 반영) ----
+const AUTO_TEAM_N = TEAM_MAX; // 앞의 7명이 먼저 싸우고 나머지는 대기
 const AUTO_SYN = [['jiho', 'sunwooA', 25], ['song', 'kwak', 20], ['noyun', 'wooju', 20], ['juwon', 'gunmin', 15], ['juwon', 'gunminA', 15], ['jiho', 'kwak', 10], ['sunwoo', 'jiho', 8]]; // 함께 쓰면 좋은 조합
 function autoTeam() {
   if (raidMode && running) return toast('전투 중에는 자동 편성을 할 수 없어요');
@@ -9658,20 +9659,20 @@ const ART_PREF = { // only: 전용 · best: 특히 잘 맞음 · tag: 맞는 특
 function autoEquip() {
   const ownedKeys = GACHA.filter(k => save.owned[k]).flatMap(k => [k].concat(AWAKEN[k] && (save.awk || {})[k] ? [AWAKEN[k].type] : []));
   if (!ownedKeys.length) return toast('장착할 캐릭터가 없어요');
-  const red = roster.filter(r => r.team === 0 && ownedKeys.includes(r.type)).map(r => r.type); // 출전 순서 (앞 5명 먼저 · 나머지 대기)
+  const red = roster.filter(r => r.team === 0 && ownedKeys.includes(r.type)).map(r => r.type); // 출전 순서 (앞 7명 먼저 · 나머지 대기)
   const kitOf = k => { const eg = egoOf(k); return eg ? egoKit(eg, k) : k; }; // 자아 변경 중이면 그 자아로 판단
   const tagsOf = k => { const kt = kitOf(k); return (ART_TAGS[kt] || ART_TAGS[k] || []).concat(kt !== k && EGO.emperor.kits[k] === kt ? ['emperor'] : []); };
   const power = k => { const C = CHAR[kitOf(k)]; return C.level + Math.log(C.maxHp) * 8; };
   const arts = Object.keys(ARTIFACTS).filter(id => save.artifacts[id]).sort((a, b) => ((ART_PREF[b] || {}).only ? 2 : ART_PREF[b] ? 1 : 0) - ((ART_PREF[a] || {}).only ? 2 : ART_PREF[a] ? 1 : 0)); // 전용 → 특화 → 나머지
   const cnt = {}, eq = {}, why = {};
-  const teamTagN = tag => red.slice(0, 5).filter(k => tagsOf(k).includes(tag)).length;
+  const teamTagN = tag => red.slice(0, FIELD_N).filter(k => tagsOf(k).includes(tag)).length;
   for (const id of arts) {
     const P = ART_PREF[id] || {};
     let best = null, bs = -1e9;
     for (const k of ownedKeys) {
       if (P.only && !P.only.includes(k)) continue;
       const ri = red.indexOf(k), C = CHAR[kitOf(k)], tg = tagsOf(k);
-      let sc = ri < 0 ? 0 : P.reserve ? (ri >= 5 ? 80 : 30) : (ri < 5 ? 80 : 40); // 출전 중인 캐릭터 우선 (대기용은 대기 인원 우선)
+      let sc = ri < 0 ? 0 : P.reserve ? (ri >= FIELD_N ? 80 : 30) : (ri < FIELD_N ? 80 : 40); // 출전 중인 캐릭터 우선 (대기용은 대기 인원 우선)
       if (P.only || (P.best || []).includes(k)) sc += 100;
       if (P.tag && tg.includes(P.tag)) sc += 40;
       if (P.dmg || !Object.keys(P).length) sc += power(k) / 4; // 피해량 · 일반 아티팩트는 강한 캐릭터에게
@@ -9685,7 +9686,7 @@ function autoEquip() {
   }
   save.equip = eq; persist(); renderArtifacts();
   const warn = [];
-  if (eq.redMask && !red.slice(0, 5).some(k => tagsOf(k).includes('emperor'))) warn.push('황제의 붉은 가면은 황제 소속 아군이 있어야 매 턴 효과가 나요');
+  if (eq.redMask && !red.slice(0, FIELD_N).some(k => tagsOf(k).includes('emperor'))) warn.push('황제의 붉은 가면은 황제 소속 아군이 있어야 매 턴 효과가 나요');
   if (eq.yeonseong && teamTagN('tremor') < 5) warn.push(`연성진동은 진동 볼 5명 이상 출전해야 발동해요 (지금 ${teamTagN('tremor')}명)`);
   toast(`✨ 아티팩트 ${Object.keys(eq).length}개 자동 장착${red.length ? ' (레드 팀 출전 캐릭터 우선)' : ''}` + (warn.length ? ' · ' + warn[0] : ''));
   log(`✨ 아티팩트 자동 장착 (레드 팀 출전 우선 · 효과와 특성이 맞는 캐릭터): ${Object.entries(eq).map(([id, k]) => `${ARTIFACTS[id].name} → ${CHAR[k].name}`).join(' · ') || '없음'}` + (warn.length ? ` · ⚠ ${warn.join(' · ')}` : ''));
