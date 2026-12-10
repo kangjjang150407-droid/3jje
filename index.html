@@ -9043,6 +9043,17 @@ async function admRefresh() {
   } catch (e) { console.error(e); adm.err = '유저 목록을 불러오지 못했어요 (Firebase 규칙 확인)'; }
   renderAdmin();
 }
+function admAcctHTML(u) {
+  const a = u.acct; if (!a) return '<div style="margin-top:4px;padding:6px;border:1px dashed #4a4428;border-radius:6px;color:#887">아직 계정 상태가 올라오지 않았어요 (이 유저가 업데이트 후 접속하면 1분 안에 올라와요)</div>';
+  const r = (k, v) => `<div style="display:flex;gap:6px"><span style="color:#998;min-width:70px">${k}</span><b style="color:#eee">${v}</b></div>`, n = x => (+x || 0).toLocaleString(), ch = a.chars || [];
+  return `<div style="margin-top:4px;padding:6px 8px;border:1px solid #4a4428;border-radius:6px;background:#1c1a0e">
+    ${r('🪙 코인', n(a.coins))}${r('🏅 PVP', `${typeof pvpTier === 'function' ? escH(pvpTier(a.rp || 0).n) + ' ' : ''}${n(a.rp)}점 · 이번 시즌 ${n(a.w)}승 ${n(a.l)}패 · 통산 ${n(a.wTot)}승`)}
+    ${r('🏰 던전', `최고 ${n(a.dg)}층`)}${r('🐉 레이드', `클리어 ${n(a.raid)}개`)}${r('🎟 뽑기권', n(a.tix))}${r('📅 출석', `${n(a.streak)}일 연속 · 마지막 ${escH(a.attend || '-')}`)}
+    ${r('🏷 칭호', escH(a.title || '없음'))}${r('⭐ 강화', `${n(a.upg)}명 · 각성 ${n(a.awk)}명 · 자아 ${n(a.ego)}개`)}${r('💍 아티팩트', `${n(a.art)}개 · 스킨 ${n(a.skins)}개`)}
+    <div style="color:#998;margin-top:3px">👥 보유 캐릭터 ${ch.length}명 <span style="color:#776">(★ 강화 · ✦ 각성)</span></div><div style="color:#ddd">${ch.map(escH).join(', ') || '-'}</div>
+    ${a.team && a.team.length ? `<div style="color:#998;margin-top:3px">⚔ 편성 ${a.team.length}명</div><div style="color:#ddd">${a.team.map(escH).join(', ')}</div>` : ''}
+    <div style="color:#665;font-size:10px;margin-top:3px">갱신 ${a.at ? new Date(a.at).toLocaleString() + ' (' + agoStr(a.at) + ')' : '-'}</div></div>`;
+}
 function renderAdmin() {
   const el = document.getElementById('adminPanel'); if (!el) return;
   let h = `<div style="font-weight:800;color:#ffd86a">🛠 관리자 패널</div>
@@ -9058,14 +9069,14 @@ function renderAdmin() {
     h += L.slice(0, 100).map(u => { const bn = adm.bans[u.id];
       return `<div class="au"><div style="display:flex;align-items:center;gap:6px">${u.picture ? `<img src="${escH(u.picture)}" referrerpolicy="no-referrer" style="width:22px;height:22px;border-radius:50%">` : ''}<div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${titleHTML(u.title)}<b style="color:${bn ? '#ff6a6a' : '#e8e0c0'}">${escH(u.name || '이름 없음')}</b>${bn ? ' ⛔' : ''}</div>${onlineHTML(u)} <span style="color:#776">${escH(u.code || '')}</span></div>
         <div style="color:#665;font-size:10px">${u.id}${u.t ? ' · 최근 ' + new Date(u.t).toLocaleString() : ''}${bn ? ` · 차단 사유: ${escH(bn.reason || '')}` : ''}</div>
-        <div style="display:flex;gap:4px;margin-top:3px"><input data-amt="${u.id}" type="number" placeholder="코인" style="width:80px"><button data-give="${u.id}">지급</button><button data-take="${u.id}">제거</button><button data-pvpup="${u.id}" title="입력한 수만큼 PVP 점수 올리기">🏅 PVP +</button><button data-pvpdown="${u.id}" title="입력한 수만큼 PVP 점수 내리기">PVP −</button><span style="flex:1"></span><button data-welcome="${u.id}" title="시스템 채팅으로 환영">📢 환영</button><button data-ban="${u.id}" style="color:${bn ? '#7dffb0' : '#ff8080'}">${bn ? '차단 해제' : '차단'}</button></div></div>`; }).join('');
+        <div style="display:flex;gap:4px;margin-top:3px"><input data-amt="${u.id}" type="number" placeholder="코인" style="width:80px"><button data-give="${u.id}">지급</button><button data-take="${u.id}">제거</button><button data-pvpup="${u.id}" title="입력한 수만큼 PVP 점수 올리기">🏅 PVP +</button><button data-pvpdown="${u.id}" title="입력한 수만큼 PVP 점수 내리기">PVP −</button><span style="flex:1"></span><button data-acct="${u.id}" title="계정 상태 보기">📋 상태</button><button data-welcome="${u.id}" title="시스템 채팅으로 환영">📢 환영</button><button data-ban="${u.id}" style="color:${bn ? '#7dffb0' : '#ff8080'}">${bn ? '차단 해제' : '차단'}</button></div>${adm.open === u.id ? admAcctHTML(u) : ''}</div>`; }).join('');
   }
   el.innerHTML = h;
   const qi = document.getElementById('admQ'); if (qi) qi.oninput = e => { adm.q = e.target.value; const pos = e.target.selectionStart; renderAdmin(); const n = document.getElementById('admQ'); n.focus(); n.setSelectionRange(pos, pos); };
 }
 document.getElementById('adminBtn').onclick = async () => { if (!document.getElementById('adminPanel').classList.toggle('on')) return; renderAdmin(); await rankInit(); admRefresh(); };
 document.getElementById('adminPanel').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b || !rank.db) return;
+  const b = e.target.closest('button'); if (!b) return; if (b.dataset.acct) { adm.open = adm.open === b.dataset.acct ? null : b.dataset.acct; return renderAdmin(); } if (!rank.db) return;
   const deny = err => { console.error(err); toast(adm.isAdmin ? '조치하지 못했어요' : '관리자 권한이 없어요 — 관리자 계정으로 로그인해 주세요'); };
   if (b.id === 'admSysSend') { const inp = document.getElementById('admSys'), text = inp.value.trim().slice(0, 200); if (!text) return toast('메시지를 입력해 주세요');
     try { await rank.db.collection('chat').add({ uid: rank.uid, sys: 'admin', name: '시스템', text, ms: Date.now() }); inp.value = ''; toast('📢 시스템 메시지를 보냈어요'); } catch (err) { deny(err); } return; }
@@ -9188,6 +9199,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '28.4', date: '2026-12-10', items: ['🛠 관리자 패널: 유저마다 「📋 상태」 버튼 추가 — 코인 · PVP 점수/승패 · 던전 최고 층 · 레이드 · 뽑기권 · 출석 · 칭호 · 강화/각성/자아 · 아티팩트 · 보유 캐릭터 · 편성을 볼 수 있어요', '· 계정 상태는 접속 중 1분마다 (바뀌었을 때만) 서버에 올라가요'] },
   { v: '28.3', date: '2026-12-10', items: ['⚔ 대기 인원 제한 없음: 편성 최대 14명 제한 삭제 · 앞의 7명이 싸우고 나머지는 모두 대기', '· 자동 편성은 보유한 캐릭터를 강한 순서로 모두 편성'] },
   { v: '28.2', date: '2026-12-10', items: ['⚔ 전투 인원 5명 → <b>7명</b> · 대기 인원 7명 (편성 최대 12명 → <b>14명</b>)', '· 자동 편성도 최대 14명 · 팀 전투력은 앞의 7명 100% · 대기 인원 50%'] },
   { v: '28.1', date: '2026-12-10', items: ['🐱 강우림 새 패시브 <b style="color:#ff3a4a">막타</b>: 아이씨로 적을 처치하지 못하면 그 적에게 내가 끝낼게 사용 (턴당 1회)', '· 내가 끝낼게: 코인 1 · 공격 90 · 50 / +50 · 합 불가 · 대상 잃은 체력 1%당 피해량 +1% · 충전이 있으면 가중치 +1 · 적중 시 충전 6 · 코인 재사용 (1회)'] },
@@ -9846,7 +9858,7 @@ async function friendSelfUpload() {
       if (!dup) await rank.db.collection('chat').add({ uid: rank.uid, for: rank.uid, sys: 'welcome', name: '시스템', text: welcomeText(dispName()), ms: Date.now() }).catch(e => console.error(e));
     }
   } catch (e) { console.error(e); }
-  try { await rank.db.collection('users').doc(rank.uid).set({ name: dispName(), picture: dispPic(), title: titleName(), code: myCode(), t: Date.now(), on: Date.now(), welcomed }); } catch (e) { console.error(e); }
+  try { await rank.db.collection('users').doc(rank.uid).set({ name: dispName(), picture: dispPic(), title: titleName(), code: myCode(), t: Date.now(), on: Date.now(), welcomed }); } catch (e) { console.error(e); } try { acctLast = ''; acctUpload(); } catch (e) {}
 }
 // ---- 접속 상태: 화면을 보고 있는 동안 1분마다 접속 신호 · 2분 넘게 신호가 없으면 오프라인 ----
 const ONLINE_MS = 150000;
@@ -9857,7 +9869,21 @@ function presenceBeat(off) {
   if (!rank.db || !rank.uid || !account || window.BALLFIGHT_SHOWCASE) return;
   rank.db.collection('users').doc(rank.uid).set({ on: off ? Date.now() - ONLINE_MS : Date.now() }, { merge: true }).catch(() => {});
 }
-setInterval(() => { if (!document.hidden) { presenceBeat(); try { admCheck(); } catch (e) {} } }, 60000); // 접속 신호 + 관리자 조치(코인 · PVP 점수) 바로 적용
+// 계정 상태 요약: 관리자 패널에서 볼 수 있게 users 문서에 올림 (바뀌었을 때만)
+function acctSnap() {
+  const cnt = o => Object.values(o || {}).filter(Boolean).length, P = save.pvpRank || {}, W = save.pvp || {};
+  return { coins: save.coins || 0, chars: Object.keys(save.owned || {}).filter(k => save.owned[k] && CHAR[k]).map(k => CHAR[k].name + (save.upg && save.upg[k] ? '★' : '') + (save.awk && save.awk[k] ? '✦' : '')),
+    upg: cnt(save.upg), awk: cnt(save.awk), ego: cnt(save.egoOwned), art: cnt(save.artifacts), skins: cnt(save.skins), rp: P.rp || 0, w: W.w || 0, l: W.l || 0, wTot: (save.pvpWinsTotal || 0) + (W.w || 0),
+    dg: Math.max(save.dungeon || 0, save.dungeonBest || 0), raid: cnt(save.raidCleared), tix: save.tickets10 || 0, streak: save.streak || 0, attend: save.lastAttend || '', title: (typeof titleName === 'function' ? titleName() : '') || '', team: (typeof roster !== 'undefined' && Array.isArray(roster) ? roster.filter(x => x && x.team === 0).map(x => (CHAR[x.type] || {}).name || x.type).slice(0, 30) : []), at: Date.now() };
+}
+var acctLast = '';
+function acctUpload() {
+  if (!rank.db || !rank.uid || !account || window.BALLFIGHT_SHOWCASE || TEST_SERVER) return;
+  let a; try { a = acctSnap(); } catch (e) { return; }
+  const k = JSON.stringify({ ...a, at: 0 }); if (k === acctLast) return; acctLast = k;
+  rank.db.collection('users').doc(rank.uid).set({ acct: a }, { merge: true }).catch(e => { console.error(e); acctLast = ''; });
+}
+setInterval(() => { if (!document.hidden) { presenceBeat(); try { acctUpload(); } catch (e) {} try { admCheck(); } catch (e) {} } }, 60000); // 접속 신호 + 관리자 조치(코인 · PVP 점수) 바로 적용
 document.addEventListener('visibilitychange', () => presenceBeat(document.hidden));
 addEventListener('pagehide', () => presenceBeat(true));
 setInterval(() => { const fp = document.getElementById('friendPanel'); if (fp && fp.classList.contains('on') && !document.hidden) friendRefresh(true); const ap = document.getElementById('adminPanel'); if (ap && ap.classList.contains('on') && !document.hidden && adm.users) admRefresh(); }, 60000); // 열려 있으면 1분마다 상태 갱신
