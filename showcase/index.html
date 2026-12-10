@@ -5896,11 +5896,18 @@ function drawRings() {
 }
 
 function drawTrails() {
-  if (!gfx.trails) return;
+  if (!gfx.trails && !fighters.some(f => f.alive && f.type === 'woorim')) return; /* 강우림의 황금빛은 잔상 설정과 상관없이 표시 */
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const f of fighters) {
     if (!f.alive) continue;
-    if (f.away || f.trail.length < 2) continue;
+    if (f.away) continue;
+    if (f.type === 'woorim') { // 강우림: 잔상 대신 은은한 황금빛 (움직이면 조금 더 밝게)
+      const n2 = f.trail.length, mv = n2 >= 2 ? Math.min(1, Math.hypot(f.trail[n2 - 1].x - f.trail[0].x, f.trail[n2 - 1].y - f.trail[0].y) / 120) : 0, pu = 0.5 + 0.5 * Math.sin(simTime * 2.4 + f.wob);
+      const R1 = f.r * (2.7 + pu * 0.3 + mv * 0.3); ctx.globalAlpha = 0.5 + pu * 0.15 + mv * 0.2; ctx.drawImage(glow('#ffc23a'), f.x - R1, f.y - R1, R1 * 2, R1 * 2);
+      const R2 = f.r * 1.7; ctx.globalAlpha = 0.35 + pu * 0.15; ctx.drawImage(glow('#fff2c0'), f.x - R2, f.y - R2, R2 * 2, R2 * 2);
+      continue;
+    }
+    if (!gfx.trails || f.trail.length < 2) continue;
     // 성능: 잔상은 굵은 반투명 선 몇 개로 그림 (빛 이미지 14장 대신)
     ctx.strokeStyle = TEAM[f.team].color; ctx.lineCap = 'round';
     const n = f.trail.length;
@@ -9145,6 +9152,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '27.7', date: '2026-12-10', items: ['🐱 강우림: 움직일 때 생기던 잔상 대신 은은하게 일렁이는 황금빛 (움직이면 조금 더 밝게 · 잔상 끄기 설정과 상관없이 표시)'] },
   { v: '27.6', date: '2026-12-10', items: ['🐱 강우림 연출 변경: 파격 · 아이씨가 붉고 작은 송곳들을 쏴서 대상에 꽂혀요 (아이씨는 더 많이)'] },
   { v: '27.5', date: '2026-12-10', items: ['🐱 신규 캐릭터 강우림 (🎰 뽑기 · 소속 황제 · LV.70 · 체력 503 · 방어 레벨 80 · 흐트러짐 70% / 40%)', '· 파격 · 화이팅 (체력이 낮은 아군 회복) · 아이씨 (가중치 3 · 세례 [적] · 출혈 횟수)', '· 패시브 황제의 동생 (강우주 - 황제 보유 시 강화) · 맥동 · 품격 (리메이크 대상 제외 · 강우주 - 황제가 받는 원호방어 · 황금 실타래를 같이 받음)', '· 새 상태: 세례 [적] · 황금계시 (강화 효과 · 전용 아이콘)'] },
   { v: '27.4', date: '2026-12-09', items: ['🎭 새 자아 변경권: 윤지호 - 자아 변경권 [황제] (🛒 상점 🪙 50,000 · 강우주 - 황제 보유 시 구매) → <b style="color:#c8102e">윤지호 - 맥동</b> (LV.90 · 체력 8377 · 방어 레벨 98 · 내성 전부 1.5배 추가 피해 · 흐트러짐 85%)', '· 지원 (턴 시작 시 즉시 · 아군 충전 횟수 +10) · 강력한 분노 · 격한 분노 (가중치 4) · 리메이크 (강우주 - 황제 체력 50% 미만 · 황제 소속 아군만 지정 · 즉사 → 황제 맞이)', '· 패시브 붉은 곰 · 붉은 곰의 정신 · 황제 맞이 (전용 아이콘 · 황제 소속 피해량 · 합 위력 증가) · 섭취', '· 붉은 촉수 연출 (내려치기 · 지원은 감싸 안기 · 리메이크는 끌어와 흡수)'] },
@@ -11506,6 +11514,7 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
 @media (max-width:900px), (orientation:portrait) and (max-width:1100px){#stage{position:fixed!important;top:0;left:0;right:0;height:52vh!important;min-height:0!important;z-index:20}#app{padding-top:52vh}#right{display:none}}`;
   document.head.appendChild(st);
   const SC_PATCH_NOTES = [ // 연출 구경 서버 전용 패치 노트 (본 서버 패치 노트와 별개)
+    { v: '2.2', date: '2026-12-10', items: ['🐱 강우림: 잔상 대신 은은한 황금빛'] },
     { v: '2.1', date: '2026-12-10', items: ['🐱 강우림 연출 변경: 파격 · 아이씨가 붉고 작은 송곳들을 쏴요'] },
     { v: '2.0', date: '2026-12-10', items: ['🐱 강우림 추가: 파격 · 아이씨는 고양이 발톱으로 할퀴는 연출 · 화이팅은 하트와 함께 회복하는 연출'] },
     { v: '1.9', date: '2026-12-09', items: ['🎭 윤지호 - 맥동 추가 (지원 · 강력한 분노 · 격한 분노 · 리메이크)', '🩸 리메이크 미리보기: 황제 소속 아군이 없으면 과녁을 대상으로 촉수로 끌어와 흡수하는 연출을 볼 수 있어요', '📋 연출 구경 서버 패치 노트 추가'] },
