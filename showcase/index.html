@@ -3371,7 +3371,7 @@ function wrFightHeal(f, t, pow, auto) { // 화이팅 [이 코인 공격 종료 �
   heal(t, pow, '화이팅'); wrHealFx(t);
   const notes = [`체력 ${Math.round(pow)} 회복`];
   if (emp) { if (cp > 0) { heal(t, t.maxHp * cp * 2 / 100, '화이팅 (황제의 동생)'); changeSp(t, cp * 3, '화이팅'); notes.push(`최대 체력 ${cp * 2}% 추가 회복 · 정신력 +${cp * 3}`); }
-    t.wrPendShield = Math.max(t.wrPendShield || 0, Math.round(t.maxHp * 0.5)); notes.push('다음 턴 보호막 (최대 체력 50%)'); }
+    t.wrPendShield = Math.max(t.wrPendShield || 0, Math.round(t.maxHp * 0.5)); t.wrShTurn = turnNo + 1; notes.push('다음 턴 보호막 (최대 체력 50%)'); }
   log(`${nm(f)} ${sk('wrFight')}${auto ? ' (자동)' : ''} → ${nm(t)}: ${notes.join(' · ')}`, 'skill');
 }
 function wrAutoFight(t) { // 황제의 동생: 아군이 흐트러지면 화이팅 자동 사용 → 흐트러짐 해제 · 보호막 50 (턴당 1회)
@@ -3384,9 +3384,9 @@ function wrAutoFight(t) { // 황제의 동생: 아군이 흐트러지면 화이�
     wrFightHeal(f, t, pow, true); return;
   }
 }
-function wrTurnStart() {
-  for (const t of fighters) if (t.alive && t.wrPendShield > 0) { const v = t.wrPendShield; t.wrPendShield = 0; t.shield = { v: shieldVal(t) + v, max: v, until: simTime + TURN }; floatText(t.x, t.y - t.r - 46, `🛡 화이팅 보호막 ${v}`, '#ffb0d8', 15, { life: 1.1 }); }
-  for (const f of fighters) if (f.alive && f.type === 'woorim') { const cp = wrPow(f); if (cp >= 2) { f.chargeCnt = Math.min(99, (f.chargeCnt || 0) + cp * 2); floatText(f.x - 34, f.y - f.r, `맥동: 충전 횟수 +${cp * 2}`, '#ff6a8a', 13, { vy: -30, life: 0.9 }); } } // 맥동
+function wrTurnStart() { // updateNoon에서 매 프레임 불림 → 턴마다 한 번만 처리
+  for (const t of fighters) if (t.alive && t.wrPendShield > 0 && turnNo >= (t.wrShTurn || 0)) { const v = t.wrPendShield; t.wrPendShield = 0; t.shield = { v: shieldVal(t) + v, max: v, until: simTime + TURN }; floatText(t.x, t.y - t.r - 46, `🛡 화이팅 보호막 ${v}`, '#ffb0d8', 15, { life: 1.1 }); }
+  for (const f of fighters) if (f.alive && f.type === 'woorim' && f.wrMdT !== turnNo) { f.wrMdT = turnNo; const cp = wrPow(f); if (cp >= 2) { f.chargeCnt = Math.min(99, (f.chargeCnt || 0) + cp * 2); floatText(f.x - 34, f.y - f.r, `맥동: 충전 횟수 +${cp * 2}`, '#ff6a8a', 13, { vy: -30, life: 0.9 }); } } // 맥동
 }
 function wrTurnEnd() {
   for (const t of fighters) if (t.alive && t.baptism > 0) t.baptism--; // 세례 [적]: 턴 종료 시 1 감소
@@ -9152,6 +9152,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '27.8', date: '2026-12-10', items: ['🐛 강우림 버그 수정: 패시브 맥동이 턴 시작에 한 번이 아니라 계속 발동해 충전 횟수가 바로 99가 되고 "맥동: 충전 횟수" 글자가 겹쳐 쌓이던 문제', '🐛 강우림 화이팅의 보호막이 다음 턴이 아니라 바로 들어가던 문제 수정'] },
   { v: '27.7', date: '2026-12-10', items: ['🐱 강우림: 움직일 때 생기던 잔상 대신 은은하게 일렁이는 황금빛 (움직이면 조금 더 밝게 · 잔상 끄기 설정과 상관없이 표시)'] },
   { v: '27.6', date: '2026-12-10', items: ['🐱 강우림 연출 변경: 파격 · 아이씨가 붉고 작은 송곳들을 쏴서 대상에 꽂혀요 (아이씨는 더 많이)'] },
   { v: '27.5', date: '2026-12-10', items: ['🐱 신규 캐릭터 강우림 (🎰 뽑기 · 소속 황제 · LV.70 · 체력 503 · 방어 레벨 80 · 흐트러짐 70% / 40%)', '· 파격 · 화이팅 (체력이 낮은 아군 회복) · 아이씨 (가중치 3 · 세례 [적] · 출혈 횟수)', '· 패시브 황제의 동생 (강우주 - 황제 보유 시 강화) · 맥동 · 품격 (리메이크 대상 제외 · 강우주 - 황제가 받는 원호방어 · 황금 실타래를 같이 받음)', '· 새 상태: 세례 [적] · 황금계시 (강화 효과 · 전용 아이콘)'] },
@@ -11514,6 +11515,7 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
 @media (max-width:900px), (orientation:portrait) and (max-width:1100px){#stage{position:fixed!important;top:0;left:0;right:0;height:52vh!important;min-height:0!important;z-index:20}#app{padding-top:52vh}#right{display:none}}`;
   document.head.appendChild(st);
   const SC_PATCH_NOTES = [ // 연출 구경 서버 전용 패치 노트 (본 서버 패치 노트와 별개)
+    { v: '2.3', date: '2026-12-10', items: ['🐛 강우림 파격 사용 후 "맥동: 충전 횟수" 글자가 겹쳐 쌓이던 문제 수정'] },
     { v: '2.2', date: '2026-12-10', items: ['🐱 강우림: 잔상 대신 은은한 황금빛'] },
     { v: '2.1', date: '2026-12-10', items: ['🐱 강우림 연출 변경: 파격 · 아이씨가 붉고 작은 송곳들을 쏴요'] },
     { v: '2.0', date: '2026-12-10', items: ['🐱 강우림 추가: 파격 · 아이씨는 고양이 발톱으로 할퀴는 연출 · 화이팅은 하트와 함께 회복하는 연출'] },
