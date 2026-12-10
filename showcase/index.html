@@ -732,6 +732,7 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
       <b>힘내</b> 물리 · 코인 1 · 공격 70 · 7 / +8 · 합 불가 · 대상변경불가 · 가장 가까운 아군 지정 · 피해 대신 대상에게 합 위력 증가 1 · 충전 1당 공격 레벨 증가 1 (최대 5)<br>
       <b>화이팅</b> 물리 · 코인 1 · 공격 70 · 15 / +15 · 합 불가 · 대상변경불가 · 체력 비율이 가장 낮은 아군 지정 · 피해 대신 최종 위력만큼 대상 체력 회복<br>
       <b>아이씨</b> 물리 · 코인 3 · 공격 80 · 30 / +5 · 가중치 3 · 충전 횟수 10 이상이면 최대 10 소모 → 가중치 +2 · 코인 위력 +2 · 모든 코인 세례 [적] 1 · 출혈 횟수 +2<br>
+      <b>내가 끝낼게</b> 물리 · 코인 1 · 공격 90 · 50 / +50 · 합 불가 · 대상 잃은 체력 1%당 피해량 +1% · 충전이 있으면 가중치 +1 · 적중 시 충전 6 · 코인 재사용 (1회) · <b>패시브 막타</b> 아이씨로 적을 처치하지 못하면 그 적에게 내가 끝낼게 (턴당 1회)<br>
       <b>패시브 황제의 동생</b> (강우주 - 황제 보유 시) 충전 +1 · 속도 +3 · 방어 레벨 +10 · 아이씨 코인 +1 · 아이씨 사용 시 충전 5 이상이면 가중치 +2 · 코인 위력 +(충전-3) · 화이팅 충전 2당 가중치 +1 (최대 2) · 화이팅 적중 시 최대 체력 (충전×2)% 추가 회복 · 정신력 +(충전×3) · 다음 턴 보호막 (최대 체력 50%) · 아군이 흐트러지면 화이팅 자동 사용 (흐트러짐 해제 · 보호막 50 · 턴당 1회) · 턴 종료 시 흐트러져 있으면 해제 · 최대 체력 50% 회복 (전투당 1회)<br>
       <b>패시브 맥동</b> 턴 시작 시 충전 2 이상이면 충전 횟수 +(충전×2) · 출혈이 발생할 때마다 충전 횟수 +1 · <b>패시브 품격</b> 윤지호 - 맥동의 리메이크 대상이 되지 않음 · 황제 소속 아군이 강우주 - 황제에게 주는 효과(원호방어 · 황금 실타래)를 같이 받음<br>
       <b style="color:#ff3a5a">세례 [적]</b> 최대 3 · 공격 스킬 사용 시 수치만큼 자신의 출혈 횟수 증가 · 턴 종료 시 1 감소 · <b style="color:#ffd84a">강화: 황금계시</b> 공격 적중 시 1 부여 (최대 5) · 수치 1당 받는 피해량 +5% · 5이면 출혈이 있을 때 +10% 추가<br>
@@ -1375,6 +1376,7 @@ const SKILLS = {
   jmRage:    { name: '강력한 분노', color: '#e8203a', type: 'physical', lvMod: 10, base: 50, coinPow: 5, coins: 2, cast: 0.7 },
   jmFury:    { name: '격한 분노', color: '#ff2a3a', type: 'physical', lvMod: 20, base: 60, coinPow: 3, coins: 4, unbreakable: true, cast: 0.9 },
   jmRemake:  { name: '리메이크', color: '#8a0018', type: 'physical', lvMod: 0, base: 1, coinPow: 0, coins: 1, noClash: true, noDefense: true, noGuard: true, cast: 1.0 },
+  wrEnd:     { name: '내가 끝낼게', color: '#ff3a4a', type: 'physical', lvMod: 20, base: 50, coinPow: 50, coins: 1, noClash: true },
   wrHimnae:  { name: '힘내', color: '#ffd86a', type: 'physical', lvMod: 0, base: 7, coinPow: 8, coins: 1, noClash: true, noDefense: true, noGuard: true, cast: 0.6 },
   wrFight:   { name: '화이팅', color: '#ff9ac8', type: 'physical', lvMod: 0, base: 15, coinPow: 15, coins: 1, noClash: true, noDefense: true, noGuard: true, cast: 0.6 },
   wrAici:    { name: '아이씨', color: '#ff4a6a', type: 'physical', lvMod: 10, base: 30, coinPow: 5, coins: 3, cast: 0.7 },
@@ -3361,6 +3363,10 @@ function wrOnUse(f, u) {
     if (emp) { u.coins += 1; notes.push('황제의 동생: 코인 +1');
       if (cp >= 5) { u.extraTargets += 2; u.coinPow += cp - 3; notes.push(`충전 ${cp} → 가중치 +2 · 코인 위력 +${cp - 3}`); } }
   }
+  if (u.sk === 'wrEnd') {
+    if (t) { const lost = Math.max(0, Math.floor((1 - t.hp / t.maxHp) * 100)); if (lost) { u.pct += lost; notes.push(`대상 잃은 체력 ${lost}% → 피해량 +${lost}%`); } }
+    if (cp > 0) { u.extraTargets = (u.extraTargets || 0) + 1; notes.push(`충전 ${cp} → 가중치 +1`); }
+  }
   if (u.sk === 'wrFight' && emp) { const w = Math.min(2, Math.floor(cp / 2)); if (w) { u.extraTargets = (u.extraTargets || 0) + w; notes.push(`황제의 동생: 충전 ${cp} → 가중치 +${w}`); } }
   if (notes.length) log(`${nm(f)} ${sk(u.sk)}: ${notes.join(' · ')}`);
 }
@@ -4472,6 +4478,7 @@ function stepEngagement(e) {
     if (u.sk === 'jtNeedle' && u.f.alive) jtNeedleEnd(u.f);
     if (u.sk === 'nmAng' && u.f.alive) nmEnd(u);
     if (u.sk === 'jmRemake' && u.f.alive) jmRemakeEnd(u);
+    if (u.f.type === 'woorim' && u.f.alive && u.sk === 'wrAici' && u.f.wrEndT !== turnNo) { const mt = u.mainT && u.mainT.alive && !u.mainT.away && u.mainT.team !== u.f.team ? u.mainT : null; if (mt) { u.f.wrEndT = turnNo; u.f.wrEndPend = mt; log(`${nm(u.f)} 패시브 <b style="color:#ff3a4a">막타</b>: ${nm(mt)}을(를) 처치하지 못함 → ${sk('wrEnd')}`, 'skill'); } } // 막타 (턴당 1회)
     if (u.f.alive && u.sk !== 'jtNeedle' && SKILLS[u.sk].type === 'physical' && !SKILLS[u.sk].defense) jtFollow(u, u.mainT && u.mainT.alive ? u.mainT : q.tgt); // 패시브 연결
     if (u.sk === 'rage' && u.f.alive) forceTurnEnd(u.f);
     if (u.f.type === 'song' && u.f.alive) {
@@ -4708,6 +4715,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
     shake = Math.max(shake, big ? 12 : 7);
   } else if (f.type === 'woorim') {
     if (u.sk === 'wrAici') wrAwlFx(f, t, true);
+    else if (u.sk === 'wrEnd') { wrAwlFx(f, t, true); ring(t.x, t.y, '#ffd86a', t.r * 3.4, 0.4, 7); doFlash('#ffd86a', 0.12); }
   } else if (f.type === 'jihoT') {
     // 윤지호 - 맥동: 붉은 촉수로 내리침 (격한 분노는 여러 갈래 · 리메이크는 촉수로 끌어와 흡수)
     if (u.sk === 'jmRemake') jmAbsorbFx(f, t);
@@ -5038,6 +5046,10 @@ function hitCoin(u, t, pow, i, heads, crit) {
     if (t.alive) { if (t.stagger > 0) { t.stagger = 0; t.forcedStagger = false; floatText(t.x, t.y - t.r - 60, '흐트러짐 해제', '#ffe14d', 16); } heal(t, pow, `르 망카에트르: 최종 위력 ${Math.round(pow)}`); t.wjRage = Math.min(3, (t.wjRage || 0) + 1); floatText(t.x, t.y - t.r - 76, '폭주 - [강우주] +1', '#ff9a3a', 14); log(`${nm(t)} 흐트러짐 해제 · 폭주 - [강우주] 1 <span style="color:#777">(르 망카에트르)</span>`); }
   } else if (u.sk === 'gtMiss') {
     if (i === 0) addStack(t, 'bleed', 0, 2, '출혈', '#ff4060'); else addStack(t, 'bleed', 3, 0, '출혈', '#ff4060');
+  } else if (u.sk === 'wrEnd') { // 내가 끝낼게: 적중 시 충전 6 · 이 코인 재사용 (최대 1회)
+    wrGoldRev(f, t);
+    if (f.alive) { f.charge = Math.min(99, (f.charge || 0) + 6); chargePops.push({ x: f.x - 34, y: f.y - f.r - 12, life: 0.5, max: 0.5 }); floatText(f.x - 34, f.y - f.r, '충전 +6', '#7fe0ff', 14, { vy: -30, life: 0.8 }); }
+    if (!u.wrRe && t.alive && f.alive) { u.wrRe = 1; floatText(f.x, f.y - f.r - 40, '내가 끝낼게 — 코인 재사용', '#ff3a4a', 15); return true; }
   } else if (u.sk === 'wrAici') {
     wrGoldRev(f, t);
     if (t.alive) { addBaptism(t, 1); addStack(t, 'bleed', 0, 2, '출혈', '#ff4060'); }
@@ -5468,6 +5480,7 @@ function unitAI(f, dt) {
     const tk = turnIdx() + '@' + turnBase;
     if (f.ruinEqT !== tk) { f.ruinEqT = tk; changeSp(f, -25, '강화 — 굿 다이노 장착'); floatText(f.x, f.y - f.r - 46, '굿 다이노 장착 · 정신력 -25', '#c040ff', 15, { life: 1.2 }); }
   }
+  if (f.type === 'woorim' && f.wrEndPend && !f.busy && f.stagger <= 0) { const a = f.wrEndPend; f.wrEndPend = null; if (a.alive && !a.away) { f.cast = null; floatText(f.x, f.y - f.r - 46, '내가 끝낼게!', SKILLS.wrEnd.color, 22, { vy: -30, life: 1.1 }); beginEngagement(f, 'wrEnd', a); return; } } // 막타: 처치하지 못한 적에게 내가 끝낼게
   if (f.type === 'woojuA' && f.manquePend && !f.busy && f.stagger <= 0) { const a = f.manquePend; f.manquePend = null; if (a.alive && !a.away) { f.cast = null; beginEngagement(f, 'wjManque', a); return; } } // 르 망카에트르: 대상 변경 불가
   if (f.busy) return;
   if (test.on && test.aiOff && !f.cast) return; // 테스트 모드: AI 자동 행동 멈춤
@@ -8142,7 +8155,7 @@ const T_SKILLS = {
   gunminT: ['gtMiss', 'gtMom', 'gtReal', 'gtUgu', 'gtHard'],
   noyunT: ['nmByung', 'nmMom', 'nmAng'],
   jihoT: ['jmSup', 'jmRage', 'jmFury', 'jmRemake'],
-  woorim: ['wrHimnae', 'wrFight', 'wrAici'],
+  woorim: ['wrHimnae', 'wrFight', 'wrAici', 'wrEnd'],
   songA: ['saNak', 'saFall', 'saEnd', 'saTrue'],
   kwak: ['stomp', 'ttuk', 'kwEasy', 'bugcut', 'getout'],
   yuhwan: ['yeah', 'gamble', 'heuhaha', 'admit'],
@@ -9177,6 +9190,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '28.1', date: '2026-12-10', items: ['🐱 강우림 새 패시브 <b style="color:#ff3a4a">막타</b>: 아이씨로 적을 처치하지 못하면 그 적에게 내가 끝낼게 사용 (턴당 1회)', '· 내가 끝낼게: 코인 1 · 공격 90 · 50 / +50 · 합 불가 · 대상 잃은 체력 1%당 피해량 +1% · 충전이 있으면 가중치 +1 · 적중 시 충전 6 · 코인 재사용 (1회)'] },
   { v: '28.0', date: '2026-12-10', items: ['🐱 강우림 스킬 변경: 파격 삭제 → <b style="color:#ffd86a">힘내</b> (코인 1 · 7 / +8 · 합 불가 · 대상변경불가)', '· 가장 가까운 아군을 지정해 피해 대신 합 위력 증가 1 · 충전 1당 공격 레벨 증가 1 (최대 5) · 금빛 고리와 솟아오르는 화살표 연출'] },
   { v: '27.9', date: '2026-12-10', items: ['🐱 강우림 연출 강화: 발사 시 붉은·금빛 고리 · 송곳이 휘어지는 궤적으로 빛을 끌며 날아감 (일부 금빛 송곳) · 꽂힐 때마다 불꽃', '· 아이씨는 송곳 14개 + 마지막에 대상에서 붉은 폭발', '· 화이팅은 금빛 빛기둥과 떠오르는 반짝임'] },
   { v: '27.8', date: '2026-12-10', items: ['🐛 강우림 버그 수정: 패시브 맥동이 턴 시작에 한 번이 아니라 계속 발동해 충전 횟수가 바로 99가 되고 "맥동: 충전 횟수" 글자가 겹쳐 쌓이던 문제', '🐛 강우림 화이팅의 보호막이 다음 턴이 아니라 바로 들어가던 문제 수정'] },
@@ -11542,6 +11556,7 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
 @media (max-width:900px), (orientation:portrait) and (max-width:1100px){#stage{position:fixed!important;top:0;left:0;right:0;height:52vh!important;min-height:0!important;z-index:20}#app{padding-top:52vh}#right{display:none}}`;
   document.head.appendChild(st);
   const SC_PATCH_NOTES = [ // 연출 구경 서버 전용 패치 노트 (본 서버 패치 노트와 별개)
+    { v: '2.6', date: '2026-12-10', items: ['🐱 강우림: 내가 끝낼게 스킬 추가 (송곳 연출 + 금빛 고리)'] },
     { v: '2.5', date: '2026-12-10', items: ['🐱 강우림: 파격 → 힘내 (금빛 고리 · 솟아오르는 화살표 연출)'] },
     { v: '2.4', date: '2026-12-10', items: ['🐱 강우림 연출 강화 (휘어지는 송곳 · 금빛 송곳 · 아이씨 마무리 폭발 · 화이팅 금빛 빛기둥)', '🐛 화이팅이 과녁을 공격하던 문제 수정 → 자신에게 회복'] },
     { v: '2.3', date: '2026-12-10', items: ['🐛 강우림 파격 사용 후 "맥동: 충전 횟수" 글자가 겹쳐 쌓이던 문제 수정'] },
