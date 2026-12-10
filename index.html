@@ -8310,8 +8310,8 @@ function bandageOnDeath(t, src) { // 사망 시 모든 적에게 침잠 2 / 1 ·
   if (!nx) { const c = es.filter(e => !e.bandage); nx = c.length ? c[(Math.random() * c.length) | 0] : null; }
   if (nx) giveBandage(nx, '붕대가 옮겨 감');
 }
-// ---- 대기 편성: 편성은 최대 14명 · 앞의 7명이 먼저 싸우고, 사망 · 퇴각 · 전장 이탈로 자리가 비면 대기 인원이 순서대로 투입 ----
-const FIELD_N = 7, TEAM_MAX = 14;
+// ---- 대기 편성: 편성 인원 제한 없음 · 앞의 7명이 먼저 싸우고, 사망 · 퇴각 · 전장 이탈로 자리가 비면 대기 인원이 순서대로 투입 ----
+const FIELD_N = 7; // 전투 참여 인원 (대기 인원은 제한 없음)
 let reserveQ = { 0: [], 1: [] };
 const usesReserve = team => team === 0 || !!pvpOpp; // 내 팀 (PVP에서는 상대 팀도)
 function kingWakeCheck() { // 묶인 왕: 도플갱어가 모두 사망하면 전투에 직접 참여
@@ -8423,7 +8423,6 @@ document.addEventListener('click', e => {
   if (b.dataset.add && !owned(b.dataset.add)) { toast(`${CHAR[b.dataset.add].name}은(는) 뽑기에서 얻을 수 있어요`); return; }
   if (b.dataset.add && b.dataset.add !== 'dummy' && roster.some(r => !r.doppel && baseOf(r.type) === baseOf(b.dataset.add))) { toast(`${CHAR[b.dataset.add].name}은(는) 이미 전투에 있어요`); return; }
   if (raidMode && b.dataset.rm !== undefined && roster[+b.dataset.rm] && roster[+b.dataset.rm].team === 1) { toast(`${modeName()}에서는 적을 뺄 수 없어요`); return; }
-  if (b.dataset.add && +b.dataset.team === 0 && roster.filter(r => r.team === 0).length >= TEAM_MAX) { toast(`편성은 최대 ${TEAM_MAX}명까지예요`); return; }
   if (b.dataset.add) { roster.push({ type: b.dataset.add, team: +b.dataset.team }); renderRoster(); build(); }
   else if (b.dataset.rm !== undefined) { roster.splice(+b.dataset.rm, 1); renderRoster(); build(); }
   else if (b.dataset.s) {
@@ -9189,6 +9188,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '28.3', date: '2026-12-10', items: ['⚔ 대기 인원 제한 없음: 편성 최대 14명 제한 삭제 · 앞의 7명이 싸우고 나머지는 모두 대기', '· 자동 편성은 보유한 캐릭터를 강한 순서로 모두 편성'] },
   { v: '28.2', date: '2026-12-10', items: ['⚔ 전투 인원 5명 → <b>7명</b> · 대기 인원 7명 (편성 최대 12명 → <b>14명</b>)', '· 자동 편성도 최대 14명 · 팀 전투력은 앞의 7명 100% · 대기 인원 50%'] },
   { v: '28.1', date: '2026-12-10', items: ['🐱 강우림 새 패시브 <b style="color:#ff3a4a">막타</b>: 아이씨로 적을 처치하지 못하면 그 적에게 내가 끝낼게 사용 (턴당 1회)', '· 내가 끝낼게: 코인 1 · 공격 90 · 50 / +50 · 합 불가 · 대상 잃은 체력 1%당 피해량 +1% · 충전이 있으면 가중치 +1 · 적중 시 충전 6 · 코인 재사용 (1회)'] },
   { v: '28.0', date: '2026-12-10', items: ['🐱 강우림 스킬 변경: 파격 삭제 → <b style="color:#ffd86a">힘내</b> (코인 1 · 7 / +8 · 합 불가 · 대상변경불가)', '· 가장 가까운 아군을 지정해 피해 대신 합 위력 증가 1 · 충전 1당 공격 레벨 증가 1 (최대 5) · 금빛 고리와 솟아오르는 화살표 연출'] },
@@ -9466,7 +9466,7 @@ document.getElementById('patchModal').onclick = e => { if (e.target.id === 'patc
 const TUTORIAL = [
   { t: '볼 파이트 시뮬레이터에 오신 걸 환영해요!', d: '캐릭터 공들이 스스로 싸우는 <b>자동 전투 시뮬레이터</b>예요. 팀을 짜고 전투를 시작하면 나머지는 공들이 알아서 해요.<br>기본 사용법을 순서대로 알려드릴게요.' },
   { sel: '.team.t0', t: '① 팀 짜기', d: '<b>레드 팀</b>과 <b>블루 팀</b>에 <b>+ 이름</b> 버튼으로 캐릭터를 넣어요. ✕를 누르면 빠져요.<br>· 처음엔 <b>송재범·강주원</b>만 쓸 수 있고, 🔒 캐릭터는 뽑기에서 얻어요.<br>· 같은 캐릭터는 한 전투에 한 명만 넣을 수 있어요 (과녁은 여러 개 가능).' },
-  { sel: '#autoTeam', t: '② 자동 편성 · 대기 편성', d: '· <b>🤖 자동 편성</b>: 보유 캐릭터 중 강한 순서로 레드 팀을 짜 줘요. (각성 · 강화 · 초월 · 아티팩트 · 함께 쓰면 좋은 조합 반영)<br>· <b>대기 편성</b>: 편성은 최대 <b>14명</b>. 위에서부터 <b>7명</b>이 먼저 싸우고, 쓰러지거나 이탈하면 <b>⏳ 대기</b> 인원이 순서대로 나와요.' },
+  { sel: '#autoTeam', t: '② 자동 편성 · 대기 편성', d: '· <b>🤖 자동 편성</b>: 보유 캐릭터 중 강한 순서로 레드 팀을 짜 줘요. (각성 · 강화 · 초월 · 아티팩트 · 함께 쓰면 좋은 조합 반영)<br>· <b>대기 편성</b>: 편성 인원은 <b>제한 없음</b>. 위에서부터 <b>7명</b>이 먼저 싸우고, 쓰러지거나 이탈하면 <b>⏳ 대기</b> 인원이 순서대로 나와요.' },
   { sel: '#startBtn, #tbStart', t: '③ 전투 시작', d: '양 팀에 1명 이상 넣고 <b>▶ 전투 시작</b>(모바일은 전투 화면 아래 <b>▶ 시작</b>)을 누르면 싸움이 시작돼요. 한 팀이 전멸하면 끝나요.<br>오른쪽(모바일은 아래) <b>전투 로그</b>에서 무슨 일이 일어났는지 볼 수 있어요.' },
   { t: '④ 턴', d: '전투는 <b>5초 = 1턴</b>으로 흘러가요. 화면 위에 <b>⏱ 턴 N</b>과 진행 막대가 보이고, 턴이 넘어가면 <b>턴 N</b> 배너와 로그 구분선이 나와요.<br>버프 · 상태이상 · 쿨타임은 대부분 턴 단위로 돌아가요.' },
   { t: '⑤ 전투 규칙 — 합과 코인', d: '· <b>합</b>: 두 캐릭터의 스킬이 부딪히면 코인을 던져 위력을 겨뤄요. 지면 코인이 하나씩 부서지고, 다 부서지면 패배해 일방적으로 맞아요.<br>· <b>코인</b>: 앞면이 나오면 코인 위력만큼 강해져요. <span style="color:#ff5050">붉은 코인</span>은 파괴불가라 합에서 져도 공격해요.<br>· <b>레벨</b>: 공격 레벨이 상대 방어 레벨보다 높을수록 피해가 커져요.<br>· 공격 · 합 중에는 볼 머리 위에 <b>스킬 이름</b>과 <b>⚔ 현재 위력</b>이 떠요. 코인을 던질 때마다 숫자가 바뀌어요.<br>· <b>합 가능 가드</b>: 공격과 합을 해서 이기면 마지막 합 위력만큼 상대에게 <b>흐트러짐 손상</b>을 줘요. 지면 맞을 때 가드의 최종 위력만큼 상대 스킬 위력이 줄어든 채로 맞아요.<br>· <b>강화 반격</b>: 공격과 합을 해서 이기면 그대로 반격해요.<br>· <b>가드</b>: 맞기 직전 코인을 굴려 최종 위력만큼 <b>보호막</b>을 얻고 피해를 받아요.<br>· <b>회피</b>: 합을 하지 않아요. 상대가 공격 코인을 쓸 때마다 코인을 굴려, 최종 위력이 상대 스킬 위력 이상이면 그 코인을 <b>무효화</b>해요.<br>· <b>반격</b>: 공격을 받은 뒤 흐트러지지 않았다면 바로 코인을 굴려 <b>일방 공격</b>해요.' },
@@ -9626,8 +9626,8 @@ function renderEgo() {
 }
 setTimeout(() => { try { renderEgo(); } catch (e) {} }, 0);
 document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.ego; if (!k) return; if (e.target.value) save.egoSet[k] = e.target.value; else delete save.egoSet[k]; persist(); toast(e.target.value ? `🎭 ${CHAR[k].name} → [${EGO[e.target.value].name}]` : `🎭 ${CHAR[k].name} 자아 변경 해제`); try { build(); } catch (e2) {} });
-// ---- 자동 편성: 보유 캐릭터 중 강한 순으로 최대 14명 (앞 7명 출전 · 나머지 대기)을 레드 팀에 (각성이 있으면 각성 · 강화 · 초월 · 아티팩트 · 시너지 반영) ----
-const AUTO_TEAM_N = TEAM_MAX; // 앞의 7명이 먼저 싸우고 나머지는 대기
+// ---- 자동 편성: 보유 캐릭터 중 강한 순으로 전부 (앞 7명 출전 · 나머지 대기)을 레드 팀에 (각성이 있으면 각성 · 강화 · 초월 · 아티팩트 · 시너지 반영) ----
+const AUTO_TEAM_N = Infinity; // 보유 캐릭터 전부 · 앞의 7명이 먼저 싸우고 나머지는 대기
 const AUTO_SYN = [['jiho', 'sunwooA', 25], ['song', 'kwak', 20], ['noyun', 'wooju', 20], ['juwon', 'gunmin', 15], ['juwon', 'gunminA', 15], ['jiho', 'kwak', 10], ['sunwoo', 'jiho', 8]]; // 함께 쓰면 좋은 조합
 function autoTeam() {
   if (raidMode && running) return toast('전투 중에는 자동 편성을 할 수 없어요');
