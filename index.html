@@ -11866,6 +11866,7 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
 @media (max-width:900px), (orientation:portrait) and (max-width:1100px){#stage{position:fixed!important;top:0;left:0;right:0;height:52vh!important;min-height:0!important;z-index:20}#app{padding-top:52vh}#right{display:none}}`;
   document.head.appendChild(st);
   const SC_PATCH_NOTES = [ // 연출 구경 서버 전용 패치 노트 (본 서버 패치 노트와 별개)
+    { v: '2.8', date: '2026-12-11', items: ['⚔ 합 연출 보기 추가: 상대 캐릭터를 고르고 「합 보기」를 누르면 과녁 대신 상대와 합을 겨뤄요 (위에서 고른 스킬로 · 상대는 무작위 스킬)'] },
     { v: '2.7', date: '2026-12-11', items: ['🛠 연출 구경 서버에서 익명 연결 · 온라인 기능 연결 안내가 뜨던 문제 수정 — 연출 구경 서버는 이제 온라인 서버에 연결하지 않아요'] },
     { v: '2.6', date: '2026-12-10', items: ['🐱 강우림: 내가 끝낼게 스킬 추가 (송곳 연출 + 금빛 고리)'] },
     { v: '2.5', date: '2026-12-10', items: ['🐱 강우림: 파격 → 힘내 (금빛 고리 · 솟아오르는 화살표 연출)'] },
@@ -11895,6 +11896,9 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
 <h4>모델</h4><canvas id="scModel" width="260" height="200"></canvas><div id="scInfo"></div>
 <h4>스킬</h4><div id="scSkills"></div>
 <h4>연출</h4><div class="chips" id="scFx"></div>
+<h4>⚔ 합 연출</h4><div style="color:#a8a0c8;font-size:11px;margin-bottom:4px">상대를 고르고 합 보기를 누르면 과녁 대신 상대 캐릭터와 합을 겨뤄요. 위에서 고른 스킬(합 가능한 스킬)로 겨뤄요.</div>
+<div style="display:flex;gap:4px;align-items:center"><select id="scOpp" style="flex:1;background:#1a1230;color:#efe8ff;border:1px solid #4a3a7a;border-radius:7px;padding:4px"></select><button id="scClash" style="background:linear-gradient(90deg,#ff5fa2,#b06bff);font-weight:800">⚔ 합 보기</button></div>
+<div id="scClashInfo" style="color:#cfc4ee;font-size:11px;margin-top:3px"></div>
 <h4>PVP 티어 연출</h4><div class="chips" id="scTiers"></div>
 <h4>스킨 미리보기</h4><div class="chips" id="scSkins"></div>
 <h4>칭호 연출</h4><div id="scTitles" style="background:#0a0716;border:1px solid #3a2a6a;border-radius:8px;padding:6px 8px;line-height:1.9;font-size:13px"></div>
@@ -11926,7 +11930,23 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
     $('scSkills').innerHTML = skillsOf(type).map(k => { const S = SKILLS[k]; return `<button class="sk" data-k="${k}"><b style="color:${S.color}">▶ ${S.name}</b><small>${S.type ? ({ physical: '물리', magic: '마법', true: '고정' }[S.type] || S.type) + ' · ' : ''}${S.coins ? `기본 ${S.base} + 코인 ${S.coinPow >= 0 ? '+' : ''}${S.coinPow} × ${S.coins}` : '수비/특수'}${S.lvMod ? ` · 공격 레벨 +${S.lvMod}` : ''}${S.unbreakable ? ' · 파괴 불가' : ''}</small></button>`; }).join('') || '<div style="color:#888">스킬 없음</div>';
     $('scFx').innerHTML = [['💫 흐트러짐', 'stagger'], ['😱 패닉', 'panic'], ['💧 패닉 (절망)', 'dpanic'], ['💀 과녁 처치', 'kill'], ['🎯 과녁 흐트러짐', 'tstagger']].concat((SPECIAL[type] || []).map((x, i) => [x[0], 'sp' + i])).map(([n, k]) => `<button data-fx="${k}">${n}</button>`).join('');
   }
+  let lastK = null;
+  const clashable = k => { const S = SKILLS[k]; return !!(S && S.type && S.coins > 0 && !S.noClash && !S.defense && !S.guard && !S.evade && !S.counter && !S.self && !S.clashDefense); };
+  function clashGo() { // 합 연출: 상대 캐릭터를 세우고 합 가능한 스킬끼리 겨룸
+    const opType = $('scOpp').value; if (!cur || !opType) return;
+    const myK = clashable(lastK) && skillsOf(cur).includes(lastK) ? lastK : skillsOf(cur).find(clashable);
+    if (!myK) return toast('이 캐릭터는 합을 할 수 있는 스킬이 없어요');
+    const opAll = skillsOf(opType).filter(clashable), opOwn = opAll.filter(k => k !== 'tearSword'), opKs = opOwn.length ? opOwn : opAll; /* 상대는 자기 스킬 우선 */ if (!opKs.length) return toast('그 상대는 합을 할 수 있는 스킬이 없어요');
+    roster = [{ type: cur, team: 0 }, { type: opType, team: 1 }]; test.on = true; test.aiOff = true; start();
+    const f = fighters.find(a => a.team === 0), op = fighters.find(a => a.team === 1); if (!f || !op) return;
+    const port = H > W; f.x = port ? W * 0.5 : W * 0.3; f.y = port ? H * 0.7 : H * 0.5; op.x = port ? W * 0.5 : W * 0.7; op.y = port ? H * 0.3 : H * 0.5;
+    for (const a of [f, op]) { a.vx = a.vy = 0; a.god = true; a.cast = null; a.busy = 0; a.stagger = 0; a.panic = 0; a.cd = 99; }
+    const opK = opKs[(Math.random() * opKs.length) | 0]; op.ready = opK; test.sel = f;
+    $('scClashInfo').innerHTML = `<b style="color:${SKILLS[myK].color}">${SKILLS[myK].name}</b> vs <b style="color:${SKILLS[opK].color}">${SKILLS[opK].name}</b>`;
+    setTimeout(() => { if (f.alive && op.alive) beginEngagement(f, myK, op); }, 350);
+  }
   function useSkill(k) {
+    lastK = k;
     const f = subj(); if (!f) return setup(cur);
     if (f.busy > 0 || engagements.some(e => e.a && e.a.f === f || e.b && e.b.f === f)) { toast('이전 연출이 끝나면 다시 눌러 주세요'); return; }
     const t = target(); f.cast = null; f.cd = 0; f.stagger = 0; f.panic = 0;
@@ -11956,8 +11976,10 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
       else if (fx.startsWith('sp')) SPECIAL[cur][+fx.slice(2)][1](f);
     }
     if (b.id === 'scReset') setup(cur);
+    if (b.id === 'scClash') return clashGo();
     if (b.id === 'scClear') { slashes.length = 0; particles.length = 0; timeFx.length = 0; }
   });
+  $('scOpp').innerHTML = types.filter(t => skillsOf(t).some(clashable)).map(t => `<option value="${t}"${t === 'song' ? ' selected' : ''}>${CHAR[t].name}</option>`).join('');
   $('scChars').innerHTML = types.map(t => `<button data-t="${t}" style="border-color:${CHAR[t].color}">${CHAR[t].name}</button>`).join('');
   $('scTiers').innerHTML = PVP_TIERS.map((x, i) => `<button data-tier="${i}" style="display:flex;align-items:center;gap:3px;border-color:${x.c}"><img src="${tierImg(i, 24)}" style="width:20px;height:20px">${x.n}</button>`).join('');
   const renderScSkins = () => { $('scSkins').innerHTML = SHOP.filter(it => !it.art && !it.upg).map(it => `<button data-scskin="${it.id}" class="${skinOn(it.id) ? 'on' : ''}">${skinOn(it.id) ? '✔ ' : ''}${it.name}</button>`).join(''); };
