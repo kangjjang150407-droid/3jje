@@ -9172,7 +9172,9 @@ const UPG_FX = {
 
 
 // ================== 관리자 패널 (테스터에게 보임 · 실제 권한은 Firebase 규칙에 등록된 관리자 계정만) ==================
-var adm = { users: null, bans: {}, isAdmin: false, q: '', err: '' };
+var adm = { users: null, bans: {}, isAdmin: false, q: '', err: '', showHidden: false };
+const admHidden = () => { try { return JSON.parse(localStorage.getItem('ballfight-adm-hidden') || '[]'); } catch (e) { return []; } }; // 관리자 패널에서 숨긴 계정 (이 기기)
+const admSetHidden = L => { try { localStorage.setItem('ballfight-adm-hidden', JSON.stringify(L)); } catch (e) {} };
 const admOn = () => !!(account && (TESTER || TEST_SERVER));
 async function admCheck() {
   if (!rank.db || !rank.uid) return;
@@ -9235,20 +9237,33 @@ function renderAdmin() {
   if (adm.err) h += `<div style="color:#ff8080">${adm.err}</div>`;
   else if (!adm.users) h += '<div style="color:#777">불러오는 중…</div>';
   else {
-    const q = adm.q.trim().toLowerCase(), L = adm.users.filter(u => !q || [u.name, u.code, u.id].some(x => String(x || '').toLowerCase().includes(q)));
+    const hid = admHidden(), nHid = adm.users.filter(u => hid.includes(u.id)).length;
+    const q = adm.q.trim().toLowerCase(), L = adm.users.filter(u => (adm.showHidden || !hid.includes(u.id)) && (!q || [u.name, u.code, u.id].some(x => String(x || '').toLowerCase().includes(q))));
+    if (nHid) h += `<div style="margin-bottom:4px;color:#887">숨긴 계정 ${nHid}명 <button data-showhid="1" style="font-size:11px;padding:2px 6px">${adm.showHidden ? '숨기기' : '보기'}</button></div>`;
     L.sort((a, b) => isOnline(b) - isOnline(a));
     h += `<div style="color:#998;margin-bottom:4px">가입 유저 ${adm.users.length}명 · <b style="color:#5aff8a">온라인 ${adm.users.filter(isOnline).length}명</b> · 차단 ${Object.keys(adm.bans).length}명${q ? ` · 검색 ${L.length}명` : ''}</div>`;
     h += L.slice(0, 100).map(u => { const bn = adm.bans[u.id];
       return `<div class="au"><div style="display:flex;align-items:center;gap:6px">${u.picture ? `<img src="${escH(u.picture)}" referrerpolicy="no-referrer" style="width:22px;height:22px;border-radius:50%">` : ''}<div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${titleHTML(u.title)}<b style="color:${bn ? '#ff6a6a' : '#e8e0c0'}">${escH(u.name || '이름 없음')}</b>${bn ? ' ⛔' : ''}</div>${onlineHTML(u)} <span style="color:#776">${escH(u.code || '')}</span></div>
         <div style="color:#665;font-size:10px">${u.id}${u.t ? ' · 최근 ' + new Date(u.t).toLocaleString() : ''}${bn ? ` · 차단 사유: ${escH(bn.reason || '')}` : ''}</div>
-        <div style="display:flex;gap:4px;margin-top:3px"><input data-amt="${u.id}" type="number" placeholder="코인" style="width:80px"><button data-give="${u.id}">지급</button><button data-take="${u.id}">제거</button><button data-pvpup="${u.id}" title="입력한 수만큼 PVP 점수 올리기">🏅 PVP +</button><button data-pvpdown="${u.id}" title="입력한 수만큼 PVP 점수 내리기">PVP −</button><span style="flex:1"></span><button data-acct="${u.id}" title="계정 상태 보기">📋 상태</button><button data-welcome="${u.id}" title="시스템 채팅으로 환영">📢 환영</button><button data-ban="${u.id}" style="color:${bn ? '#7dffb0' : '#ff8080'}">${bn ? '차단 해제' : '차단'}</button></div>${adm.open === u.id ? admAcctHTML(u) : ''}</div>`; }).join('');
+        <div style="display:flex;gap:4px;margin-top:3px"><input data-amt="${u.id}" type="number" placeholder="코인" style="width:80px"><button data-give="${u.id}">지급</button><button data-take="${u.id}">제거</button><button data-pvpup="${u.id}" title="입력한 수만큼 PVP 점수 올리기">🏅 PVP +</button><button data-pvpdown="${u.id}" title="입력한 수만큼 PVP 점수 내리기">PVP −</button><span style="flex:1"></span><button data-acct="${u.id}" title="계정 상태 보기">📋 상태</button><button data-welcome="${u.id}" title="시스템 채팅으로 환영">📢 환영</button><button data-ban="${u.id}" style="color:${bn ? '#7dffb0' : '#ff8080'}">${bn ? '차단 해제' : '차단'}</button>${admHidden().includes(u.id) ? `<button data-unhide="${u.id}" title="숨김 해제">👁</button>` : `<button data-del="${u.id}" title="계정 기록 삭제 (안 되면 이 기기에서 숨김)" style="color:#ff8080">🗑</button>`}</div>${adm.open === u.id ? admAcctHTML(u) : ''}</div>`; }).join('');
   }
   el.innerHTML = h;
   const qi = document.getElementById('admQ'); if (qi) qi.oninput = e => { adm.q = e.target.value; const pos = e.target.selectionStart; renderAdmin(); const n = document.getElementById('admQ'); n.focus(); n.setSelectionRange(pos, pos); };
 }
 document.getElementById('adminBtn').onclick = async () => { if (!document.getElementById('adminPanel').classList.toggle('on')) return; renderAdmin(); await rankInit(); admRefresh(); };
 document.getElementById('adminPanel').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b) return; if (b.dataset.acct) { adm.open = adm.open === b.dataset.acct ? null : b.dataset.acct; return renderAdmin(); } if (!rank.db) return;
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.showhid) { adm.showHidden = !adm.showHidden; return renderAdmin(); }
+  if (b.dataset.unhide) { admSetHidden(admHidden().filter(x => x !== b.dataset.unhide)); toast('숨김 해제'); return renderAdmin(); }
+  if (b.dataset.del) { const id = b.dataset.del, u = (adm.users || []).find(x => x.id === id);
+    if (id === rank.uid) return toast('자기 자신은 삭제할 수 없어요');
+    if (!confirm(`${u ? u.name : id} 계정 기록(유저 목록 · 이번 주 랭킹 · PVP)을 삭제할까요?\n(게임 진행 상황은 그 유저 기기에 있어서 지워지지 않아요)`)) return;
+    let ok = false; if (rank.db) { try { await rank.db.collection('users').doc(id).delete(); ok = true; } catch (err) { console.error(err); }
+      if (ok) { try { await rankApi.del(id); } catch (err) {} try { await rank.db.collection('pvp').doc(id).delete(); } catch (err) {} } }
+    if (ok) { adm.users = adm.users.filter(x => x.id !== id); toast('🗑 계정 기록을 삭제했어요'); }
+    else { admSetHidden([...new Set([...admHidden(), id])]); toast('서버 규칙상 삭제할 수 없어서 이 기기의 관리자 패널에서 숨겼어요'); }
+    return renderAdmin(); }
+  if (b.dataset.acct) { adm.open = adm.open === b.dataset.acct ? null : b.dataset.acct; return renderAdmin(); } if (!rank.db) return;
   const deny = err => { console.error(err); toast(adm.isAdmin ? '조치하지 못했어요' : '관리자 권한이 없어요 — 관리자 계정으로 로그인해 주세요'); };
   if (b.id === 'admSysSend') { const inp = document.getElementById('admSys'), text = inp.value.trim().slice(0, 200); if (!text) return toast('메시지를 입력해 주세요');
     try { await rank.db.collection('chat').add({ uid: rank.uid, sys: 'admin', name: '시스템', text, ms: Date.now() }); inp.value = ''; toast('📢 시스템 메시지를 보냈어요'); } catch (err) { deny(err); } return; }
@@ -9371,6 +9386,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '29.3', date: '2026-12-11', items: ['🛠 관리자 패널: 유저마다 🗑 버튼 추가 — 계정 기록(유저 목록 · 이번 주 랭킹 · PVP) 삭제 · 서버 규칙상 삭제가 안 되면 이 기기의 관리자 패널에서 숨김 (숨긴 계정은 「보기」로 다시 볼 수 있어요)'] },
   { v: '29.2', date: '2026-12-11', items: ['🔊 새 효과음: 합을 겨룰 때 합 효과음 · 공격 중 코인을 던질 때마다 코인 효과음'] },
   { v: '29.1', date: '2026-12-11', items: ['🩸 황제에게 충실한 과녁 연출 변경: 붉은 낫을 크게 휘둘러 벰 (붉은 초승달 잔상 · 베인 자국) · 남김없이 먹어치우겠나이다!는 X자로 두 번 벰'] },
   { v: '29.0', date: '2026-12-11', items: ['🩸 던전 잡몹 추가: 황제에게 충실한 과녁 (30층부터 1마리 · 38 · 46층마다 +1 · LV.70 · 체력 893 · 방어 레벨 74 · 내성 전부 1.3배 절감 · 흐트러짐 25% · 붉은 색이 일렁이는 붉은 과녁)', '· 스킬: 품에 안아 바치나이다! (붉은 두 팔로 끌어안음) · 남김없이 먹어치우겠나이다! (붉은 이빨로 물어뜯음) · 패시브 욕망 · 은총', '💍 던전 전용 아티팩트 향기로운 고구마: 황제에게 충실한 과녁 첫 처치 시 획득 · 페로몬 · 페로몬 표식 상태 추가 (아이콘 포함)', '· 계정 줄의 카카오 로그인 버튼이 세로로 찌그러지던 문제 수정'] },
