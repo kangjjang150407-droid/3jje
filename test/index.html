@@ -9467,6 +9467,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '29.6', date: '2026-12-11', items: ['🧹 아르바이트 버그 수정: 퇴근하기 후 「다시 하기」를 누르면 화면이 멈추고 상자가 안 그려지던 문제', '· 아르바이트 중에 새 업데이트가 와도 끝날 때까지 기다렸다가 재시작 (게임 도중 튕기던 문제) · 창을 빨리 닫았다 열면 상자가 빨리 떨어질 수 있던 문제'] },
   { v: '29.5', date: '2026-12-11', items: ['🐱 강우림 연출 강화: 송곳 발사 시 붉은 마법진 · 송곳 수 증가 (아이씨 · 내가 끝낼게 20개) · 혜성 꼬리 반짝이 · 마무리 폭발에 금빛 마법진 · 십자 섬광 · 흰 충격파 · 흩날리는 금빛 불티', '· 화이팅: 분홍 마법진 · 빛 입자 2배 · 발밑 빛 고리 · 머리 위 천사 고리 · 내려오는 빛줄기 / 힘내: 금빛 마법진 · 빛 꼬리가 달린 큰 화살표 7개', '⚔ 합 연출 강화: 양쪽 스킬 색의 충격파가 맞부딪쳐 십자 섬광 · 색이 섞인 이중 고리 · 옆으로 갈라져 튀는 불꽃 (합이 팽팽할수록 크게) · 합 승리 시 이긴 쪽에서 기운이 터져 나옴'] },
   { v: '29.4', date: '2026-12-11', items: ['✨ 모든 캐릭터 연출 퀄리티 향상: 빛 번짐(블룸) — 밝은 이펙트가 은은하게 번져 빛나요', '· 공통 타격 연출: 맞은 자리에 스킬 색 섬광 · 공격 방향으로 튀는 불꽃 · 충격파 고리 (피해량이 클수록 · 크리티컬이면 더 크게)', '· 불꽃 입자: 하얗게 달궈진 심 + 색 테두리 + 끝의 빛 · 빛 입자: 생길 때 하얀 심', '· 그래픽 설정에 「빛 번짐 (블룸)」 · 「타격 불꽃」 켜기/끄기 추가 (느리면 자동으로 빛 번짐이 꺼져요)', '· 황제에게 충실한 과녁의 「남김없이 먹어치우겠나이다!」가 다른 연출로 보이던 문제 · 낫 연출의 파편이 너무 빨리 날아가던 문제 수정'] },
   { v: '29.3', date: '2026-12-11', items: ['🛠 관리자 패널: 유저마다 🗑 버튼 추가 — 계정 기록(유저 목록 · 이번 주 랭킹 · PVP) 삭제 · 서버 규칙상 삭제가 안 되면 이 기기의 관리자 패널에서 숨김 (숨긴 계정은 「보기」로 다시 볼 수 있어요)'] },
@@ -11365,8 +11366,8 @@ function jobHud() {
   const ov = document.getElementById('jobOver'); if (ov) { ov.style.display = job.over ? 'flex' : 'none'; ov.querySelector('div').textContent = job.payText || ''; }
 }
 function jobStart() {
-  const cs = job ? job.cs : 24;
-  job = { grid: Array.from({ length: JOB_H }, () => Array(JOB_W).fill(-1)), next: (Math.random() * JOB_PIECES.length) | 0, score: 0, lines: 0, lv: 1, t: 0, over: false, cs, flash: null, last: performance.now() };
+  const cs = job && job.cs ? job.cs : 24, pr = job && job.pr ? job.pr : Math.min(2, window.devicePixelRatio || 1); // 다시 하기: 화면 배율(pr)을 이어받음 (빠지면 상자를 못 그려 멈추던 버그)
+  job = { pr, grid: Array.from({ length: JOB_H }, () => Array(JOB_W).fill(-1)), next: (Math.random() * JOB_PIECES.length) | 0, score: 0, lines: 0, lv: 1, t: 0, over: false, cs, flash: null, last: performance.now() };
   job.cur = jobNewPiece(); jobHud();
 }
 function jobOpen() {
@@ -11405,9 +11406,9 @@ function jobOpen() {
   const cs = Math.max(14, Math.min(30, Math.floor(Math.min((window.innerWidth - 150) / JOB_W, (window.innerHeight - 200) / JOB_H))));
   const cvE = M.querySelector('#jobCv'), pr = Math.min(2, window.devicePixelRatio || 1); cvE.width = JOB_W * cs * pr; cvE.height = JOB_H * cs * pr; cvE.style.width = JOB_W * cs + 'px'; cvE.style.height = JOB_H * cs + 'px';
   if (!job || job.over) { job = job || {}; job.cs = cs; jobStart(); } else job.cs = cs;
-  job.pr = pr; job.last = performance.now();
+  job.pr = pr; job.last = performance.now(); const myLoop = jobOpen.loopId = (jobOpen.loopId || 0) + 1; // 창을 빨리 닫았다 열어도 루프는 하나만
   const loop = now => {
-    if (M.style.display === 'none') return;
+    if (M.style.display === 'none' || jobOpen.loopId !== myLoop) return;
     const dt = Math.min(0.1, (now - job.last) / 1000); job.last = now;
     if (!job.over) { job.t += dt; const iv = Math.max(0.09, 0.8 - (job.lv - 1) * 0.07); if (job.t >= iv) { job.t = 0; if (!jobMove(0, 1)) jobLock(); jobHud(); } }
     jobDraw(cvE, dt); requestAnimationFrame(loop);
@@ -11444,8 +11445,9 @@ document.getElementById('jobBtn').onclick = jobOpen;
     } catch (e) {}
   }
   function waitReload() {
-    const busy = (running && !ended) || (typeof sushi !== 'undefined' && sushi.eating);
-    if (busy) { if (!waitReload.told) { waitReload.told = true; toast('🔄 새 업데이트가 있어요 — 이번 전투가 끝나면 자동으로 재시작해요'); } return setTimeout(waitReload, 2000); }
+    const jobM = document.getElementById('jobModal'), jobBusy = !!(jobM && jobM.style.display !== 'none' && typeof job !== 'undefined' && job && !job.over); // 아르바이트 중이면 끝날 때까지 기다림
+    const busy = (running && !ended) || (typeof sushi !== 'undefined' && sushi.eating) || jobBusy;
+    if (busy) { if (!waitReload.told) { waitReload.told = true; toast(jobBusy ? '🔄 새 업데이트가 있어요 — 아르바이트가 끝나면 자동으로 재시작해요' : '🔄 새 업데이트가 있어요 — 이번 전투가 끝나면 자동으로 재시작해요'); } return setTimeout(waitReload, 2000); }
     toast('🔄 새 업데이트 적용 중… 3초 후 자동으로 재시작해요');
     try { persist(); } catch (e) {}
     setTimeout(() => location.reload(), 3000);
