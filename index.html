@@ -494,6 +494,8 @@ var SFX_UNANA = 'data:audio/mpeg;base64,SUQzBAAAAAACYlRYWFgAAAASAAADbWFqb3JfYnJh
     <label><input type="checkbox" id="gTrails"> 잔상</label>
     <label><input type="checkbox" id="gShake"> 화면 흔들림</label>
     <label><input type="checkbox" id="gFlash"> 화면 번쩍임</label>
+    <label><input type="checkbox" id="gBloom"> 빛 번짐 (블룸)</label>
+    <label><input type="checkbox" id="gImpact"> 타격 불꽃</label>
     <label><input type="checkbox" id="gLog"> 전투 로그 기록</label>
     <div id="gFps" style="font-size:11px;color:var(--dim)"></div>
 
@@ -1922,7 +1924,7 @@ function glow(color) {
 let QUALITY = 0.6, PARTICLE_CAP = 900;
 // 그래픽 설정 (브라우저에 저장)
 const GFX_PRESET = { high: [1, 2000], medium: [0.6, 900], low: [0.3, 300] };
-const gfx = { quality: 'auto', res: '1.5', trails: true, shake: true, flash: true, log: true };
+const gfx = { quality: 'auto', res: '1.5', trails: true, shake: true, flash: true, log: true, bloom: true, impact: true };
 try { Object.assign(gfx, JSON.parse(localStorage.getItem('ballfight-gfx') || '{}')); } catch (e) {}
 function saveGfx() { try { localStorage.setItem('ballfight-gfx', JSON.stringify(gfx)); } catch (e) {} }
 function applyGfxQuality() { const pr = GFX_PRESET[gfx.quality]; if (pr) { QUALITY = pr[0]; PARTICLE_CAP = pr[1]; } }
@@ -1955,6 +1957,19 @@ function burst(x, y, color, n, spd, size, life, opt = {}) {
   }
 }
 function ring(x, y, color, maxR, life, width) { rings.push({ x, y, color, maxR, life, max: life, width }); }
+// 공통 타격 연출 (모든 캐릭터): 피해량 · 크리티컬에 비례하는 섬광 · 공격 방향으로 튀는 불꽃 · 충격파 고리
+function impactFx(f, t, dmg, crit, color) {
+  if (!t || dmg <= 0 || particles.length > PARTICLE_CAP) return;
+  const st = Math.min(2.2, Math.max(0.45, Math.sqrt(dmg / 60))) * (crit ? 1.5 : 1), c = color || '#ffffff', ang = f ? Math.atan2(t.y - f.y, t.x - f.x) : Math.random() * TAU;
+  const hx = t.x - Math.cos(ang) * t.r * 0.55, hy = t.y - Math.sin(ang) * t.r * 0.55; // 맞은 자리 (공격이 들어온 쪽)
+  particles.push({ x: hx, y: hy, vx: 0, vy: 0, life: 0.08, max: 0.08, size: 15 * st, color: '#ffffff', drag: 1, g: 0, kind: 'glow', rot: 0 }); // 흰 섬광 (짧게)
+  particles.push({ x: hx, y: hy, vx: 0, vy: 0, life: 0.22, max: 0.22, size: 34 * st, color: c, drag: 1, g: 0, kind: 'glow', rot: 0 });   // 스킬 색 섬광
+  const n = Math.round((5 + 7 * st) * QUALITY) + 2;
+  for (let k = 0; k < n; k++) { const a = ang + rand(-0.85, 0.85), sp = rand(260, 780) * (0.7 + st * 0.3);
+    particles.push({ x: hx, y: hy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.16, 0.34), max: 0.34, size: rand(5, 9) * (0.8 + st * 0.2), color: Math.random() < 0.35 ? '#ffffff' : c, drag: 0.86, g: 300, kind: 'spark', rot: 0 }); }
+  ring(hx, hy, c, t.r * (0.9 + st * 0.7), 0.22 + st * 0.06, 2 + st * 2);
+  if (crit) { ring(hx, hy, '#ffffff', t.r * (1.4 + st), 0.3, 3); for (let k = 0; k < 4; k++) { const a = ang + Math.PI / 2 * k + Math.PI / 4; particles.push({ x: hx, y: hy, vx: Math.cos(a) * 900, vy: Math.sin(a) * 900, life: 0.14, max: 0.14, size: 14, color: '#fff6c0', drag: 0.8, g: 0, kind: 'spark', rot: 0 }); } }
+}
 function floatText(x, y, text, color, size, opt = {}) {
   texts.push({ x, y, vy: opt.vy ?? -70, text, color, size, life: opt.life ?? 1.1, max: opt.life ?? 1.1, stroke: opt.stroke ?? true });
 }
@@ -4770,7 +4785,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
   } else if (f.type === 'loyalDummy') {
     // 황제에게 충실한 과녁: 붉은 낫으로 벰 (먹어치우겠나이다는 X자로 두 번)
     const bite = u.sk === 'ldDevour';
-    slashes.push({ ldFx: true, bite, x: t.x, y: t.y, tr: t.r, ang: Math.atan2(t.y - f.y, t.x - f.x), life: bite ? 0.9 : 0.6, max: bite ? 0.9 : 0.6, seed: Math.random() });
+    slashes.push({ ldFx: true, two: bite, x: t.x, y: t.y, tr: t.r, ang: Math.atan2(t.y - f.y, t.x - f.x), life: bite ? 0.9 : 0.6, max: bite ? 0.9 : 0.6, seed: Math.random() });
   } else if (f.type === 'servant') {
     // 황제의 하인: 붉은 수선가위가 벌어졌다가 싹둑 잘라냄
     const ang = Math.atan2(t.y - f.y, t.x - f.x) + rand(-0.6, 0.6) + Math.PI / 2, big = u.sk === 'svDone';
@@ -4992,6 +5007,7 @@ function hitCoin(u, t, pow, i, heads, crit) {
   if (f.type === 'song') { if (crit && S.type === 'physical') u.songCrit = (u.songCrit || 0) + 1; u.songHit = u.songHit || new Set(); u.songHit.add(t); }
   if (f.type === 'pastjuwon') { if (crit) u.pjCrit = (u.pjCrit || 0) + 1; u.pjHit = u.pjHit || new Set(); u.pjHit.add(t); } // 이 스킬로 흐트러지지 않음
   const dealt = dsHitHook(f, t, dealDamage(f, t, pow * lm * dm, S.type, `${S.name} ${(u.rawCoin ?? i) + 1}번째 코인${crit ? ' (크리티컬)' : ''}`, extra));
+  try { if (gfx.impact !== false) impactFx(f, t, dealt, crit, S.color); } catch (e) {}
   if (f.type === 'wooju' && up('wooju', f) && dealt > 0 && f.alive && f.hp < f.maxHp) { f.hp = Math.min(f.maxHp, f.hp + dealt * 0.05); floatText(f.x + 20, f.y - f.r - 4, `+${Math.round(dealt * 5) / 100}`, '#7dff9a', 13, { life: 0.6 }); } // 강화: 피해량의 5% 회복
   t.nonLethal = false; t.noStagger = false;
   if (dungeonFloor && f.team === 0 && dealt > 0 && hasArt(f, 'dgAvocado') && (u.avoHeal || 0) < 60) { const v = Math.min(60 - (u.avoHeal || 0), dealt * 0.15); u.avoHeal = (u.avoHeal || 0) + v; svHeal(f, v); } // 황제에게 올리지 못한 아보카도: 피해량의 15% 회복 (스킬당 최대 60)
@@ -7101,14 +7117,17 @@ function drawParticles() {
     } else if (p.kind === 'heart') {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = k; ctx.fillStyle = p.color; heart(p.x, p.y, p.size * 1.4, p.rot);
-    } else if (p.kind === 'spark') {
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = k; ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1, p.size * 0.35 * k);
-      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04); ctx.stroke();
+    } else if (p.kind === 'spark') { // 불꽃: 색 테두리 + 하얗게 달궈진 심 + 끝의 작은 빛
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      const tx = p.x - p.vx * 0.045, ty = p.y - p.vy * 0.045, lw = Math.max(1, p.size * 0.35 * k);
+      ctx.globalAlpha = k * 0.55; ctx.strokeStyle = p.color; ctx.lineWidth = lw * 2.2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.globalAlpha = k; ctx.strokeStyle = k > 0.45 ? '#fffaf0' : p.color; ctx.lineWidth = lw * 0.8; ctx.stroke();
+      if (QUALITY >= 0.5) { const s2 = p.size * 0.9 * k + 2; ctx.globalAlpha = k * 0.8; ctx.drawImage(glow(p.color), p.x - s2, p.y - s2, s2 * 2, s2 * 2); }
     } else {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = k; const s = p.size * (0.5 + k);
       ctx.drawImage(glow(p.color), p.x - s, p.y - s, s * 2, s * 2);
+      if (k > 0.55 && QUALITY >= 0.5) { const s3 = s * 0.38; ctx.globalAlpha = (k - 0.55) * 1.6; ctx.drawImage(glow('#ffffff'), p.x - s3, p.y - s3, s3 * 2, s3 * 2); } // 갓 생긴 빛은 하얗게 달궈진 심
     }
   }
   ctx.restore();
@@ -7240,6 +7259,18 @@ function drawSpaceRift(sl, p) {
     for (let k = 0; k < Math.round(16 * QUALITY) + 6; k++) { const q = rand(-0.5, 0.5) * sl.L, sg = Math.random() < 0.5 ? -1 : 1, sp = rand(120, 380); particles.push({ x: sl.x + c * q, y: sl.y + s2 * q, vx: -s2 * sg * sp + rand(-60, 60), vy: c * sg * sp + rand(-60, 60), life: rand(0.5, 0.9), max: 0.9, size: rand(3, 7), color: Math.random() < 0.5 ? C.sh[0] : C.sh[1], drag: 0.92, g: 0, kind: 'spark', rot: 0 }); }
     ring(sl.x, sl.y, C.ring, sl.R * 1.6, 0.4, 6); }
 }
+// 빛 번짐(블룸): 밝은 부분만 뽑아 흐리게 번지게 겹침 — 모든 연출이 더 빛나 보임 (그래픽 설정 · 품질이 낮으면 꺼짐)
+let bloomCv = null, bloomCtx = null, bloomOk = null;
+function drawBloom() {
+  if (!gfx.bloom || QUALITY < 0.45 || prevRender) return;
+  if (bloomOk === null) { const t = document.createElement('canvas').getContext('2d'); bloomOk = !!t && 'filter' in t; }
+  if (!bloomOk) return;
+  const bw = Math.max(1, Math.round(cv.width / 4)), bh = Math.max(1, Math.round(cv.height / 4));
+  if (!bloomCv) { bloomCv = document.createElement('canvas'); bloomCtx = bloomCv.getContext('2d'); }
+  if (bloomCv.width !== bw || bloomCv.height !== bh) { bloomCv.width = bw; bloomCv.height = bh; }
+  bloomCtx.globalCompositeOperation = 'copy'; bloomCtx.filter = 'brightness(0.72) contrast(4) saturate(1.5) blur(3px)'; bloomCtx.drawImage(cv, 0, 0, bw, bh); bloomCtx.filter = 'none';
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.42; ctx.imageSmoothingEnabled = true; ctx.drawImage(bloomCv, 0, 0, cv.width, cv.height); ctx.restore();
+}
 function render() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#05050a'; ctx.fillRect(0, 0, cw, ch);
@@ -7369,11 +7400,11 @@ function render() {
     }
     if (sl.ldFx) {
       // 황제에게 충실한 과녁: 붉은 낫이 크게 휘둘러지며 벰 (먹어치우기는 X자로 두 번)
-      const swings = sl.bite ? 2 : 1, seg = 1 / swings, k = Math.min(swings - 1, Math.floor(p / seg)), lp = (p - k * seg) / seg, R = sl.tr * (sl.bite ? 2.3 : 2.0);
+      const swings = sl.two ? 2 : 1, seg = 1 / swings, k = Math.min(swings - 1, Math.floor(p / seg)), lp = (p - k * seg) / seg, R = sl.tr * (sl.two ? 2.3 : 2.0);
       const SW = 0.55, sw = Math.min(1, lp / SW), e = sw < 1 ? 1 - Math.pow(1 - sw, 3) : 1, fade = lp < SW ? 1 : Math.max(0, 1 - (lp - SW) / (1 - SW));
       const dir = k === 0 ? 1 : -1, base = sl.ang + Math.PI / 2 + (k === 0 ? 0.35 : -0.35), a0 = base - dir * 1.5, a1 = base + dir * 1.5, cur = a0 + (a1 - a0) * e;
-      const hk = 'hit' + k; if (lp >= SW * 0.7 && !sl[hk]) { sl[hk] = true; shake = Math.max(shake, sl.bite ? 13 : 8); if (sl.bite && k === 1) doFlash('#c8101e', 0.2);
-        for (let i = 0; i < Math.round((sl.bite ? 18 : 14) * QUALITY) + 5; i++) { const aa = cur + dir * Math.PI / 2 + rand(-0.7, 0.7), sp = rand(150, 520); particles.push({ x: sl.x, y: sl.y, vx: Math.cos(aa) * sp, vy: Math.sin(aa) * sp - 40, life: rand(0.3, 0.65), max: 0.65, size: rand(3, 7), color: Math.random() < 0.7 ? '#ff1a2a' : '#ffd860', drag: 2, g: 420, kind: 'glow', rot: 0 }); } }
+      const hk = 'hit' + k; if (lp >= SW * 0.7 && !sl[hk]) { sl[hk] = true; shake = Math.max(shake, sl.two ? 13 : 8); if (sl.two && k === 1) doFlash('#c8101e', 0.2);
+        for (let i = 0; i < Math.round((sl.two ? 18 : 14) * QUALITY) + 5; i++) { const aa = cur + dir * Math.PI / 2 + rand(-0.7, 0.7), sp = rand(150, 520); particles.push({ x: sl.x, y: sl.y, vx: Math.cos(aa) * sp, vy: Math.sin(aa) * sp - 40, life: rand(0.3, 0.65), max: 0.65, size: rand(3, 7), color: Math.random() < 0.7 ? '#ff1a2a' : '#ffd860', drag: 0.9, g: 420, kind: 'glow', rot: 0 }); } }
       ctx.save(); ctx.translate(sl.x, sl.y); ctx.lineCap = 'round';
       // 붉은 잔상 (초승달 궤적)
       ctx.globalCompositeOperation = 'lighter';
@@ -7895,6 +7926,7 @@ function render() {
     const g = 120 * sc; ctx.drawImage(glow('#ff8fd0'), u.x - g, u.y - 60 - p * 40 - g, g * 2, g * 2); ctx.restore();
     drawUsagi(u.x, u.y - 60 - p * 40, 110 * sc, Math.sin(p * 12) * 0.2, k < 0.3 ? k / 0.3 : 1);
   }
+  try { drawBloom(); } catch (e) {}
   drawTexts();
   // 화면 암전
   const dk = darkenT > 0 ? Math.min(0.7, darkenT * 1.5) : 0;
@@ -9386,6 +9418,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '29.4', date: '2026-12-11', items: ['✨ 모든 캐릭터 연출 퀄리티 향상: 빛 번짐(블룸) — 밝은 이펙트가 은은하게 번져 빛나요', '· 공통 타격 연출: 맞은 자리에 스킬 색 섬광 · 공격 방향으로 튀는 불꽃 · 충격파 고리 (피해량이 클수록 · 크리티컬이면 더 크게)', '· 불꽃 입자: 하얗게 달궈진 심 + 색 테두리 + 끝의 빛 · 빛 입자: 생길 때 하얀 심', '· 그래픽 설정에 「빛 번짐 (블룸)」 · 「타격 불꽃」 켜기/끄기 추가 (느리면 자동으로 빛 번짐이 꺼져요)', '· 황제에게 충실한 과녁의 「남김없이 먹어치우겠나이다!」가 다른 연출로 보이던 문제 · 낫 연출의 파편이 너무 빨리 날아가던 문제 수정'] },
   { v: '29.3', date: '2026-12-11', items: ['🛠 관리자 패널: 유저마다 🗑 버튼 추가 — 계정 기록(유저 목록 · 이번 주 랭킹 · PVP) 삭제 · 서버 규칙상 삭제가 안 되면 이 기기의 관리자 패널에서 숨김 (숨긴 계정은 「보기」로 다시 볼 수 있어요)'] },
   { v: '29.2', date: '2026-12-11', items: ['🔊 새 효과음: 합을 겨룰 때 합 효과음 · 공격 중 코인을 던질 때마다 코인 효과음'] },
   { v: '29.1', date: '2026-12-11', items: ['🩸 황제에게 충실한 과녁 연출 변경: 붉은 낫을 크게 휘둘러 벰 (붉은 초승달 잔상 · 베인 자국) · 남김없이 먹어치우겠나이다!는 X자로 두 번 벰'] },
@@ -11749,7 +11782,7 @@ renderQuests();
 (function () {
   const q = $('gQuality'), r = $('gRes');
   q.value = gfx.quality; r.value = gfx.res;
-  for (const [id, k] of [['gTrails', 'trails'], ['gShake', 'shake'], ['gFlash', 'flash'], ['gLog', 'log']]) {
+  for (const [id, k] of [['gTrails', 'trails'], ['gShake', 'shake'], ['gFlash', 'flash'], ['gBloom', 'bloom'], ['gImpact', 'impact'], ['gLog', 'log']]) {
     const el = $(id); el.checked = !!gfx[k];
     el.onchange = () => { gfx[k] = el.checked; saveGfx(); };
   }
