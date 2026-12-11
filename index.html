@@ -4545,7 +4545,7 @@ function stepEngagement(e) {
   }
   // 출혈: 공격 스킬의 코인 판정 시 위력만큼 고정 피해, 판정 후 횟수 1 감소
   if (u.f.bleed) { triggerBleed(u.f); if (!u.f.alive || !q.tgt.alive) { e.queue.shift(); e.t = 0.3; return; } }
-  const heads = flip(u.f);
+  const heads = flip(u.f); try { playCoin(u.f.x); } catch (e) {}
   q.pow = Math.max(0, q.pow + coinDelta(u, heads));
   if (u.f.coinView) { u.f.coinView.pow = q.pow; u.f.coinView.pt = simTime; } // 코인을 던질 때마다 머리 위 위력 갱신
   const crit = (u.lost && (u.sk === 'swElef' || u.sk === 'swJudge')) ? false : rollCrit(u.f); // [합 패배] 크리티컬이 발동하지 않음
@@ -8061,6 +8061,7 @@ function initAudio() {
     actx.decodeAudioData(buf.buffer, b => { sfx[name] = b; }, () => {});
   };
   load('unana', SFX_UNANA); load('stagger', SFX_STAGGER);
+  if (/^https?:$/.test(location.protocol)) for (const [n, file] of [['clashS', 'sfx_clash.mp3'], ['coinS', 'sfx_coin.mp3']]) fetch(BGM_BASE + file).then(r => r.arrayBuffer()).then(b => actx.decodeAudioData(b)).then(buf => { sfx[n] = buf; }).catch(() => {}); // 합 · 코인 효과음 (파일)
   if (actx.state === 'suspended') actx.resume().catch(() => {});
 }
 // 배경음악: assets/bgm_window.mp3 (http(s)에서는 Web Audio로 연결해 녹화에도 포함)
@@ -8195,12 +8196,19 @@ let lastClashSfx = 0;
 function playClash(x, big) {
   if (muted || !actx || actx.state !== 'running') return;
   const now = actx.currentTime; if (now - lastClashSfx < 0.05) return; lastClashSfx = now;
+  if (sfx.clashS) { const o = sfxVoice(sfxPan(x), 0.25); o.gain.value = big ? 0.55 : 0.42; const src = actx.createBufferSource(); src.buffer = sfx.clashS; src.playbackRate.value = 0.96 + Math.random() * 0.08; src.connect(o); src.start(now + 0.003, 0, 1.2); return; } // 합 효과음 (파일)
   const t = now + 0.003, pv = 0.94 + Math.random() * 0.12, o = sfxVoice(sfxPan(x), 0.6); o.gain.value = big ? 0.8 : 0.6;
   sNoise(o, t, 0.02, 'highpass', 3500, 0.7, 0.8);
   const f0 = 620 * pv;
   for (const [r, v, d] of [[1, 0.22, 0.55], [1.83, 0.16, 0.45], [2.71, 0.12, 0.38], [3.92, 0.08, 0.3], [5.33, 0.05, 0.22]]) sTone(o, t, d * (big ? 1.4 : 1), f0 * r, f0 * r * 0.995, v, 'triangle', 0.001, (Math.random() - 0.5) * 14);
   sNoise(o, t, 0.25, 'bandpass', 4800 * pv, 6, 0.25, 2600);
   sTone(o, t, 0.12, 180, 70, 0.4);
+}
+let lastCoinSfx = 0;
+function playCoin(x) { // 코인 효과음: 공격 중 코인을 던질 때마다
+  if (muted || !actx || actx.state !== 'running' || !sfx.coinS) return;
+  const now = actx.currentTime; if (now - lastCoinSfx < 0.04) return; lastCoinSfx = now;
+  const o = sfxVoice(sfxPan(x), 0.1); o.gain.value = 5; const src = actx.createBufferSource(); src.buffer = sfx.coinS; src.playbackRate.value = 0.97 + Math.random() * 0.06; src.connect(o); src.start(now + 0.002, 0.08);
 }
 function stopAllSfx() { [...liveSfx].forEach(stopSfx); }
 // 브라우저 자동재생 정책: 첫 터치/클릭/키 입력 때 오디오 활성화
@@ -9363,6 +9371,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '29.2', date: '2026-12-11', items: ['🔊 새 효과음: 합을 겨룰 때 합 효과음 · 공격 중 코인을 던질 때마다 코인 효과음'] },
   { v: '29.1', date: '2026-12-11', items: ['🩸 황제에게 충실한 과녁 연출 변경: 붉은 낫을 크게 휘둘러 벰 (붉은 초승달 잔상 · 베인 자국) · 남김없이 먹어치우겠나이다!는 X자로 두 번 벰'] },
   { v: '29.0', date: '2026-12-11', items: ['🩸 던전 잡몹 추가: 황제에게 충실한 과녁 (30층부터 1마리 · 38 · 46층마다 +1 · LV.70 · 체력 893 · 방어 레벨 74 · 내성 전부 1.3배 절감 · 흐트러짐 25% · 붉은 색이 일렁이는 붉은 과녁)', '· 스킬: 품에 안아 바치나이다! (붉은 두 팔로 끌어안음) · 남김없이 먹어치우겠나이다! (붉은 이빨로 물어뜯음) · 패시브 욕망 · 은총', '💍 던전 전용 아티팩트 향기로운 고구마: 황제에게 충실한 과녁 첫 처치 시 획득 · 페로몬 · 페로몬 표식 상태 추가 (아이콘 포함)', '· 계정 줄의 카카오 로그인 버튼이 세로로 찌그러지던 문제 수정'] },
   { v: '28.9', date: '2026-12-11', items: ['🟡 카카오 계정 프로필: 카카오 닉네임 · 프로필 사진이 보이도록 수정 (사진 주소를 https로 바꿔 막히지 않게)', '· 닉네임 · 사진이 안 보이는 카카오 계정은 계정 줄의 「카카오 프로필 불러오기」 버튼으로 다시 불러올 수 있어요'] },
