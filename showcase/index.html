@@ -10058,7 +10058,7 @@ var rank = { ready: false, uid: null, db: null, list: null, err: '', timer: 0 };
 const rankEligible = () => !!account && !TEST_SERVER && !TESTER && !String(account.sub).startsWith('apple.');
 function loadScript(src) { return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
 async function rankInit() {
-  if (!FIREBASE_CONFIG || !/^https?:$/.test(location.protocol) || rank.db) return;
+  if (window.BALLFIGHT_SHOWCASE || !FIREBASE_CONFIG || !/^https?:$/.test(location.protocol) || rank.db) return; // 연출 구경 서버는 온라인 서버에 연결하지 않음 (계정 연결 안내도 안 뜸)
   if (rank.loading) return rank.loading;
   rank.loading = (async () => {
   try {
@@ -11650,6 +11650,7 @@ if (window.BALLFIGHT_SHOWCASE) (function () {
 @media (max-width:900px), (orientation:portrait) and (max-width:1100px){#stage{position:fixed!important;top:0;left:0;right:0;height:52vh!important;min-height:0!important;z-index:20}#app{padding-top:52vh}#right{display:none}}`;
   document.head.appendChild(st);
   const SC_PATCH_NOTES = [ // 연출 구경 서버 전용 패치 노트 (본 서버 패치 노트와 별개)
+    { v: '2.7', date: '2026-12-11', items: ['🛠 연출 구경 서버에서 익명 연결 · 온라인 기능 연결 안내가 뜨던 문제 수정 — 연출 구경 서버는 이제 온라인 서버에 연결하지 않아요'] },
     { v: '2.6', date: '2026-12-10', items: ['🐱 강우림: 내가 끝낼게 스킬 추가 (송곳 연출 + 금빛 고리)'] },
     { v: '2.5', date: '2026-12-10', items: ['🐱 강우림: 파격 → 힘내 (금빛 고리 · 솟아오르는 화살표 연출)'] },
     { v: '2.4', date: '2026-12-10', items: ['🐱 강우림 연출 강화 (휘어지는 송곳 · 금빛 송곳 · 아이씨 마무리 폭발 · 화이팅 금빛 빛기둥)', '🐛 화이팅이 과녁을 공격하던 문제 수정 → 자신에게 회복'] },
