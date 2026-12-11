@@ -1458,37 +1458,55 @@ function googleSignedIn(resp) {
     location.reload();
   } catch (e) { console.error(e); }
 }
-// 카카오 로그인: Firebase 인증의 OpenID Connect 공급자(oidc.kakao)로 팝업 로그인 → Firebase 로그인 상태가 유지되므로 새로고침 후 바로 연결됨
-const KAKAO_PROVIDER = 'oidc.kakao';
+// 카카오 로그인 (서버 · 유료 요금제 없이): 카카오 로그인 페이지 → 인가 코드로 토큰 받기 → 내 정보 조회 (브라우저에서 바로)
+// 온라인 기능(랭킹 · 친구 · 채팅 · PVP)은 Firebase 익명 로그인으로 연결 (무료 요금제에서 됨)
+const KAKAO_REST_KEY = ''; // 카카오 개발자 사이트 → 앱 키 → REST API 키 (공개돼도 되는 값)
 const KAKAO_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" style="flex:none"><path fill="#191919" d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.84 5.32 4.62 6.74l-.96 3.53c-.08.3.26.54.52.37l4.2-2.78c.53.07 1.07.11 1.62.11 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg>';
 function kakaoBtnHTML(big) { return `<button class="kakaoBtn" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#FEE500;color:#191919;border:none;border-radius:${big ? '999px' : '6px'};font-weight:700;font-size:${big ? 14 : 12}px;padding:${big ? '10px 22px' : '5px 10px'};${big ? 'min-width:200px;' : ''}cursor:pointer">${KAKAO_SVG}카카오 로그인</button>`; }
-async function kakaoSignIn() {
+const kakaoRedirect = () => location.origin + location.pathname.replace(/index\.html$/, '');
+function kakaoSignIn() {
   if (!/^https?:$/.test(location.protocol)) return toast('카카오 로그인은 웹 주소(GitHub Pages)에서만 돼요');
-  if (kakaoSignIn.busy) return; kakaoSignIn.busy = true;
+  if (!KAKAO_REST_KEY) return toast('카카오 로그인 설정(REST API 키)이 아직 안 됐어요');
+  const st = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try { sessionStorage.setItem('ballfight-kstate', st); } catch (e) {}
+  location.href = `https://kauth.kakao.com/oauth/authorize?client_id=${encodeURIComponent(KAKAO_REST_KEY)}&redirect_uri=${encodeURIComponent(kakaoRedirect())}&response_type=code&state=${st}`;
+}
+async function kakaoHandleRedirect() {
+  const q = new URLSearchParams(location.search), code = q.get('code'), err = q.get('error'), st = q.get('state');
+  if (!code && !err) return false;
+  history.replaceState(null, '', location.pathname + location.hash);
+  let want = ''; try { want = sessionStorage.getItem('ballfight-kstate') || ''; sessionStorage.removeItem('ballfight-kstate'); } catch (e) {}
+  if (err) { toast(err === 'access_denied' ? '카카오 로그인을 취소했어요' : '카카오 로그인 실패: ' + (q.get('error_description') || err)); return true; }
+  if (!want || st !== want) { toast('카카오 로그인 확인에 실패했어요 — 다시 시도해 주세요'); return true; }
+  const gm = document.getElementById('gBtnGate'); if (gm) gm.innerHTML = '<span style="color:#ffe680;font-size:13px">카카오 로그인 중…</span>';
   try {
-    await rankInit(); if (!window.firebase || !firebase.apps.length) throw { code: 'no-firebase' };
-    const pv = new firebase.auth.OAuthProvider(KAKAO_PROVIDER); pv.addScope('openid');
-    const r = await firebase.auth().signInWithPopup(pv), u = r.user, p = (r.additionalUserInfo && r.additionalUserInfo.profile) || {};
-    const sub = 'kakao.' + (p.sub || u.uid), base = TEST_SERVER ? '-test' : '', nk = 'ballfight-save' + base + '-u' + sub;
+    const tr = await fetch('https://kauth.kakao.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', client_id: KAKAO_REST_KEY, redirect_uri: kakaoRedirect(), code }) });
+    const tk = await tr.json(); if (!tk.access_token) throw new Error(tk.error_description || tk.error || '토큰 없음');
+    const me = await (await fetch('https://kapi.kakao.com/v2/user/me', { headers: { Authorization: 'Bearer ' + tk.access_token } })).json();
+    if (!me.id) throw new Error(me.msg || '사용자 정보 없음');
+    const pr = (me.kakao_account && me.kakao_account.profile) || {}, pp = me.properties || {};
+    const sub = 'kakao.' + me.id, base = TEST_SERVER ? '-test' : '', nk = 'ballfight-save' + base + '-u' + sub;
     if (localStorage.getItem(nk) === null) { // 처음 로그인한 계정이면 게스트 진행 상황을 그대로 가져옴
       const g = localStorage.getItem('ballfight-save' + base); if (g !== null) localStorage.setItem(nk, g);
       const ul = localStorage.getItem('ballfight-unlock-gunmin' + base); if (ul !== null) localStorage.setItem('ballfight-unlock-gunmin' + base + '-u' + sub, ul);
     }
-    localStorage.setItem('ballfight-user', JSON.stringify({ sub, name: p.nickname || u.displayName || p.email || '카카오 계정', picture: p.picture || u.photoURL || '', provider: 'kakao' }));
+    localStorage.setItem('ballfight-user', JSON.stringify({ sub, name: pr.nickname || pp.nickname || '카카오 계정', picture: pr.profile_image_url || pp.profile_image || '', provider: 'kakao' }));
     location.reload();
-  } catch (e) {
-    console.error(e); const c = (e && e.code) || '';
-    toast(c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? '카카오 로그인을 취소했어요'
-      : c === 'auth/popup-blocked' ? '팝업이 막혔어요 — 브라우저에서 팝업을 허용해 주세요'
-      : c === 'auth/operation-not-allowed' || c === 'auth/invalid-provider-id' || c === 'auth/configuration-not-found' ? '카카오 로그인 설정이 아직 안 됐어요 (관리자가 Firebase에 카카오 공급자를 등록해야 해요)'
-      : c === 'auth/unauthorized-domain' ? '이 주소는 카카오 로그인이 허용되지 않았어요 (Firebase 승인된 도메인 확인)'
-      : c === 'auth/account-exists-with-different-credential' ? '같은 이메일의 다른 로그인 방식 계정이 이미 있어요'
-      : '카카오 로그인에 실패했어요');
-  } finally { kakaoSignIn.busy = false; }
+  } catch (e) { console.error(e); toast('카카오 로그인에 실패했어요: ' + (e.message || e)); if (gm) gm.innerHTML = ''; try { if (window.google && google.accounts && gm) google.accounts.id.renderButton(gm, { theme: 'filled_blue', size: 'large', type: 'standard', text: 'signin_with', shape: 'pill', locale: 'ko' }); } catch (e2) {} }
+  return true;
+}
+// 카카오 계정의 Firebase 연결: 이 기기에서 이 카카오 계정이 쓰던 익명 계정을 그대로 이어서 씀
+async function kakaoFirebase(u) {
+  const key = 'ballfight-kanon-' + account.sub, mine = localStorage.getItem(key);
+  if (u && u.isAnonymous && (!mine || mine === u.uid)) { localStorage.setItem(key, u.uid); return true; }
+  try { if (u) await firebase.auth().signOut(); const r = await firebase.auth().signInAnonymously(); localStorage.setItem(key, r.user.uid); } catch (e) { console.error(e); rank.ready = true; toast('온라인 기능 연결 실패 — 관리자가 Firebase 익명 로그인을 켜야 해요'); rank.err = '온라인 서버 연결 실패 (Firebase 익명 로그인 설정 확인)'; try { renderRank(); } catch (e2) {} }
+  return false;
 }
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.kakaoBtn')) kakaoSignIn(); });
+kakaoHandleRedirect();
 function googleSignOut() {
-  try { if (window.firebase && firebase.apps && firebase.apps.length) firebase.auth().signOut(); } catch (e) {}
+  try { if (window.firebase && firebase.apps && firebase.apps.length && !(account && account.provider === 'kakao')) firebase.auth().signOut(); } catch (e) {} // 카카오 계정의 익명 연결은 다음 로그인 때 이어 쓰도록 유지
   try { localStorage.removeItem('ballfight-user'); if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); } catch (e) {}
   location.reload();
 }
@@ -9237,6 +9255,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '28.7', date: '2026-12-11', items: ['🟡 카카오 로그인 방식 변경: Firebase 유료 업그레이드 없이 카카오 로그인 페이지로 이동해 로그인 · 온라인 기능은 무료 익명 연결로 사용', '· 카카오 계정은 같은 기기에서 랭킹 · 친구 기록이 이어져요 (다른 기기에서는 새로 연결돼요)'] },
   { v: '28.6', date: '2026-12-11', items: ['🟡 카카오 계정으로 로그인 추가: 로그인 화면과 계정 줄에 「카카오 로그인」 버튼', '· 카카오 계정도 랭킹 · 친구 · 채팅 · PVP 등 온라인 기능을 그대로 쓸 수 있어요 (구글 계정과는 별개 계정 · 처음 로그인하면 게스트 진행 상황을 가져와요)'] },
   { v: '28.5', date: '2026-12-10', items: ['🪙 코인이 아주 많아도 화면 밖으로 튀어나오지 않게: 100만 이상은 만 · 억 · 조 · 경 · 해 단위로 줄여서 표시 (코인 숫자에 마우스를 올리면 정확한 수가 보여요)', '· 상점 · 던전 상점 · 코인 부족 안내 · 관리자 계정 상태도 같은 방식으로 표시'] },
   { v: '28.4', date: '2026-12-10', items: ['🛠 관리자 패널: 유저마다 「📋 상태」 버튼 추가 — 코인 · PVP 점수/승패 · 던전 최고 층 · 레이드 · 뽑기권 · 출석 · 칭호 · 강화/각성/자아 · 아티팩트 · 보유 캐릭터 · 편성을 볼 수 있어요', '· 계정 상태는 접속 중 1분마다 (바뀌었을 때만) 서버에 올라가요'] },
@@ -10046,7 +10065,7 @@ async function rankInit() {
     rank.db = firebase.firestore();
     const cred = sessionStorage.getItem('ballfight-gcred');
     if (cred && account) { sessionStorage.removeItem('ballfight-gcred'); try { await firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(cred)); } catch (e) { console.error(e); } }
-    firebase.auth().onAuthStateChanged(u => { rank.uid = u ? u.uid : null; rank.ready = true; if (u) { rankUpload(); rankReward(); friendSelfUpload(); friendRefresh(true); admCheck(); pvpSelfSync(); } renderRank(); });
+    firebase.auth().onAuthStateChanged(async u => { if (account && account.provider === 'kakao' && !(await kakaoFirebase(u))) return; rank.uid = u ? u.uid : null; rank.ready = true; if (u) { rankUpload(); rankReward(); friendSelfUpload(); friendRefresh(true); admCheck(); pvpSelfSync(); } renderRank(); });
   } catch (e) { console.error(e); rank.err = '랭킹 서버에 연결하지 못했어요'; renderRank(); }
   })();
   return rank.loading;
