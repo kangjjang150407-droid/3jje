@@ -1,0 +1,4 @@
+undefined/
+*.png
+!assets/*.png
+!showcase/*.png
