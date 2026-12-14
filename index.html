@@ -272,7 +272,7 @@ if (window.SERVICE_ENDED) (function () {
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function pic(k) { return window['IMG_' + k]; }
   // ---- 배경음악 ----
-  function startMusic() { try { if (!bgm) { bgm = new Audio(BASE + 'bgm_end.m4a'); bgm.loop = true; bgm.volume = 0.8; } bgm.muted = muted; var pr = bgm.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+  function startMusic() { try { if (!bgm) { bgm = new Audio(BASE + 'bgm_end.m4a'); bgm.loop = true; bgm.preload = 'auto'; bgm.setAttribute('playsinline', ''); bgm.volume = 0.8; } bgm.muted = muted; if (!bgm.paused) return; var pr = bgm.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
   // ---- 공통 장면 도구 ----
   function caption(t, ms) { var c = el('div', 'cap', '', t); g.appendChild(c); anim(c, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none', offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }); later(function () { c.remove(); }, ms); }
   function stage(src, filter) { if (!/\.jpg$/.test(src)) src += '.jpg'; var s = el('div', 'stage', 'background:url(' + BASE + src + ') center/100% 100% no-repeat;' + (filter ? 'filter:' + filter : '')); g.insertBefore(s, g.firstChild); return s; }
@@ -369,19 +369,20 @@ if (window.SERVICE_ENDED) (function () {
       + '<button class="egAgain">🔁 다시 보기</button><button class="egMute">' + (muted ? '🔇' : '🔊') + ' 음악</button>');
     g.appendChild(c); requestAnimationFrame(function () { requestAnimationFrame(function () { c.style.opacity = 1; }); });
     c.querySelector('.egAgain').onclick = function () { play(); };
-    c.querySelector('.egMute').onclick = function () { muted = !muted; if (bgm) bgm.muted = muted; this.textContent = (muted ? '🔇' : '🔊') + ' 음악'; };
+    c.querySelector('.egMute').onclick = function (ev) { ev.stopPropagation(); muted = !muted; if (bgm) bgm.muted = muted; if (!muted) startMusic(); this.textContent = (muted ? '🔇' : '🔊') + ' 음악'; };
     (function slow() { floatPic(); later(slow, 1800); })();
   }
   function play() { run++; timers.forEach(clearTimeout); timers = []; [].slice.call(g.querySelectorAll('.card,.mem,.stage,.cap,.food,.boss,.pic,canvas')).forEach(function (e) { e.remove(); });
     memories(function () { sceneBattle(function () { sceneJob(function () { sceneSushi(function () { sceneDungeon(function () { sceneRaid(function () { sceneSR(finale); }); }); }); }); }); }); }
-  window.__endPlay = play; /* 시험용 */
+  window.__endPlay = play; window.__endBgm = function () { return bgm; }; /* 시험용 */
   document.addEventListener('DOMContentLoaded', function () {
     g = el('div'); g.id = 'endGate'; g.appendChild(el('div', 'veil'));
     var tap = el('div', 'card', 'cursor:pointer', '<div style="font-size:40px">🌙</div><div class="ttl">볼 파이트 시뮬레이터</div><div style="font-size:14px;color:#c8c0e0;margin-top:10px;line-height:1.7">서비스가 종료되었어요.<br>화면을 누르면 마지막 인사를 시작해요 🎵</div>');
     g.appendChild(tap); document.body.appendChild(g);
     ['b1','b2','b3','r1','r2','r3','r4','s1','s2','s3','dg','su','job'].forEach(function (n) { new Image().src = BASE + n + '.jpg'; }); /* 미리 불러오기 */
-    var go = function () { g.removeEventListener('pointerdown', go); tap.style.opacity = 0; startMusic(); later(function () { tap.remove(); play(); }, 1300); };
-    g.addEventListener('pointerdown', go);
+    try { bgm = new Audio(BASE + 'bgm_end.m4a'); bgm.loop = true; bgm.preload = 'auto'; bgm.setAttribute('playsinline', ''); bgm.volume = 0.8; bgm.load(); } catch (e) {} /* 음악도 미리 불러 둠 */
+    var started = false, go = function () { startMusic(); if (started) return; started = true; tap.style.opacity = 0; later(function () { tap.remove(); play(); }, 1300); };
+    g.addEventListener('click', go); g.addEventListener('touchend', go); /* 휴대폰은 손을 뗄 때여야 소리 재생이 허용됨 · 음악이 멈춰 있으면 누를 때마다 다시 재생 */
   });
   ['keydown', 'keyup', 'contextmenu', 'wheel', 'touchmove', 'dragstart'].forEach(function (k) { window.addEventListener(k, function (e) { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false }); });
 })();
@@ -9890,6 +9891,7 @@ function openSkinPreview(it) {
 // ================== 패치 노트 ==================
 // 업데이트할 때마다 맨 위에 항목을 추가 → 처음 접속할 때 자동으로 한 번 표시됨
 const PATCH_NOTES = [
+  { v: '30.3', date: '2026-12-14', items: ['🎵 종료 화면 배경음악이 휴대폰에서 안 나오던 문제 수정 — 화면에서 손을 뗄 때 재생 · 음악을 미리 불러 둠 · 멈춰 있으면 화면을 누를 때마다 다시 재생'] },
   { v: '30.2', date: '2026-12-14', items: ['🌙 서비스 종료 — 본 사이트 · 테스트 사이트 · 연출 구경 서버 모두 종료 안내 화면만 보이고 게임 코드가 실행되지 않음 (전투 · 뽑기 · 로그인 · 온라인 기능 모두 차단)', '🎵 종료 화면: 화면을 누르면 배경음악과 함께 주마등 — 업데이트 기록과 실제 게임 화면이 스쳐 지나가고, 아르바이트 상자가 무너지고, 김치스시 음식이 쏟아지고, 던전이 붕괴하고, 레이드 보스들이 사라지고, 서버 레이드 보스들이 재가 되어 흩어진 뒤 마지막 인사'] },
   { v: '30.1', date: '2026-12-12', items: ['🎭 강우주 - 진지: Furioso - 흐하흐허흐헣을 사용하면 <b>검은 가면</b>을 착용 (공격이 끝나고 잠시 뒤 벗음)'] },
   { v: '30.0', date: '2026-12-12', items: ['🎰 자아 변경권을 이제 <b>뽑기</b>에서 얻어요 — 1회당 0.3% · 그 볼을 보유하고 세계관 조건(강우주 - 황제 / 정선우 - 전성기)을 채운 것 중 아직 없는 것만 나와요', '🛒 상점의 자아 변경권 판매 종료 · 이미 산 자아 변경권은 그대로 유지', '🃏 뽑기 카드에 자아 변경권 표시 (보라색)'] },
